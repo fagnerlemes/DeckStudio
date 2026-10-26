@@ -147,8 +147,8 @@ fn extract(path: &str) -> Result<String, String> {
         {
             return Err("Falha ao converter o ícone.".into());
         }
-        let has_alpha = pixels.chunks_exact(4).any(|p| p[3] != 0);
-        for p in pixels.chunks_exact_mut(4) {
+        let has_alpha = pixels.as_chunks::<4>().0.iter().any(|p| p[3] != 0);
+        for p in pixels.as_chunks_mut::<4>().0 {
             p.swap(0, 2);
             if !has_alpha {
                 p[3] = 255;
@@ -200,10 +200,10 @@ fn validate_backup(bytes: &[u8]) -> Result<Backup, String> {
     let version = value["config"]["schemaVersion"]
         .as_u64()
         .ok_or("Backup sem versão.")?;
-    if !(1..=4).contains(&version) {
+    if !(1..=5).contains(&version) {
         return Err("Backup criado por uma versão incompatível.".into());
     }
-    value["config"]["schemaVersion"] = 4.into();
+    value["config"]["schemaVersion"] = 5.into();
     let backup: Backup =
         serde_json::from_value(value).map_err(|e| format!("Backup inválido: {e}"))?;
     crate::model::validate(&backup.config)?;

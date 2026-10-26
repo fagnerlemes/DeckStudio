@@ -32,9 +32,11 @@ export default function BrowserWidget({
   widget,
   organizing,
   change,
+  resize,
 }: {
   widget: Widget;
   organizing: boolean;
+  resize: () => void;
   change: (w: Widget) => Promise<boolean>;
 }) {
   const surface = useRef<HTMLDivElement>(null);
@@ -189,7 +191,9 @@ export default function BrowserWidget({
     }
   };
   return (
-    <div className="browser-widget">
+    <div
+      className={`browser-widget ${widget.browser.fill ? "browser-fill" : ""}`}
+    >
       <form
         className="browser-toolbar"
         onSubmit={(e) => {
@@ -280,26 +284,28 @@ export default function BrowserWidget({
           <Settings2 size={16} />
         </button>
       </form>
-      <div
-        ref={surface}
-        className="browser-surface"
-        aria-label="Conteúdo do navegador"
-      >
-        <Globe size={27} />
-        <p>
-          {!desktop
-            ? "A página interativa abre no aplicativo Windows."
-            : suspended
-              ? "Navegador oculto durante a edição"
-              : status.loading
-                ? "Carregando página…"
-                : "Navegador web"}
-        </p>
-        {!desktop && (
-          <small>
-            Endereço e preferências podem ser configurados nesta prévia.
-          </small>
-        )}
+      <div className="browser-stage">
+        <div
+          ref={surface}
+          className="browser-surface"
+          aria-label="Conteúdo do navegador"
+        >
+          <Globe size={27} />
+          <p>
+            {!desktop
+              ? "A página interativa abre no aplicativo Windows."
+              : suspended
+                ? "Navegador oculto durante a edição"
+                : status.loading
+                  ? "Carregando página…"
+                  : "Navegador web"}
+          </p>
+          {!desktop && (
+            <small>
+              Endereço e preferências podem ser configurados nesta prévia.
+            </small>
+          )}
+        </div>
       </div>
       {(error || status.error) && (
         <div className="browser-error" role="alert">
@@ -373,6 +379,16 @@ export default function BrowserWidget({
               Desmarcado: abrir sempre a página inicial. Marcado: voltar ao
               último endereço desta página do Deck Studio.
             </p>
+            <button
+              type="button"
+              className="secondary resize-browser"
+              onClick={() => {
+                setOptions(false);
+                resize();
+              }}
+            >
+              Ajustar tamanho do quadro
+            </button>
             <label className="browser-field">
               Zoom da página
               <select

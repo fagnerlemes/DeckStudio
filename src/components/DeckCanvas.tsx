@@ -3,13 +3,14 @@ import { Plus, Wrench } from "lucide-react";
 import { Icon } from "./Icon";
 import { WidgetCard, widgetCatalog } from "./Widgets";
 import Dialog from "./Dialog";
+import BrowserSizeEditor from "./BrowserSizeEditor";
 import type { Page, DeckButton, GridRect, Widget } from "../model";
 import type { DeviceState } from "../devices";
 import {
   BASE_ROWS,
   CELL,
   COLS,
-  firstFree,
+  shortcutSlot,
   moveItem,
   resolveLayout,
 } from "../layout";
@@ -196,23 +197,7 @@ export default function DeckCanvas({
   });
   let addRect: GridRect | undefined;
   if (page.buttons.length < 12) {
-    const candidates = Array.from({ length: 12 }, (_, i) => ({
-      x: (i % 6) * 3,
-      y: 4 + Math.floor(i / 6) * 3,
-      w: 3,
-      h: 3,
-    }));
-    addRect =
-      candidates.find(
-        (r) =>
-          !Object.values(layout).some(
-            (b) =>
-              r.x < b.x + b.w &&
-              r.x + r.w > b.x &&
-              r.y < b.y + b.h &&
-              r.y + r.h > b.y,
-          ),
-      ) || firstFree(layout, { w: 3, h: 3 });
+    addRect = shortcutSlot(layout);
   }
   return (
     <>
@@ -245,6 +230,7 @@ export default function DeckCanvas({
                 <WidgetCard
                   widget={widget}
                   state={state}
+                  resize={() => setWidgetMenu(widget)}
                   organizing={editing}
                   busy={busy}
                   change={(w) =>
@@ -336,7 +322,33 @@ export default function DeckCanvas({
       <span className="sr-only" role="status">
         {hint}
       </span>
-      {widgetMenu && (
+      {widgetMenu?.kind === "browser" && (
+        <BrowserSizeEditor
+          layout={layout}
+          id={widgetMenu.id}
+          fill={!!widgetMenu.browser.fill}
+          busy={busy}
+          close={() => setWidgetMenu(null)}
+          save={(next, fill) =>
+            save({
+              ...page,
+              layout: next,
+              widgets: page.widgets.map((w) =>
+                w.id === widgetMenu.id
+                  ? { ...w, browser: { ...w.browser, fill } }
+                  : w,
+              ),
+            })
+          }
+          remove={() =>
+            save({
+              ...page,
+              widgets: page.widgets.filter((w) => w.id !== widgetMenu.id),
+            })
+          }
+        />
+      )}
+      {widgetMenu && widgetMenu.kind !== "browser" && (
         <Dialog
           title={`Organizar ${widgetCatalog[widgetMenu.kind].name}`}
           close={() => setWidgetMenu(null)}

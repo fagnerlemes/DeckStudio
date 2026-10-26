@@ -1,6 +1,6 @@
-# Deck Studio 0.4.0
+# Deck Studio 0.4.1
 
-Veja [novidades, atualização por patch e backup](docs/RELEASE-0.4.0.md).
+Veja [novidades, atualização por patch e backup](docs/RELEASE-0.4.1.md).
 
 
 Painel desktop para transformar um monitor Windows em uma central pessoal de aplicativos, arquivos, pastas e sites. Interface em português, desenvolvida para mouse, com tema azul escuro inspirado nas referências fornecidas pelo usuário.
@@ -14,7 +14,7 @@ Painel desktop para transformar um monitor Windows em uma central pessoal de apl
 - Seleção de monitor, tela cheia (F11), saída por Esc e recuperação no monitor principal após mudança de topologia.
 - Dados em `%LOCALAPPDATA%\com.fagnerlemes.deckstudio`, fora da instalação, com gravação atômica e backup anterior.
 - Instância única e instalador Windows `.exe` NSIS por usuário.
-- Widgets opcionais por página: CPU, GPU, RAM, relógio/calendário, música, controles rápidos, tarefas e navegador.
+- Widgets opcionais por página: CPU, GPU, RAM, relógio/calendário, música, controles rápidos, tarefas, navegador e Rede com download/upload juntos.
 - **12 atalhos quadrados em 6 × 2**. Com navegador, a área de vídeo fica ao lado dos atalhos, em **16:9**, e música, controles e tarefas permanecem visíveis abaixo. Composição completa verificada de 1280 × 800 a 2560 × 1600; janelas muito pequenas e páginas mais densas usam rolagem; Organizar mantém a mesma composição.
 - Barra de título integrada, lateral arredondada, sete modelos de fundo com cor e iluminação ajustáveis, superfícies com desfoque e maior contraste na pesquisa e nos botões. Ícones e textos permanecem nítidos.
 - Bluetooth e desligamento no topo; volume, silenciar áudio, silenciar microfone e abrir configurações de tela no widget de controles.
@@ -24,7 +24,7 @@ Os perfis Design, Programação e Games começam vazios: selecione os caminhos r
 
 ## Uso
 
-1. Feche a versão anterior pela bandeja e instale `Deck Studio_0.4.0_x64-setup.exe`, ou execute a versão sem instalador entregue em `output/0.4.0`.
+1. Feche a versão anterior pela bandeja e instale `Deck Studio_0.4.1_x64-setup.exe`, ou execute a versão sem instalador entregue em `output/0.4.1`.
 2. Em **Configurações**, selecione o monitor e, se desejar, marque **Abrir em tela cheia**.
 3. Use **Adicionar botão** (ou clique direito na grade), escolha a ação e o destino, personalize e salve.
 4. Clique no botão para abrir. Use **Organizar** para arrastar ou editar com um clique.
@@ -36,7 +36,9 @@ Os documentos abrem pelo aplicativo padrão do Windows. Se um caminho desaparece
 
 Use **Adicionar widget** para escolher cada elemento. Para a composição da referência, adicione CPU, GPU, RAM e Relógio e calendário na faixa superior; Música, Controles rápidos e Tarefas na inferior. Os widgets não consomem as 12 posições de atalhos. Para mais atalhos, crie outra página. Páginas antigas com mais de 12 continuam acessíveis.
 
-Em **Organizar**, arraste widgets dentro de cada faixa ou use as setas. A seta vertical troca a faixa, exceto para o navegador, que possui uma área própria na composição. Remover Tarefas pede confirmação e remove também a lista daquele widget. Relógio e calendário usam a hora local; tarefas ficam salvas por página.
+Em **Organizar**, arraste qualquer bloco para um espaço livre da grade invisível. Blocos do mesmo tamanho podem trocar de lugar. O modo mantém a geometria do painel; Alt + setas também permite mover um bloco em foco. Clique em um widget para suas opções; remover Tarefas remove também a lista daquele widget. Relógio e calendário usam a hora local; tarefas ficam salvas por página.
+
+Em **Opções do navegador → Ajustar tamanho do quadro**, o formato Compacto libera espaço para Rede logo abaixo. Essa composição acomoda os 12 atalhos e nove widgets. O formato Horizontal tem a mesma altura de Música e Controles rápidos; para aumentar a largura, libere o espaço necessário com Organizar. O aplicativo preserva as posições dos outros blocos.
 
 ## Mini navegador
 
@@ -44,7 +46,7 @@ Use **Adicionar widget → Navegador**. Cada página do Deck pode ter um navegad
 
 Em **Opções do navegador**, defina a página inicial (ou use a página atual), o zoom e **Restaurar a última página visitada**. Desmarcada, a opção abre a página inicial a cada reabertura; marcada, restaura o último endereço daquela página do Deck, inclusive depois de encerrar o programa. O endereço de sites com navegação sem recarregar também é acompanhado. A restauração não guarda posição de rolagem nem tempo de reprodução do vídeo.
 
-A área de conteúdo preserva 16:9; a barra de endereço fica fora dessa área. É uma WebView2 real, sem iframe, com perfil de navegação separado da interface do Deck. Ao trocar de página/perfil, o navegador anterior fecha e sua reprodução termina. Durante diálogos e organização, a superfície fica oculta para não cobrir os controles; ocultar o painel na bandeja não encerra o navegador.
+A área de conteúdo preserva 16:9 por padrão; a opção Preencher ocupa toda a área disponível. A barra de endereço fica fora dessa área. É uma WebView2 real, sem iframe, com perfil de navegação separado da interface do Deck. Ao trocar de página/perfil, o navegador anterior fecha e sua reprodução termina. Durante diálogos e organização, a superfície fica oculta para não cobrir os controles; ocultar o painel na bandeja não encerra o navegador.
 
 Sites e vídeos precisam de internet. Alguns logins, conteúdo protegido e políticas de serviços podem exigir o navegador externo. Downloads, pop-ups independentes e permissões de câmera/microfone não são concedidos ao widget. Links que pedem nova janela abrem no mesmo widget. A reprodução foi verificada com vídeo WebM local; reprodução e autenticação no YouTube não foram validadas nesta entrega. Atalhos como F11/Ctrl+K são do painel quando ele tem foco; o conteúdo web recebe seu próprio teclado.
 
@@ -58,7 +60,7 @@ O Bluetooth depende do adaptador e da permissão do Windows. O desligamento semp
 
 Em **Configurações → Ao fechar a janela**, escolha Perguntar sempre, Minimizar para a bandeja ou Encerrar. Essa opção reverte a escolha lembrada. A bandeja permite **Abrir Deck Studio** ou **Encerrar**. **Iniciar com o Windows** registra apenas este usuário; **Iniciar na bandeja** vale para essa inicialização automática. Abrir manualmente mostra o painel.
 
-A atualização preserva o identificador e a pasta de dados. A migração para o esquema 3 cria `config.v1.backup.json` ou `config.v2.backup.json`, conforme a origem; o backup normal continua em `config.backup.json`. Últimos endereços ficam em `browser-sessions.json` e dados do navegador em `browser-data` na mesma pasta local.
+A atualização preserva o identificador e a pasta de dados. A migração para o esquema 5 preserva o arquivo original em `config.v<origem>.backup.json`; o backup normal continua em `config.backup.json`. Últimos endereços ficam em `browser-sessions.json` e dados do navegador em `browser-data` na mesma pasta local.
 
 ## Ambiente de desenvolvimento
 
@@ -95,7 +97,7 @@ A partir da próxima versão após 0.3.0, cada entrega incluirá **instalador co
 
 Este diretório tem seu próprio repositório Git. Versione fontes, `package-lock.json` e `Cargo.lock`; não versione `node_modules`, builds nem dados pessoais. Um workflow Windows em `.github/workflows/windows.yml` verifica e empacota o projeto quando enviado a um repositório remoto. Nenhum remoto é presumido ou publicado automaticamente.
 
-Configurações e caminhos de aplicativos são locais ao usuário. Transferir o código via Git não transfere esses dados. Para backup manual, feche o aplicativo e copie a pasta de dados indicada em Configurações. A restauração deve ser feita com o app fechado; importação/exportação pela interface está fora desta versão.
+Configurações e caminhos de aplicativos são locais ao usuário. Transferir o código via Git não transfere esses dados. Use **Configurações → Backup do painel** para exportar/restaurar perfis, layouts, imagens, tarefas e preferências. A restauração preserva o monitor e a inicialização do computador atual; logins dos sites ficam no computador. Para uma cópia manual completa, feche o aplicativo e copie a pasta de dados indicada em Configurações.
 
 ## Ainda fora desta versão
 
@@ -105,4 +107,4 @@ Veja [arquitetura](docs/ARCHITECTURE.md), [decisões](docs/DECISIONS.md), [valid
 
 
 
-Procedimento para reproduzir o pacote 0.4.0: `npm run package`, `scripts/test-release.ps1 -StageOnly` (com o instalador oficial 0.3.0 arquivado), `scripts/build-patch.ps1`, `scripts/test-release.ps1`. Consulte [validação 0.4.0](docs/VALIDATION-0.4.0.md). O staging conserva em output o executável exatamente como instalado pelo NSIS, porque o Tauri restaura o marcador UNK no binário de target depois de empacotar.
+Procedimento para reproduzir o pacote 0.4.1: `npm run package`, `scripts/test-release-0.4.1.ps1 -StageOnly` (com o instalador oficial 0.4.0 arquivado), `scripts/build-patch-0.4.1.ps1`, `scripts/test-release-0.4.1.ps1`. Consulte [validação 0.4.1](docs/VALIDATION-0.4.1.md). O staging conserva em output o executável exatamente como instalado pelo NSIS, porque o Tauri restaura o marcador UNK no binário de target depois de empacotar.

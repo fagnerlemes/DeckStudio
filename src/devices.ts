@@ -4,6 +4,8 @@ import { desktop } from "./api";
 import type { Widget } from "./model";
 
 export type Metrics = {
+  downloadBps: number | null;
+  uploadBps: number | null;
   cpu: number | null;
   gpu: number | null;
   ram: number | null;
@@ -107,7 +109,7 @@ export function useDevices(widgets: Widget[]) {
         };
         await Promise.allSettled([
           read("bluetooth", devices.bluetooth, setRadios),
-          ...(/cpu|gpu|ram/.test(kinds)
+          ...(/cpu|gpu|ram|network/.test(kinds)
             ? [read("metrics", devices.metrics, setMetrics)]
             : []),
           ...(kinds.includes("media")

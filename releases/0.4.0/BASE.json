@@ -1,0 +1,7 @@
+{
+  "version": "0.4.0",
+  "file": "deck-studio.exe",
+  "sha256": "D1DE9BA7F526943850EF8F0C1CF07BD363E83363B7AC50BB4B8DADEE78C9A18F",
+  "source": "Payload extraído pela execução do instalador oficial em diretório isolado. Idêntico ao DeckStudio.exe distribuído em output/0.4.0.",
+  "installerSha256": "8395808CBBDEF35B7A1C9BFE37DEE5632E7973DC0A30413A164299896D8FEBF6"
+}

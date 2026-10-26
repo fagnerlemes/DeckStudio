@@ -8,6 +8,7 @@ export const overlaps = (a: GridRect, b: GridRect) =>
 export function size(kind: WidgetKind | "button"): Pick<GridRect, "w" | "h"> {
   if (kind === "button") return { w: 3, h: 3 };
   if (kind === "calendar") return { w: 12, h: 4 };
+  if (kind === "network") return { w: 6, h: 2 };
   if (kind === "browser") return { w: 6, h: 6 };
   return { w: ["cpu", "gpu", "ram"].includes(kind) ? 4 : 8, h: 4 };
 }
@@ -47,15 +48,17 @@ export function resolveLayout(page: Page): Layout {
     ["cpu", "gpu", "ram", "calendar"].includes(w.kind),
   );
   const bottom = page.widgets.filter(
-    (w) => !["cpu", "gpu", "ram", "calendar", "browser"].includes(w.kind),
+    (w) =>
+      !["cpu", "gpu", "ram", "calendar", "browser", "network"].includes(w.kind),
   );
   for (const item of items) {
     if (result[item.id]) continue;
     let target: GridRect;
     if (item.kind === "button") {
-      const i = page.buttons.findIndex((b) => b.id === item.id);
-      target = { x: (i % 6) * 3, y: 4 + Math.floor(i / 6) * 3, w: 3, h: 3 };
-    } else if (item.kind === "browser")
+      target = shortcutSlot(result);
+    } else if (item.kind === "network")
+      target = { x: 18, y: 8, ...size(item.kind) };
+    else if (item.kind === "browser")
       target = { x: 18, y: 4, ...size(item.kind) };
     else if (top.some((w) => w.id === item.id)) {
       const i = top.findIndex((w) => w.id === item.id);
@@ -110,4 +113,35 @@ export function moveItem(
       return { ...layout, [id]: { ...r }, [other]: { ...from } };
   }
   return null;
+}
+
+export function shortcutSlot(layout: Layout): GridRect {
+  for (let i = 0; i < 12; i++) {
+    const r = { x: (i % 6) * 3, y: 4 + Math.floor(i / 6) * 3, w: 3, h: 3 };
+    if (free(layout, r)) return r;
+  }
+  return firstFree(layout, { w: 3, h: 3 }, 4);
+}
+export function resizeItem(
+  layout: Layout,
+  id: string,
+  w: number,
+  h: number,
+): Layout | null {
+  const from = layout[id];
+  if (
+    !from ||
+    !Number.isInteger(w) ||
+    !Number.isInteger(h) ||
+    w < 6 ||
+    w > COLS ||
+    h < 4 ||
+    h > BASE_ROWS
+  )
+    return null;
+  const rect = { ...from, x: Math.min(from.x, COLS - w), w, h };
+  const others = Object.fromEntries(
+    Object.entries(layout).filter(([key]) => key !== id),
+  );
+  return free(others, rect) ? { ...layout, [id]: rect } : null;
 }

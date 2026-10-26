@@ -1,6 +1,9 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import {
   CircuitBoard,
+  Network,
+  ArrowDown,
+  ArrowUp,
   Sun,
   Moon,
   Cpu,
@@ -32,6 +35,12 @@ import { id, newWidget, type Widget, type WidgetKind } from "../model";
 import "./widgets.css";
 
 export const widgetCatalog = {
+  network: {
+    name: "Rede",
+    detail: "Velocidade de download e upload em tempo real",
+    icon: Network,
+    color: "#55d7db",
+  },
   browser: {
     name: "Navegador",
     detail: "Site interativo, página inicial e última página",
@@ -335,7 +344,7 @@ function Media({
         <div
           className={`album-placeholder ${session?.playing ? "playing" : ""}`}
         >
-          <Music2 size={31} />
+          <Music2 size={16} />
         </div>
         <div>
           <strong title={session?.title}>
@@ -639,16 +648,60 @@ function Tasks({
     </div>
   );
 }
+export function transferRate(bytes: number | null | undefined): string {
+  if (bytes == null || !Number.isFinite(bytes) || bytes < 0) return "—";
+  const units = ["B/s", "KB/s", "MB/s", "GB/s"];
+  const index = Math.min(3, Math.floor(Math.log10(Math.max(1, bytes)) / 3));
+  return (
+    (bytes / 1000 ** index).toLocaleString("pt-BR", {
+      maximumFractionDigits: index ? 1 : 0,
+    }) +
+    " " +
+    units[index]
+  );
+}
+function NetworkWidget({ state }: { state: DeviceState }) {
+  return (
+    <div
+      className="network-rates"
+      title={
+        desktop
+          ? "Tráfego das conexões físicas ativas, incluindo a rede local. Atualização a cada 2 segundos."
+          : "Medição disponível no aplicativo Windows."
+      }
+    >
+      <div>
+        <span>
+          <ArrowDown size={16} />
+          Download
+        </span>
+        <strong>{transferRate(state.metrics?.downloadBps)}</strong>
+      </div>
+      <div>
+        <span>
+          <ArrowUp size={16} />
+          Upload
+        </span>
+        <strong>{transferRate(state.metrics?.uploadBps)}</strong>
+      </div>
+      {state.errors.metrics && (
+        <small role="alert">Não foi possível ler a rede.</small>
+      )}
+    </div>
+  );
+}
 export function WidgetCard({
   widget,
   state,
   organizing,
+  resize,
   change,
   busy,
 }: {
   widget: Widget;
   state: DeviceState;
   organizing: boolean;
+  resize: () => void;
   change: (w: Widget) => Promise<boolean>;
   busy: boolean;
 }) {
@@ -671,8 +724,11 @@ export function WidgetCard({
         <BrowserWidget
           widget={widget}
           organizing={organizing}
+          resize={resize}
           change={change}
         />
+      ) : widget.kind === "network" ? (
+        <NetworkWidget state={state} />
       ) : widget.kind === "calendar" ? (
         <ClockCalendar />
       ) : widget.kind === "media" ? (

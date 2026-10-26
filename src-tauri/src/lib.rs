@@ -6,6 +6,7 @@ mod lifecycle;
 mod media;
 mod metrics;
 mod model;
+mod network;
 mod storage;
 mod system;
 use model::Config;

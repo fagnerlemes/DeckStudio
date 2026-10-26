@@ -1,7 +1,52 @@
 import { describe, it, expect } from "vitest";
 import { initialConfig, newWidget } from "./model";
-import { resolveLayout, moveItem, overlaps } from "./layout";
+import {
+  resolveLayout,
+  moveItem,
+  overlaps,
+  resizeItem,
+  shortcutSlot,
+} from "./layout";
 describe("persistent canvas", () => {
+  it("resizes only the browser and fits network below the compact format", () => {
+    const layout = {
+      browser: { x: 18, y: 4, w: 6, h: 6 },
+      button: { x: 15, y: 4, w: 3, h: 3 },
+    };
+    const compact = resizeItem(layout, "browser", 6, 4)!;
+    expect(compact.button).toEqual(layout.button);
+    expect(compact.browser).toEqual({ x: 18, y: 4, w: 6, h: 4 });
+    expect(resizeItem(layout, "browser", 8, 4)).toBeNull();
+    expect(resizeItem(layout, "browser", 6, 2)).toBeNull();
+    const page = initialConfig().profiles[0].pages[0];
+    page.widgets = [
+      { ...newWidget("browser"), id: "browser" },
+      { ...newWidget("network"), id: "net" },
+    ];
+    page.layout = compact;
+    expect(resolveLayout(page).net).toEqual({ x: 18, y: 8, w: 6, h: 2 });
+    page.widgets.push({ ...newWidget("media"), id: "music" });
+    expect(resolveLayout(page).music).toEqual({ x: 0, y: 10, w: 8, h: 4 });
+  });
+  it("places a new shortcut exactly at the visible add tile when browser occupies old slots", () => {
+    const page = initialConfig().profiles[0].pages[0];
+    page.widgets = [{ ...newWidget("browser"), id: "web" }];
+    page.layout = { web: { x: 0, y: 4, w: 6, h: 4 } };
+    const add = shortcutSlot(resolveLayout(page));
+    page.buttons = [
+      {
+        id: "new",
+        name: "Novo",
+        kind: "url",
+        target: "https://example.org",
+        icon: "globe",
+        color: "#ffffff",
+        image: null,
+      },
+    ];
+    expect(resolveLayout(page).new).toEqual(add);
+    expect(add).toEqual({ x: 6, y: 4, w: 3, h: 3 });
+  });
   it("fits 12 shortcuts and all 8 widgets without overlaps in 24x14", () => {
     const page = initialConfig().profiles[0].pages[0];
     page.widgets = [

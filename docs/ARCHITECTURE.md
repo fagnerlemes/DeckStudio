@@ -72,3 +72,15 @@ Builds debug aceitam `DECK_STUDIO_TEST_DATA_DIR` para usar dados isolados e deri
 `canvas.css` concentra os ajustes atuais de composição, iluminação, tipografia e superfícies. `themes.ts` contém sete predefinições, além da cor livre. Paisagens são recursos locais do aplicativo; não há consulta de clima ou localização.
 
 `packaging/patch-0.3.0-0.4.0.nsi` aplica um delta VPatch, validando versão e checksum da base. O resultado é gerado em arquivo temporário na mesma pasta, conferido e substituído com rollback em caso de falha. O executável 0.3.0 fica guardado. Registro de versão só é alterado quando a pasta corresponde à instalação registrada. `scripts/build-patch.ps1` verifica SHA-256 da base arquivada antes de gerar o delta.
+
+## Evolução 0.4.1
+
+O esquema 5 acrescenta WidgetKind::Network e browser.fill, com falso como padrão. Esquemas 1 a 4 continuam aceitos; o JSON anterior fica preservado antes da migração. Backups incluem o novo widget e a geometria do navegador.
+
+network.rs lê contadores InOctets/OutOctets por LUID com GetIfTable2 e libera a tabela com FreeMibTable. Somente interfaces de hardware ativas, sem filtros, loopback ou túneis, entram na soma. O delta usa Instant e o intervalo real, desconsidera novas interfaces e reinicializações dos contadores. Não faz requisições de teste nem persiste histórico de tráfego. Reutiliza o coletor de métricas de 2 s, ativado apenas enquanto a página com métricas está visível. A UI consulta o snapshot a cada 2,5 s. O widget mostra bytes por segundo com unidades decimais, incluindo tráfego LAN.
+
+Fontes: https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-getiftable2 e https://learn.microsoft.com/en-us/windows/win32/api/netioapi/ns-netioapi-mib_if_row2.
+
+BrowserSizeEditor altera apenas o retângulo do navegador, com validação de colisão. ResizeObserver atualiza a superfície nativa sem recriar a sessão. Um contêiner CSS de tamanho limita a área 16:9 tanto pela largura quanto pela altura disponível; fill ocupa a área inteira. shortcutSlot é compartilhado pelo botão Adicionar e pela atribuição de posição, evitando destinos diferentes.
+
+O pacote desta versão usa scripts/build-patch-0.4.1.ps1 e packaging/patch-0.4.0-0.4.1.nsi. A base 0.4.0 distribuída já corresponde ao payload NSIS instalado; não requer duas variantes de delta. scripts/test-release-0.4.1.ps1 valida instalação e atualização em cópias isoladas e restaura o registro original.

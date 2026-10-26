@@ -20,7 +20,7 @@ const server = createServer((req, res) => {
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const base = `http://127.0.0.1:${server.address().port}`;
 const config = {
-  schemaVersion: 3,
+  schemaVersion: 4,
   activeProfileId: "p",
   profiles: [
     {
@@ -254,6 +254,13 @@ try {
   await expect(web.getByLabel("Teste de digitação")).toHaveValue(
     "Interação real",
   );
+  report.beforeLink = await web.evaluate(() => ({
+    visibility: document.visibilityState,
+    width: innerWidth,
+    height: innerHeight,
+    focus: document.hasFocus(),
+  }));
+  await web.bringToFront();
   await web.getByRole("link", { name: "Segunda página", exact: true }).click();
   await expect
     .poll(
@@ -456,9 +463,119 @@ try {
   );
   expect(report.viewport.dashboardFits).toBe(true);
   expect(report.viewport.shortcuts).toBe(12);
+  const tilesBefore = await page
+    .locator(".shortcut-item")
+    .evaluateAll((els) => els.map((e) => e.getAttribute("style")));
+  await page
+    .getByRole("button", { name: "Opções do navegador", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Ajustar tamanho do quadro" }).click();
+  await page.getByRole("button", { name: "Compacto", exact: true }).click();
+  await page.getByRole("button", { name: "Aplicar tamanho" }).click();
+  await page
+    .getByRole("button", { name: "Adicionar widget", exact: true })
+    .click();
+  await page
+    .getByRole("button", {
+      name: "Rede Velocidade de download e upload em tempo real",
+    })
+    .click();
+  await expect
+    .poll(async () => (await invoke("metrics_snapshot")).downloadBps, {
+      timeout: 15000,
+    })
+    .not.toBeNull();
+  await expect
+    .poll(async () => (await invoke("metrics_snapshot")).uploadBps)
+    .not.toBeNull();
+  const rates = await invoke("metrics_snapshot");
+  expect(Number.isFinite(rates.downloadBps) && rates.downloadBps >= 0).toBe(
+    true,
+  );
+  expect(Number.isFinite(rates.uploadBps) && rates.uploadBps >= 0).toBe(true);
+  await expect
+    .poll(() => page.locator(".network-rates strong").first().textContent())
+    .toMatch(/B\/s/);
+  const actual = () =>
+    web.evaluate(() => ({
+      width: innerWidth,
+      height: innerHeight,
+      dpr: devicePixelRatio,
+    }));
+  const geometryError = async () => {
+    const r = await page.locator(".browser-surface").boundingBox(),
+      dpr = await page.evaluate(() => devicePixelRatio),
+      v = await actual();
+    return Math.max(
+      Math.abs((v.width * v.dpr) / dpr - r.width),
+      Math.abs((v.height * v.dpr) / dpr - r.height),
+    );
+  };
+  await expect.poll(geometryError).toBeLessThan(3);
+  expect(
+    await page
+      .locator(".shortcut-item")
+      .evaluateAll((els) => els.map((e) => e.getAttribute("style"))),
+  ).toEqual(tilesBefore);
+  expect(await web.locator("h1").textContent()).toBe("/home");
+  report.network = {
+    downloadBps: rates.downloadBps,
+    uploadBps: rates.uploadBps,
+  };
+  report.checks.push(
+    "Native browser resized in place; child viewport matches new bounds and preserves navigation; physical Windows network counters display download/upload together without moving 12 shortcuts",
+  );
+  await stop();
+  await launch();
+  const persisted = (await invoke("load_config")).config;
+  expect(persisted.schemaVersion).toBe(5);
+  expect(
+    persisted.profiles[0].pages[0].widgets.some((w) => w.kind === "network"),
+  ).toBe(true);
+  expect(persisted.profiles[0].pages[0].layout.browser.h).toBe(4);
+  expect(
+    persisted.profiles[0].pages[0].widgets.find((w) => w.id === "browser")
+      .browser.fill,
+  ).toBe(true);
+  expect(
+    JSON.parse(
+      await fs.readFile(path.join(dataDir, "config.v4.backup.json"), "utf8"),
+    ),
+  ).toEqual(config);
+  await page
+    .getByRole("button", { name: "Minimizar janela", exact: true })
+    .click();
+  await expect
+    .poll(async () => (await invoke("metrics_snapshot")).downloadBps, {
+      timeout: 10000,
+    })
+    .toBeNull();
+  await invoke("set_display", { monitor: null, fullscreen: false });
+  await expect
+    .poll(async () => (await invoke("metrics_snapshot")).downloadBps, {
+      timeout: 15000,
+    })
+    .not.toBeNull();
+  report.checks.push(
+    "Schema 4 migration preserves original bytes; compact browser and network survive restart; metrics pause when minimized and resume safely",
+  );
+  await expect
+    .poll(() => page.locator(".network-rates strong").first().textContent(), { timeout: 10000 })
+    .toMatch(/B\/s/);
+  await page.screenshot({
+    path: path.join(testRoot, "panel-compact-network.png"),
+  });
   report.passed = true;
 } catch (e) {
   report.failure = String(e.stack || e);
+  report.childState = await web
+    ?.evaluate(() => ({
+      visibility: document.visibilityState,
+      width: innerWidth,
+      height: innerHeight,
+      focus: document.hasFocus(),
+    }))
+    .catch(() => null);
   report.uiErrors = await page
     ?.locator(".browser-error")
     .allTextContents()

@@ -75,6 +75,8 @@ pub struct BrowserSettings {
     pub home_url: String,
     pub restore_last: bool,
     pub zoom: f64,
+    #[serde(default)]
+    pub fill: bool,
 }
 impl Default for BrowserSettings {
     fn default() -> Self {
@@ -82,6 +84,7 @@ impl Default for BrowserSettings {
             home_url: "https://www.youtube.com/".into(),
             restore_last: false,
             zoom: 0.8,
+            fill: false,
         }
     }
 }
@@ -95,6 +98,7 @@ pub enum MediaMode {
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum WidgetKind {
+    Network,
     Cpu,
     Gpu,
     Ram,
@@ -162,7 +166,7 @@ fn label(s: &str, max: usize) -> Result<(), String> {
     Ok(())
 }
 pub fn validate(config: &Config) -> Result<(), String> {
-    if config.schema_version != 4 {
+    if config.schema_version != 5 {
         return Err("Esta configuração pertence a outra versão. Atualize o Deck Studio; seus dados foram preservados.".into());
     }
     if config.profiles.is_empty() || config.profiles.len() > 30 {
@@ -324,7 +328,7 @@ pub fn validate(config: &Config) -> Result<(), String> {
 #[cfg(test)]
 pub fn sample() -> Config {
     Config {
-        schema_version: 4,
+        schema_version: 5,
         active_profile_id: "p".into(),
         profiles: vec![Profile {
             id: "p".into(),
@@ -358,7 +362,7 @@ mod tests {
         let mut c = sample();
         c.schema_version = 99;
         assert!(validate(&c).is_err());
-        c.schema_version = 4;
+        c.schema_version = 5;
         c.active_profile_id = "missing".into();
         assert!(validate(&c).is_err());
     }

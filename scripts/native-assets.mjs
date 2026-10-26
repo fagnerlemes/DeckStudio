@@ -122,7 +122,7 @@ try {
     0,
   );
   let cfg = (await invoke("load_config")).config;
-  expect(cfg.schemaVersion).toBe(4);
+  expect(cfg.schemaVersion).toBe(5);
   expect(
     await fs.readFile(path.join(data, "config.v3.backup.json"), "utf8"),
   ).toBe(original);

@@ -16,6 +16,8 @@ use windows::{
 #[derive(Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
+    pub download_bps: Option<f64>,
+    pub upload_bps: Option<f64>,
     pub cpu: Option<f64>,
     pub gpu: Option<f64>,
     pub ram: Option<f64>,
@@ -133,39 +135,42 @@ pub fn start(app: tauri::AppHandle) {
         let mut previous = None;
         let mut gpu = None;
         let mut gpu_attempted = false;
+        let mut network = crate::network::Network::default();
         loop {
             std::thread::sleep(Duration::from_secs(2));
             let Some(window) = app.get_window("main") else {
                 break;
             };
-            let active = window.is_visible().unwrap_or(false)
-                && !window.is_minimized().unwrap_or(false)
-                && app
-                    .state::<crate::AppState>()
-                    .0
-                    .lock()
-                    .ok()
-                    .and_then(|s| s.as_ref().ok().and_then(|s| s.config.clone()))
-                    .is_some_and(|c| {
-                        c.profiles
-                            .iter()
-                            .find(|p| p.id == c.active_profile_id)
-                            .and_then(|p| p.pages.iter().find(|pg| pg.id == p.active_page_id))
-                            .is_some_and(|pg| {
-                                pg.widgets.iter().any(|w| {
-                                    matches!(
-                                        w.kind,
-                                        crate::model::WidgetKind::Cpu
-                                            | crate::model::WidgetKind::Gpu
-                                            | crate::model::WidgetKind::Ram
-                                    )
-                                })
-                            })
-                    });
+            let visible =
+                window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false);
+            let kinds = app
+                .state::<crate::AppState>()
+                .0
+                .lock()
+                .ok()
+                .and_then(|s| s.as_ref().ok().and_then(|s| s.config.clone()))
+                .map(|c| {
+                    c.profiles
+                        .iter()
+                        .find(|p| p.id == c.active_profile_id)
+                        .and_then(|p| p.pages.iter().find(|pg| pg.id == p.active_page_id))
+                        .map(|pg| pg.widgets.iter().map(|w| w.kind).collect::<Vec<_>>())
+                        .unwrap_or_default()
+                })
+                .unwrap_or_default();
+            use crate::model::WidgetKind;
+            let active = visible
+                && kinds.iter().any(|k| {
+                    matches!(
+                        k,
+                        WidgetKind::Cpu | WidgetKind::Gpu | WidgetKind::Ram | WidgetKind::Network
+                    )
+                });
             if !active {
                 previous = None;
                 gpu = None;
                 gpu_attempted = false;
+                network = crate::network::Network::default();
                 *app.state::<Metrics>().0.lock().unwrap() = Snapshot::default();
                 continue;
             }
@@ -178,14 +183,26 @@ pub fn start(app: tauri::AppHandle) {
             };
             let memory_ok =
                 unsafe { GlobalMemoryStatusEx(&mut memory).is_ok() } && memory.ullTotalPhys > 0;
-            let gpu_value = if !gpu_attempted {
+            let gpu_value = if !kinds.contains(&WidgetKind::Gpu) {
+                gpu = None;
+                gpu_attempted = false;
+                None
+            } else if !gpu_attempted {
                 gpu = Gpu::new();
                 gpu_attempted = true;
                 None
             } else {
                 gpu.as_ref().and_then(Gpu::sample)
             };
+            let rates = if kinds.contains(&WidgetKind::Network) {
+                network.sample()
+            } else {
+                network = crate::network::Network::default();
+                None
+            };
             let snapshot = Snapshot {
+                download_bps: rates.map(|r| r.0),
+                upload_bps: rates.map(|r| r.1),
                 cpu,
                 gpu: gpu_value,
                 ram: memory_ok.then(|| {

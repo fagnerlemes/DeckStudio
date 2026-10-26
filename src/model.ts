@@ -10,6 +10,7 @@ export type DeckButton = {
   iconSource?: string | null;
 };
 export type WidgetKind =
+  | "network"
   | "cpu"
   | "gpu"
   | "ram"
@@ -26,7 +27,12 @@ export type Widget = {
   tasks: Task[];
   source: string | null;
   mediaMode: "native" | "keys";
-  browser: { homeUrl: string; restoreLast: boolean; zoom: number };
+  browser: {
+    homeUrl: string;
+    restoreLast: boolean;
+    zoom: number;
+    fill?: boolean;
+  };
 };
 export type Lifecycle = {
   closeBehavior: "ask" | "tray" | "exit";
@@ -102,7 +108,7 @@ export function initialConfig(): Config {
     newProfile("Games", "gamepad"),
   ];
   return {
-    schemaVersion: 4,
+    schemaVersion: 5,
     activeProfileId: profiles[0].id,
     profiles,
     appearance: { tileSize: 172, gap: 16, background: "#385bff", glow: 80 },
@@ -116,13 +122,13 @@ export function initialConfig(): Config {
   };
 }
 export function migrateConfig(config: Config): Config {
-  if (![1, 2, 3, 4].includes(config.schemaVersion))
+  if (![1, 2, 3, 4, 5].includes(config.schemaVersion))
     throw new Error(
       "Configuração de uma versão mais recente. Seus dados foram preservados.",
     );
   return {
     ...config,
-    schemaVersion: 4,
+    schemaVersion: 5,
     lifecycle: config.lifecycle || {
       closeBehavior: "ask",
       autostart: false,
