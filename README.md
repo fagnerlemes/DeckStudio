@@ -84,6 +84,12 @@ O instalador será gerado em `src-tauri/target/release/bundle/nsis/`. O executá
 
 ## Continuidade em outro computador
 
+### Pacotes das próximas versões
+
+A partir da próxima versão após 0.3.0, cada entrega incluirá **instalador completo e patch de atualização**, ambos `.exe`. O patch atualizará a instalação existente sem exigir desinstalação manual, preservando perfis e configurações. Cada patch indicará a versão de origem compatível e a versão de destino. Os dois pacotes, instruções e hashes ficarão em `output/<versão>/`, mantendo as entregas anteriores.
+
+### Código e dados
+
 Este diretório tem seu próprio repositório Git. Versione fontes, `package-lock.json` e `Cargo.lock`; não versione `node_modules`, builds nem dados pessoais. Um workflow Windows em `.github/workflows/windows.yml` verifica e empacota o projeto quando enviado a um repositório remoto. Nenhum remoto é presumido ou publicado automaticamente.
 
 Configurações e caminhos de aplicativos são locais ao usuário. Transferir o código via Git não transfere esses dados. Para backup manual, feche o aplicativo e copie a pasta de dados indicada em Configurações. A restauração deve ser feita com o app fechado; importação/exportação pela interface está fora desta versão.
