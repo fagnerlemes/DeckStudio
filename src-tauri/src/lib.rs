@@ -1,4 +1,5 @@
 mod actions;
+mod browser;
 mod display;
 mod lifecycle;
 mod media;
@@ -8,7 +9,7 @@ mod storage;
 mod system;
 use model::Config;
 use std::sync::Mutex;
-use tauri::{Manager, State, WebviewWindow};
+use tauri::{Manager, State, Window};
 use tauri_plugin_dialog::DialogExt;
 pub struct AppState(Mutex<Result<storage::Store, String>>);
 #[derive(serde::Serialize)]
@@ -138,25 +139,31 @@ async fn pick_target(app: tauri::AppHandle, kind: String) -> Result<Option<Strin
         .transpose()
 }
 #[tauri::command]
-fn list_monitors(window: WebviewWindow) -> Result<Vec<display::DisplayInfo>, String> {
+fn list_monitors(window: Window) -> Result<Vec<display::DisplayInfo>, String> {
     display::list(&window)
 }
 #[tauri::command]
-fn set_display(
-    window: WebviewWindow,
-    monitor: Option<String>,
-    fullscreen: bool,
-) -> Result<(), String> {
+fn set_display(window: Window, monitor: Option<String>, fullscreen: bool) -> Result<(), String> {
     display::apply(&window, monitor.as_deref(), fullscreen)
 }
 #[tauri::command]
-fn display_state(window: WebviewWindow) -> Result<serde_json::Value, String> {
+fn display_state(window: Window) -> Result<serde_json::Value, String> {
     Ok(
         serde_json::json!({ "visible": window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false), "fullscreen": window.is_fullscreen().map_err(|e| e.to_string())?, "monitor": window.current_monitor().map_err(|e| e.to_string())?.map(|m| display::identity(&m)), "position": window.outer_position().map_err(|e| e.to_string())?, "size": window.outer_size().map_err(|e| e.to_string())? }),
     )
 }
 
 pub fn run() {
+    #[allow(unused_mut)]
+    let mut context = tauri::generate_context!();
+    #[cfg(debug_assertions)]
+    if let Some(path) = std::env::var_os("DECK_STUDIO_TEST_DATA_DIR") {
+        use std::hash::{Hash, Hasher};
+        let mut hash = std::collections::hash_map::DefaultHasher::new();
+        path.hash(&mut hash);
+        context.config_mut().identifier =
+            format!("com.fagnerlemes.deckstudio.test{:x}", hash.finish());
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             lifecycle::restore(app);
@@ -183,8 +190,9 @@ pub fn run() {
             let store = data_dir.and_then(storage::Store::open);
             let config = store.as_ref().ok().and_then(|s| s.config.clone());
             app.manage(AppState(Mutex::new(store)));
+            app.manage(browser::BrowserState::default());
             lifecycle::setup(app.handle())?;
-            if let Some(window) = app.get_webview_window("main") {
+            if let Some(window) = app.get_window("main") {
                 let (monitor, fullscreen) = config
                     .as_ref()
                     .map(|c| (c.monitor.as_deref(), c.fullscreen))
@@ -203,25 +211,39 @@ pub fn run() {
             media::start(app.handle());
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![
-            load_config,
-            save_config,
-            execute_action,
-            pick_target,
-            list_monitors,
-            set_display,
-            display_state,
-            lifecycle::close_panel,
-            metrics::metrics_snapshot,
-            media::media_snapshot,
-            media::media_control,
-            system::audio_snapshot,
-            system::audio_control,
-            system::bluetooth_snapshot,
-            system::bluetooth_set,
-            system::open_system_settings,
-            system::shutdown_computer
-        ])
-        .run(tauri::generate_context!())
+        .invoke_handler(|invoke: tauri::ipc::Invoke<tauri::Wry>| {
+            if invoke.message.webview_ref().label() != "main" {
+                invoke
+                    .resolver
+                    .reject("Páginas web não têm acesso aos comandos do Deck Studio.");
+                return true;
+            }
+            let handler: fn(tauri::ipc::Invoke<tauri::Wry>) -> bool = tauri::generate_handler![
+                load_config,
+                save_config,
+                execute_action,
+                pick_target,
+                list_monitors,
+                set_display,
+                display_state,
+                lifecycle::close_panel,
+                metrics::metrics_snapshot,
+                media::media_snapshot,
+                media::media_control,
+                system::audio_snapshot,
+                system::audio_control,
+                system::bluetooth_snapshot,
+                system::bluetooth_set,
+                system::open_system_settings,
+                system::shutdown_computer,
+                browser::browser_attach,
+                browser::browser_bounds,
+                browser::browser_snapshot,
+                browser::browser_action,
+                browser::browser_close
+            ];
+            handler(invoke)
+        })
+        .run(context)
         .expect("Falha ao iniciar Deck Studio");
 }

@@ -135,7 +135,7 @@ pub fn start(app: tauri::AppHandle) {
         let mut gpu_attempted = false;
         loop {
             std::thread::sleep(Duration::from_secs(2));
-            let Some(window) = app.get_webview_window("main") else {
+            let Some(window) = app.get_window("main") else {
                 break;
             };
             let active = window.is_visible().unwrap_or(false)

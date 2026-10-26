@@ -1,0 +1,424 @@
+// Own local test site + real WebView2 child; no user browsing profile or credentials.
+import { chromium, expect } from "@playwright/test";
+import { spawn } from "node:child_process";
+import { createServer } from "node:http";
+import fs from "node:fs/promises";
+import path from "node:path";
+const root = process.cwd(),
+  testRoot = path.join(root, "test-results", `browser-native-${Date.now()}`),
+  dataDir = path.join(testRoot, "data");
+await fs.mkdir(dataDir, { recursive: true });
+const server = createServer((req, res) => {
+  res.writeHead(200, {
+    "content-type": "text/html; charset=utf-8",
+    "x-frame-options": "DENY",
+  });
+  res.end(
+    `<!doctype html><html><head><title>Deck browser · ${req.url}</title><style>body{background:linear-gradient(135deg,#07356c,#09102a);font:20px Segoe UI;color:#fff;padding:20px}a,button{color:#cff;padding:10px;display:inline-block}button{background:#246;border:1px solid #8ad}</style></head><body><h1>${req.url}</h1><p>Site local real, com incorporação iframe bloqueada.</p><a href="/second">Segunda página</a><a href="/third" target="_blank">Abrir nova página</a><button onclick="history.pushState({},'', '/spa'); document.querySelector('h1').textContent='SPA'">Navegação SPA</button><input aria-label="Teste de digitação" placeholder="Digite aqui"/><a href="file:///C:/Windows/win.ini">Protocolo bloqueado</a></body></html>`,
+  );
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const base = `http://127.0.0.1:${server.address().port}`;
+const config = {
+  schemaVersion: 3,
+  activeProfileId: "p",
+  profiles: [
+    {
+      id: "p",
+      name: "Design",
+      icon: "palette",
+      activePageId: "pg",
+      pages: [
+        {
+          id: "pg",
+          name: "Principal",
+          buttons: Array.from({ length: 12 }, (_, i) => ({
+            id: `b${i}`,
+            name: `Atalho ${i + 1}`,
+            kind: "url",
+            target: "https://example.org",
+            icon: "globe",
+            color: "#9cbef8",
+            image: null,
+          })),
+          widgets: [
+            "cpu",
+            "gpu",
+            "ram",
+            "calendar",
+            "media",
+            "controls",
+            "tasks",
+            "browser",
+          ].map((kind) => ({
+            id: kind,
+            kind,
+            placement: ["cpu", "gpu", "ram", "calendar"].includes(kind)
+              ? "top"
+              : "bottom",
+            tasks: [],
+            source: null,
+            mediaMode: "keys",
+            browser: {
+              homeUrl: `${base}/first`,
+              restoreLast: false,
+              zoom: 0.8,
+            },
+          })),
+        },
+        { id: "empty", name: "Outra página", buttons: [], widgets: [] },
+      ],
+    },
+  ],
+  appearance: { tileSize: 172, gap: 16 },
+  monitor: null,
+  fullscreen: false,
+  lifecycle: { closeBehavior: "ask", autostart: false, startMinimized: false },
+};
+await fs.writeFile(path.join(dataDir, "config.json"), JSON.stringify(config));
+const env = {
+  ...process.env,
+  DECK_STUDIO_TEST_DATA_DIR: dataDir,
+  WEBVIEW2_USER_DATA_FOLDER: path.join(testRoot, "webview"),
+  WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=9425",
+};
+const exe = path.join(root, "src-tauri/target/debug/deck-studio.exe");
+let child, browser, page, web;
+const report = { testRoot, checks: [] };
+const invoke = (command, args = {}) =>
+  page.evaluate(
+    ({ command, args }) => window.__TAURI_INTERNALS__.invoke(command, args),
+    { command, args },
+  );
+async function launch() {
+  child = spawn(exe, [], {
+    env,
+    windowsHide: true,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  child.stderr.on("data", (chunk) => process.stderr.write(chunk));
+  child.stdout.on("data", (chunk) => process.stdout.write(chunk));
+  for (let i = 0; i < 60; i++) {
+    if (child.exitCode !== null) throw Error(`App exited ${child.exitCode}`);
+    try {
+      browser = await chromium.connectOverCDP("http://127.0.0.1:9425", {
+        timeout: 800,
+      });
+      break;
+    } catch {
+      await new Promise((r) => setTimeout(r, 300));
+    }
+  }
+  if (!browser) throw Error("WebView2 não abriu");
+  await expect
+    .poll(() =>
+      browser
+        .contexts()
+        .flatMap((c) => c.pages())
+        .some((p) => /tauri\.localhost/.test(p.url())),
+    )
+    .toBe(true);
+  page = browser
+    .contexts()
+    .flatMap((c) => c.pages())
+    .find((p) => /tauri\.localhost/.test(p.url()));
+  await expect(
+    page.getByRole("heading", { name: "Design", exact: true }),
+  ).toBeVisible();
+  await expect
+    .poll(
+      () =>
+        browser
+          .contexts()
+          .flatMap((c) => c.pages())
+          .some((p) => p.url().startsWith(base)),
+      { timeout: 20000 },
+    )
+    .toBe(true);
+  web = browser
+    .contexts()
+    .flatMap((c) => c.pages())
+    .find((p) => p.url().startsWith(base));
+}
+async function stop() {
+  await browser?.close();
+  browser = null;
+  child?.kill();
+  await new Promise((r) => setTimeout(r, 700));
+}
+try {
+  await launch();
+  await expect(
+    web.getByRole("heading", { name: "/first", exact: true }),
+  ).toBeVisible();
+  report.checks.push(
+    "Real child WebView2 renders a site with X-Frame-Options DENY",
+  );
+  await expect
+    .poll(async () => (await invoke("metrics_snapshot")).cpu, {
+      timeout: 20000,
+    })
+    .not.toBeNull();
+  expect((await invoke("display_state")).visible).toBe(true);
+  expect((await invoke("list_monitors")).length).toBeGreaterThan(0);
+  await page
+    .getByRole("button", { name: "Maximizar ou restaurar janela", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Maximizar ou restaurar janela", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Minimizar janela", exact: true })
+    .click();
+  await expect
+    .poll(async () => (await invoke("display_state")).visible)
+    .toBe(false);
+  await invoke("set_display", { monitor: null, fullscreen: false });
+  await expect
+    .poll(async () => (await invoke("display_state")).visible)
+    .toBe(true);
+  await page.getByRole("button", { name: "Tela cheia", exact: true }).click();
+  await expect
+    .poll(async () => (await invoke("display_state")).fullscreen)
+    .toBe(true);
+  await page
+    .getByRole("button", { name: "Sair da tela cheia", exact: true })
+    .click();
+  await expect
+    .poll(async () => (await invoke("display_state")).fullscreen)
+    .toBe(false);
+  await page
+    .getByRole("button", { name: "Fechar aplicativo", exact: true })
+    .click();
+  await expect(
+    page.getByRole("dialog", { name: "Como deseja fechar o Deck Studio?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Cancelar", exact: true }).click();
+  report.checks.push(
+    "Metrics, monitor APIs, custom caption minimize/maximize/close and fullscreen work with child WebView2 active",
+  );
+  // A generated, muted WebM tests real video decoding/playback without touching user media.
+  await web.evaluate(async () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 320;
+    canvas.height = 180;
+    const ctx = canvas.getContext("2d");
+    let frame = 0;
+    const draw = setInterval(() => {
+      ctx.fillStyle = "#07356c";
+      ctx.fillRect(0, 0, 320, 180);
+      ctx.fillStyle = "#67dcff";
+      ctx.fillRect((frame++ * 7) % 280, 65, 40, 40);
+    }, 33);
+    const stream = canvas.captureStream(30),
+      recorder = new MediaRecorder(stream, {
+        mimeType: "video/webm;codecs=vp8",
+      }),
+      chunks = [];
+    recorder.ondataavailable = (e) => chunks.push(e.data);
+    const finished = new Promise((r) => (recorder.onstop = r));
+    recorder.start();
+    await new Promise((r) => setTimeout(r, 1100));
+    recorder.stop();
+    await finished;
+    clearInterval(draw);
+    stream.getTracks().forEach((t) => t.stop());
+    const v = document.createElement("video");
+    v.id = "video-probe";
+    v.muted = true;
+    v.loop = true;
+    v.controls = true;
+    v.style.width = "100%";
+    v.src = URL.createObjectURL(new Blob(chunks, { type: "video/webm" }));
+    document.body.prepend(v);
+    await v.play();
+  });
+  await expect
+    .poll(() =>
+      web
+        .locator("#video-probe")
+        .evaluate(
+          (v) => !v.paused && v.currentTime > 0.1 && v.videoWidth === 320,
+        ),
+    )
+    .toBe(true);
+  await web.locator("#video-probe").evaluate((v) => v.pause());
+  report.checks.push(
+    "Real muted WebM video decodes and advances in the child browser",
+  );
+  await web.getByLabel("Teste de digitação").fill("Interação real");
+  await expect(web.getByLabel("Teste de digitação")).toHaveValue(
+    "Interação real",
+  );
+  await web.getByRole("link", { name: "Segunda página", exact: true }).click();
+  await expect
+    .poll(
+      async () =>
+        (await invoke("browser_snapshot", { widgetId: "browser" })).url,
+    )
+    .toBe(`${base}/second`);
+  await page
+    .getByRole("button", { name: "Voltar no navegador", exact: true })
+    .click();
+  await expect(web).toHaveURL(`${base}/first`);
+  await page
+    .getByRole("button", { name: "Avançar no navegador", exact: true })
+    .click();
+  await expect(web).toHaveURL(`${base}/second`);
+  await web.getByRole("button", { name: "Navegação SPA", exact: true }).click();
+  await expect
+    .poll(
+      async () =>
+        (await invoke("browser_snapshot", { widgetId: "browser" })).url,
+    )
+    .toBe(`${base}/spa`);
+  report.checks.push(
+    "Interactive typing, navigation, back/forward and SPA last URL tracked",
+  );
+  const denied = await web.evaluate(async () => {
+    try {
+      return await window.__TAURI_INTERNALS__.invoke("load_config");
+    } catch (e) {
+      return String(e);
+    }
+  });
+  expect(denied).toMatch(/não têm acesso|not allowed|not permitted|denied/i);
+  report.ipcDenied = denied;
+  await expect(
+    invoke("browser_action", {
+      widgetId: "browser",
+      action: "navigate",
+      url: "file:///C:/Windows/win.ini",
+    }),
+  ).rejects.toThrow(/HTTP/);
+  report.checks.push("Remote browser denied app IPC and local-file navigation");
+  await page
+    .getByRole("button", { name: "Opções do navegador", exact: true })
+    .click();
+  await page.getByLabel("Página inicial do navegador").fill(`${base}/home`);
+  await page
+    .getByRole("checkbox", { name: "Restaurar a última página visitada" })
+    .click();
+  await page
+    .getByRole("button", { name: "Salvar navegador", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByLabel("Endereço do navegador").fill(`${base}/last`);
+  await page
+    .getByRole("button", { name: "Ir para endereço", exact: true })
+    .click();
+  await expect(web).toHaveURL(`${base}/last`);
+  await expect
+    .poll(
+      async () =>
+        JSON.parse(
+          await fs.readFile(
+            path.join(dataDir, "browser-sessions.json"),
+            "utf8",
+          ),
+        ).browser,
+    )
+    .toBe(`${base}/last`);
+  await stop();
+  await launch();
+  await expect(web).toHaveURL(`${base}/last`);
+  await page
+    .getByRole("button", { name: "Abrir página inicial", exact: true })
+    .click();
+  await expect(web).toHaveURL(`${base}/home`);
+  report.checks.push(
+    "Edited home URL and last visited URL survive full process restart",
+  );
+  await page
+    .getByRole("button", { name: "Opções do navegador", exact: true })
+    .click();
+  await page
+    .getByRole("checkbox", { name: "Restaurar a última página visitada" })
+    .click();
+  await page
+    .getByRole("button", { name: "Salvar navegador", exact: true })
+    .click();
+  await page.getByLabel("Endereço do navegador").fill(`${base}/discard`);
+  await page
+    .getByRole("button", { name: "Ir para endereço", exact: true })
+    .click();
+  await expect(web).toHaveURL(`${base}/discard`);
+  await stop();
+  await launch();
+  await expect(web).toHaveURL(`${base}/home`);
+  report.checks.push(
+    "Disabling restore always starts at the configured home page",
+  );
+  await web
+    .getByRole("link", { name: "Abrir nova página", exact: true })
+    .click();
+  await expect(web).toHaveURL(`${base}/third`);
+  await page.getByRole("tab", { name: "Outra página", exact: true }).click();
+  await expect.poll(() => web.isClosed()).toBe(true);
+  await page.getByRole("tab", { name: "Principal", exact: true }).click();
+  await expect
+    .poll(() =>
+      browser
+        .contexts()
+        .flatMap((c) => c.pages())
+        .some((p) => p.url().startsWith(base)),
+    )
+    .toBe(true);
+  web = browser
+    .contexts()
+    .flatMap((c) => c.pages())
+    .find((p) => p.url().startsWith(base));
+  await expect(web).toHaveURL(`${base}/home`);
+  report.checks.push(
+    "New-window links stay in widget; changing Deck pages closes old browser and restores safely",
+  );
+  await page.screenshot({ path: path.join(testRoot, "panel.png") });
+  await web.screenshot({ path: path.join(testRoot, "web-content.png") });
+  report.viewport = await page.evaluate(() => ({
+    width: innerWidth,
+    height: innerHeight,
+    dashboardFits:
+      document.querySelector(".dashboard").scrollHeight <=
+      document.querySelector(".dashboard").clientHeight + 1,
+    shortcuts: document.querySelectorAll(".deck-tile").length,
+  }));
+  report.proportions = await page.evaluate(() => {
+    const r = document
+      .querySelector(".browser-surface")
+      .getBoundingClientRect();
+    return {
+      browserWidth: r.width,
+      browserHeight: r.height,
+      browserRatio: r.width / r.height,
+      tiles: [...document.querySelectorAll(".deck-tile")].map((t) => {
+        const b = t.getBoundingClientRect();
+        return b.width / b.height;
+      }),
+    };
+  });
+  expect(Math.abs(report.proportions.browserRatio - 16 / 9)).toBeLessThan(0.02);
+  report.proportions.tiles.forEach((r) =>
+    expect(Math.abs(r - 1)).toBeLessThan(0.02),
+  );
+  expect(report.viewport.dashboardFits).toBe(true);
+  expect(report.viewport.shortcuts).toBe(12);
+  report.passed = true;
+} catch (e) {
+  report.failure = String(e.stack || e);
+  report.uiErrors = await page
+    ?.locator(".browser-error")
+    .allTextContents()
+    .catch(() => []);
+  await page
+    ?.screenshot({ path: path.join(testRoot, "failure.png") })
+    .catch(() => {});
+  process.exitCode = 1;
+} finally {
+  await stop().catch(() => {});
+  server.close();
+  await fs.writeFile(
+    path.join(testRoot, "report.json"),
+    JSON.stringify(report, null, 2),
+  );
+  console.log(JSON.stringify(report, null, 2));
+}

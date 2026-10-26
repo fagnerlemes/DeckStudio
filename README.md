@@ -1,4 +1,4 @@
-# Deck Studio 0.2.0
+# Deck Studio 0.3.0
 
 Painel desktop para transformar um monitor Windows em uma central pessoal de aplicativos, arquivos, pastas e sites. Interface em português, desenvolvida para mouse, com tema azul escuro inspirado nas referências fornecidas pelo usuário.
 
@@ -11,8 +11,9 @@ Painel desktop para transformar um monitor Windows em uma central pessoal de apl
 - Seleção de monitor, tela cheia (F11), saída por Esc e recuperação no monitor principal após mudança de topologia.
 - Dados em `%LOCALAPPDATA%\com.fagnerlemes.deckstudio`, fora da instalação, com gravação atômica e backup anterior.
 - Instância única e instalador Windows `.exe` NSIS por usuário.
-- Widgets opcionais por página: CPU, GPU, RAM, relógio/calendário, música, controles rápidos e tarefas.
-- Composição com **12 atalhos em 6 × 2**, além dos widgets superiores e inferiores. Janelas a partir de 1100 × 720 ajustam a composição padrão à altura disponível; páginas mais densas, busca e organização usam rolagem.
+- Widgets opcionais por página: CPU, GPU, RAM, relógio/calendário, música, controles rápidos, tarefas e navegador.
+- **12 atalhos quadrados em 6 × 2**. Com navegador, a área de vídeo fica ao lado dos atalhos, em **16:9**, e música, controles e tarefas permanecem visíveis abaixo. Composição completa verificada de 1280 × 800 a 2560 × 1600; janelas menores, páginas mais densas, busca e organização usam rolagem.
+- Barra de título integrada, lateral arredondada, fundo azul atmosférico, superfícies com desfoque e maior contraste na pesquisa e nos botões. Ícones e textos permanecem nítidos.
 - Bluetooth e desligamento no topo; volume, silenciar áudio, silenciar microfone e abrir configurações de tela no widget de controles.
 - Fechamento com pergunta, opção de lembrar bandeja/encerrar e reversão nas configurações. Inicialização opcional com o Windows, inclusive minimizada na bandeja.
 
@@ -20,7 +21,7 @@ Os perfis Design, Programação e Games começam vazios: selecione os caminhos r
 
 ## Uso
 
-1. Instale o arquivo `Deck Studio_0.2.0_x64-setup.exe` ou execute a versão sem instalador entregue em `output/0.2.0`.
+1. Feche a versão anterior pela bandeja e instale `Deck Studio_0.3.0_x64-setup.exe`, ou execute a versão sem instalador entregue em `output/0.3.0`.
 2. Em **Configurações**, selecione o monitor e, se desejar, marque **Abrir em tela cheia**.
 3. Use **Adicionar botão** (ou clique direito na grade), escolha a ação e o destino, personalize e salve.
 4. Clique no botão para abrir. Use **Organizar** para arrastar ou editar com um clique.
@@ -32,7 +33,17 @@ Os documentos abrem pelo aplicativo padrão do Windows. Se um caminho desaparece
 
 Use **Adicionar widget** para escolher cada elemento. Para a composição da referência, adicione CPU, GPU, RAM e Relógio e calendário na faixa superior; Música, Controles rápidos e Tarefas na inferior. Os widgets não consomem as 12 posições de atalhos. Para mais atalhos, crie outra página. Páginas antigas com mais de 12 continuam acessíveis.
 
-Em **Organizar**, arraste widgets dentro de cada faixa ou use as setas. A seta vertical troca a faixa. Remover Tarefas pede confirmação e remove também a lista daquele widget. Relógio e calendário usam a hora local; tarefas ficam salvas por página.
+Em **Organizar**, arraste widgets dentro de cada faixa ou use as setas. A seta vertical troca a faixa, exceto para o navegador, que possui uma área própria na composição. Remover Tarefas pede confirmação e remove também a lista daquele widget. Relógio e calendário usam a hora local; tarefas ficam salvas por página.
+
+## Mini navegador
+
+Use **Adicionar widget → Navegador**. Cada página do Deck pode ter um navegador. Digite um endereço e pressione Enter ou a seta; os controles permitem voltar, avançar, abrir a página inicial, recarregar e abrir o endereço no navegador externo.
+
+Em **Opções do navegador**, defina a página inicial (ou use a página atual), o zoom e **Restaurar a última página visitada**. Desmarcada, a opção abre a página inicial a cada reabertura; marcada, restaura o último endereço daquela página do Deck, inclusive depois de encerrar o programa. O endereço de sites com navegação sem recarregar também é acompanhado. A restauração não guarda posição de rolagem nem tempo de reprodução do vídeo.
+
+A área de conteúdo preserva 16:9; a barra de endereço fica fora dessa área. É uma WebView2 real, sem iframe, com perfil de navegação separado da interface do Deck. Ao trocar de página/perfil, o navegador anterior fecha e sua reprodução termina. Durante diálogos e organização, a superfície fica oculta para não cobrir os controles; ocultar o painel na bandeja não encerra o navegador.
+
+Sites e vídeos precisam de internet. Alguns logins, conteúdo protegido e políticas de serviços podem exigir o navegador externo. Downloads, pop-ups independentes e permissões de câmera/microfone não são concedidos ao widget. Links que pedem nova janela abrem no mesmo widget. A reprodução foi verificada com vídeo WebM local; reprodução e autenticação no YouTube não foram validadas nesta entrega. Atalhos como F11/Ctrl+K são do painel quando ele tem foco; o conteúdo web recebe seu próprio teclado.
 
 CPU e RAM são leituras reais do Windows. GPU mostra o motor gráfico mais ocupado, agregado por dispositivo/motor, e depende dos contadores do driver. Leituras indisponíveis aparecem como traço. A coleta de desempenho pausa com o painel oculto ou minimizado.
 
@@ -44,7 +55,7 @@ O Bluetooth depende do adaptador e da permissão do Windows. O desligamento semp
 
 Em **Configurações → Ao fechar a janela**, escolha Perguntar sempre, Minimizar para a bandeja ou Encerrar. Essa opção reverte a escolha lembrada. A bandeja permite **Abrir Deck Studio** ou **Encerrar**. **Iniciar com o Windows** registra apenas este usuário; **Iniciar na bandeja** vale para essa inicialização automática. Abrir manualmente mostra o painel.
 
-A atualização preserva o identificador e a pasta de dados. A migração do esquema antigo cria `config.v1.backup.json`; o backup normal continua em `config.backup.json`.
+A atualização preserva o identificador e a pasta de dados. A migração para o esquema 3 cria `config.v1.backup.json` ou `config.v2.backup.json`, conforme a origem; o backup normal continua em `config.backup.json`. Últimos endereços ficam em `browser-sessions.json` e dados do navegador em `browser-data` na mesma pasta local.
 
 ## Ambiente de desenvolvimento
 
@@ -81,4 +92,4 @@ Configurações e caminhos de aplicativos são locais ao usuário. Transferir o 
 
 Atalhos personalizados de teclado para outros aplicativos, gerenciamento de foco externo, macros, PowerShell, temperaturas, perfis automáticos, capas de álbuns e acesso pelo celular. A única emissão externa de teclas implementada é o conjunto fixo de três teclas multimídia no modo de compatibilidade.
 
-Veja [arquitetura](docs/ARCHITECTURE.md), [decisões](docs/DECISIONS.md), [validação 0.2.0](docs/VALIDATION-0.2.0.md) e [validação original 0.1.0](docs/VALIDATION.md).
+Veja [arquitetura](docs/ARCHITECTURE.md), [decisões](docs/DECISIONS.md), [validação 0.3.0](docs/VALIDATION-0.3.0.md), [validação 0.2.0](docs/VALIDATION-0.2.0.md) e [validação original 0.1.0](docs/VALIDATION.md).

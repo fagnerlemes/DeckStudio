@@ -1,0 +1,40 @@
+{
+  "testRoot": "<isolated-test-directory>",
+  "checks": [
+    "Real child WebView2 renders a site with X-Frame-Options DENY",
+    "Metrics, monitor APIs, custom caption minimize/maximize/close and fullscreen work with child WebView2 active",
+    "Real muted WebM video decodes and advances in the child browser",
+    "Interactive typing, navigation, back/forward and SPA last URL tracked",
+    "Remote browser denied app IPC and local-file navigation",
+    "Edited home URL and last visited URL survive full process restart",
+    "Disabling restore always starts at the configured home page",
+    "New-window links stay in widget; changing Deck pages closes old browser and restores safely"
+  ],
+  "ipcDenied": "load_config not allowed. Plugin not found",
+  "viewport": {
+    "width": 1280,
+    "height": 820,
+    "dashboardFits": true,
+    "shortcuts": 12
+  },
+  "proportions": {
+    "browserWidth": 258.359375,
+    "browserHeight": 145.3125,
+    "browserRatio": 1.777956989247312,
+    "tiles": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "passed": true
+}

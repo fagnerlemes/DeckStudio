@@ -9,7 +9,14 @@ export type DeckButton = {
   image: string | null;
 };
 export type WidgetKind =
-  "cpu" | "gpu" | "ram" | "calendar" | "media" | "controls" | "tasks";
+  | "cpu"
+  | "gpu"
+  | "ram"
+  | "calendar"
+  | "media"
+  | "controls"
+  | "tasks"
+  | "browser";
 export type Task = { id: string; text: string; done: boolean };
 export type Widget = {
   id: string;
@@ -18,6 +25,7 @@ export type Widget = {
   tasks: Task[];
   source: string | null;
   mediaMode: "native" | "keys";
+  browser: { homeUrl: string; restoreLast: boolean; zoom: number };
 };
 export type Lifecycle = {
   closeBehavior: "ask" | "tray" | "exit";
@@ -86,7 +94,7 @@ export function initialConfig(): Config {
     newProfile("Games", "gamepad"),
   ];
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     activeProfileId: profiles[0].id,
     profiles,
     appearance: { tileSize: 172, gap: 16 },
@@ -100,13 +108,13 @@ export function initialConfig(): Config {
   };
 }
 export function migrateConfig(config: Config): Config {
-  if (![1, 2].includes(config.schemaVersion))
+  if (![1, 2, 3].includes(config.schemaVersion))
     throw new Error(
       "Configuração de uma versão mais recente. Seus dados foram preservados.",
     );
   return {
     ...config,
-    schemaVersion: 2,
+    schemaVersion: 3,
     lifecycle: config.lifecycle || {
       closeBehavior: "ask",
       autostart: false,
@@ -119,6 +127,7 @@ export function migrateConfig(config: Config): Config {
         widgets: (pg.widgets || []).map((w) => ({
           ...w,
           mediaMode: w.mediaMode || "native",
+          browser: w.browser || defaultBrowser(),
         })),
       })),
     })),
@@ -134,7 +143,30 @@ export function newWidget(kind: WidgetKind): Widget {
     tasks: [],
     source: null,
     mediaMode: kind === "media" ? "keys" : "native",
+    browser: defaultBrowser(),
   };
+}
+export const defaultBrowser = () => ({
+  homeUrl: "https://www.youtube.com/",
+  restoreLast: false,
+  zoom: 0.8,
+});
+export function browserUrl(text: string): string {
+  const value = text.trim();
+  if (!value || value.length > 8192 || /[\u0000-\u001f\u007f]/.test(value))
+    throw new Error("Informe um endereço válido.");
+  const url = new URL(
+    /^[a-z][a-z\d+.-]*:/i.test(value) ? value : `https://${value}`,
+  );
+  if (
+    !["http:", "https:"].includes(url.protocol) ||
+    !url.hostname ||
+    url.username ||
+    url.password ||
+    ["tauri.localhost", "ipc.localhost"].includes(url.hostname)
+  )
+    throw new Error("Use um site HTTP ou HTTPS, sem credenciais no endereço.");
+  return url.href;
 }
 export function reorder<T extends { id: string }>(
   items: T[],

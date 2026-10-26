@@ -35,7 +35,7 @@ use tauri::{
 };
 
 pub fn restore(app: &tauri::AppHandle) {
-    if let Some(w) = app.get_webview_window("main") {
+    if let Some(w) = app.get_window("main") {
         let config = app
             .state::<crate::AppState>()
             .0
@@ -109,7 +109,7 @@ pub fn on_close(window: &tauri::Window, api: &tauri::CloseRequestApi) {
 #[tauri::command]
 pub fn close_panel(
     app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
+    window: tauri::Window,
     behavior: CloseBehavior,
 ) -> Result<(), String> {
     match behavior {

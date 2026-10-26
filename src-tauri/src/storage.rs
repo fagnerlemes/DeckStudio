@@ -17,17 +17,17 @@ fn read(path: &Path) -> Result<Config, String> {
     let bytes = fs::read(path).map_err(|e| e.to_string())?;
     let mut value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
     let version = value.get("schemaVersion").and_then(|v| v.as_u64());
-    if !matches!(version, Some(1 | 2)) {
+    if !matches!(version, Some(1..=3)) {
         return Err("VERSAO: configuração de outra versão; dados preservados.".into());
     }
-    if version == Some(1) {
-        value["schemaVersion"] = 2.into();
+    if version != Some(3) {
+        value["schemaVersion"] = 3.into();
     }
     let config: Config = serde_json::from_value(value).map_err(|e| e.to_string())?;
     validate(&config)?;
-    // Keep the original v1 bytes, independent of the rotating save backup.
-    if version == Some(1) {
-        let backup = path.with_file_name("config.v1.backup.json");
+    // Keep original bytes of each prior schema, independent of the rotating backup.
+    if version != Some(3) {
+        let backup = path.with_file_name(format!("config.v{}.backup.json", version.unwrap()));
         if !backup.exists() {
             atomic_write(&backup, &bytes)?;
         }
@@ -84,7 +84,7 @@ impl Store {
         Ok(())
     }
 }
-fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), String> {
+pub(crate) fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let temp = path.with_extension("tmp");
     let mut file = fs::File::create(&temp).map_err(|e| e.to_string())?;
     file.write_all(bytes)
@@ -131,7 +131,7 @@ mod tests {
         fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let mut store = Store::open(dir.path().into()).unwrap();
         let config = store.config.clone().unwrap();
-        assert_eq!(config.schema_version, 2);
+        assert_eq!(config.schema_version, 3);
         assert_eq!(config.profiles[0].name, "Design");
         assert_eq!(
             config.lifecycle.close_behavior,
@@ -149,6 +149,50 @@ mod tests {
                 .config
                 .unwrap()
                 .schema_version,
+            3
+        );
+    }
+    #[test]
+    fn migrates_v2_preserving_widgets_tasks_and_lifecycle() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut old = serde_json::to_value(crate::model::sample()).unwrap();
+        old["schemaVersion"] = 2.into();
+        old["lifecycle"] =
+            serde_json::json!({"closeBehavior":"tray","autostart":false,"startMinimized":true});
+        old["profiles"][0]["pages"][0]["widgets"] = serde_json::json!([
+            {"id":"tasks1","kind":"tasks","placement":"bottom","tasks":[{"id":"task1","text":"Projeto preservado","done":true}],"source":null,"mediaMode":"native"},
+            {"id":"music1","kind":"media","placement":"bottom","tasks":[],"source":"YouTube Music","mediaMode":"keys"}
+        ]);
+        let bytes = serde_json::to_vec_pretty(&old).unwrap();
+        fs::write(dir.path().join("config.json"), &bytes).unwrap();
+        let mut store = Store::open(dir.path().into()).unwrap();
+        let config = store.config.clone().unwrap();
+        assert_eq!(config.schema_version, 3);
+        assert_eq!(
+            config.lifecycle.close_behavior,
+            crate::model::CloseBehavior::Tray
+        );
+        assert!(config.lifecycle.start_minimized);
+        let widgets = &config.profiles[0].pages[0].widgets;
+        assert_eq!(widgets.len(), 2);
+        assert!(widgets[0].tasks[0].done);
+        assert_eq!(widgets[0].tasks[0].text, "Projeto preservado");
+        assert_eq!(widgets[1].source.as_deref(), Some("YouTube Music"));
+        assert_eq!(widgets[1].media_mode, crate::model::MediaMode::Keys);
+        store.save(config).unwrap();
+        assert_eq!(
+            fs::read(dir.path().join("config.v2.backup.json")).unwrap(),
+            bytes
+        );
+        assert_eq!(
+            Store::open(dir.path().into())
+                .unwrap()
+                .config
+                .unwrap()
+                .profiles[0]
+                .pages[0]
+                .widgets
+                .len(),
             2
         );
     }

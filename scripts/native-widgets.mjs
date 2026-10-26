@@ -106,7 +106,7 @@ try {
   app.page.on("pageerror", (e) => report.errors.push(String(e)));
   let loaded = await invoke(app.page, "load_config");
   expect(path.resolve(loaded.dataDir)).toBe(dataDir);
-  expect(loaded.config.schemaVersion).toBe(2);
+  expect(loaded.config.schemaVersion).toBe(3);
   expect(loaded.config.profiles[0].pages[0].buttons[0].target).toBe(
     "https://v2.tauri.app",
   );
@@ -114,7 +114,7 @@ try {
     await fs.readFile(path.join(dataDir, "config.v1.backup.json"), "utf8"),
   ).toBe(oldBytes);
   report.checks.push(
-    "v1 migrated to v2, original bytes backed up and shortcut preserved",
+    "v1 migrated to v3, original bytes backed up and shortcut preserved",
   );
   for (const name of [
     "CPU",

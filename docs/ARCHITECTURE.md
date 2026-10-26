@@ -19,11 +19,13 @@
 - `system.rs`: áudio Core Audio, rádios Bluetooth, destinos restritos de configurações e desligamento confirmado.
 - `src/devices.ts`: IPC de dispositivos, consultas sem sobreposição, falhas independentes e pausa com janela oculta.
 - `Widgets.tsx`, `SystemActions.tsx` e `widgets.css`: widgets opcionais, composição 6 × 2 e estados indisponíveis.
+- `BrowserWidget.tsx` / `browser.rs`: superfície WebView2 filha, navegação HTTP/HTTPS, geometria, zoom e persistência de último endereço.
+- `TitleBar.tsx` / `glass.css`: barra de título própria, superfícies translúcidas e composição com navegador 16:9 ao lado dos 12 atalhos quadrados.
 - `lib.rs`: composição, comandos e instância única.
 
 ## Dados e integridade
 
-O `schemaVersion: 2` inclui perfis → páginas → botões e widgets, ordem, faixa superior/inferior, tarefas, fonte/modo de mídia e preferências de ciclo de vida. A migração de v1 acrescenta valores padrão e preserva o arquivo original em `config.v1.backup.json`. Imagens pequenas são incorporadas como data URLs. Limites: 30 perfis, 20 páginas por perfil, 120 botões legados por página, 12 widgets, 100 tarefas por widget, aproximadamente 1 MB por imagem e 32 MB por configuração. A interface limita novos atalhos a 12 por página para manter a composição solicitada.
+O `schemaVersion: 3` inclui perfis → páginas → botões e widgets, ordem, faixa superior/inferior, tarefas, fonte/modo de mídia, preferências de ciclo de vida e navegador (homeUrl, restoreLast, zoom). A migração de v1/v2 acrescenta valores padrão e preserva os bytes originais em `config.v1.backup.json` ou `config.v2.backup.json`. Imagens pequenas são incorporadas como data URLs. Limites: 30 perfis, 20 páginas por perfil, 120 botões legados por página, 12 widgets, um navegador por página, 100 tarefas por widget, aproximadamente 1 MB por imagem e 32 MB por configuração. A interface limita novos atalhos a 12 por página para manter a composição solicitada.
 
 O frontend espera a confirmação da gravação antes de atualizar seu estado. Um mutex serializa as gravações nativas. `MoveFileExW(REPLACE_EXISTING | WRITE_THROUGH)` substitui o arquivo completo; a gravação anterior é mantida em `config.backup.json`. Se o arquivo principal estiver corrompido, um backup validado é recuperado e o original é preservado com timestamp. Esquemas futuros são recusados sem sobrescrever os dados.
 
@@ -31,7 +33,17 @@ O frontend espera a confirmação da gravação antes de atualizar seu estado. U
 
 O comando de execução recebe somente o ID de um botão já salvo. Não existe um comando IPC genérico para executar texto, scripts ou shell. A ação Aplicativo usa `Command::new` com o caminho absoluto e nenhum argumento. Arquivos, pastas e URLs usam `ShellExecuteW` com o verbo `open`; URLs aceitam apenas HTTP/HTTPS sem credenciais. Extensões comuns de scripts e atalhos são bloqueadas na ação Arquivo. Não há elevação automática. Caminhos são verificados ao configurar e novamente ao executar.
 
-O usuário continua responsável por escolher aplicativos e documentos de sua confiança; validação de caminho não é sandbox do programa aberto. A CSP impede scripts remotos, frames, objetos e navegação por formulários. Somente a janela local principal tem capacidades; plugins de shell ou de acesso livre ao filesystem não são expostos à interface.
+O usuário continua responsável por escolher aplicativos e documentos de sua confiança; validação de caminho não é sandbox do programa aberto. A CSP da interface local impede scripts remotos, frames, objetos e navegação por formulários. Somente a webview local `main` tem capacidades; não se usa uma capacidade atribuída à janela inteira, pois ela também contém o navegador remoto. Um bloqueio no handler recusa todos os comandos do aplicativo recebidos de outra webview. Plugins de shell ou de acesso livre ao filesystem não são expostos à interface.
+
+## Navegador nativo
+
+Tauri está fixado em 2.12.5, com `unstable` para `Window.add_child`. A criação acontece em comando assíncrono, evitando bloqueio da thread de UI. Operações de janela usam `Window`, não `WebviewWindow`: após adicionar um filho, a janela não é mais uma janela de webview única. Isso mantém monitores, bandeja e métricas funcionais.
+
+Somente um filho `browser-surface` existe de cada vez. `ResizeObserver`, rolagem e redimensionamento sincronizam o retângulo em coordenadas lógicas, incluindo a barra de título. Diálogos, menus e organização ocultam a superfície nativa. A fila no frontend serializa criação/fechamento durante troca de página, tentativas e StrictMode. Remover ou sair da página fecha a superfície, liberando a reprodução.
+
+URLs são validadas na configuração, nos comandos e em toda navegação. Apenas HTTP/HTTPS sem credenciais, caracteres de controle ou origens internas (`tauri.localhost`, `ipc.localhost`). Voltar/avançar usam JavaScript constante, nunca código recebido do usuário. Downloads e permissões são negados; novas janelas navegam no mesmo widget. A página remota não recebe APIs nativas do Deck.
+
+Cookies/cache usam `browser-data`, separados da webview de controle, mas compartilhados entre os navegadores das páginas do Deck. Últimos endereços são mantidos por ID de widget em `browser-sessions.json`, com gravação atômica somente quando mudam. Separar esse arquivo impede que o salvamento de um formulário sobrescreva uma navegação recente. A consulta a cada 800 ms captura também URLs alteradas por SPA. Na reabertura, `restoreLast` escolhe o último endereço válido ou a página inicial; zoom é reaplicado.
 
 ## Monitores
 
@@ -45,4 +57,4 @@ O evento de fechar consulta a preferência persistida: perguntar em diálogo Rea
 
 ## Testes nativos
 
-Builds debug aceitam `DECK_STUDIO_TEST_DATA_DIR` para usar dados isolados. Essa variável é removida por compilação no release. A automação WebView2 usa CDP somente quando o processo de teste o habilita; nenhuma porta de depuração é configurada no produto.
+Builds debug aceitam `DECK_STUDIO_TEST_DATA_DIR` para usar dados isolados e derivam uma identidade de instância única por diretório de teste. Assim os testes não fecham nem restauram a instalação em uso. Essa variável é removida por compilação no release. A automação WebView2 usa CDP somente quando o processo de teste o habilita; nenhuma porta de depuração é configurada no produto. `scripts/native-browser.mjs` serve uma página local com X-Frame-Options DENY, testa navegação, isolamento de IPC, vídeo WebM, geometria e reinícios reais.

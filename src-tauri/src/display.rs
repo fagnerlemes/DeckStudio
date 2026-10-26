@@ -1,5 +1,5 @@
 use serde::Serialize;
-use tauri::{Manager, Monitor, PhysicalPosition, PhysicalSize, WebviewWindow};
+use tauri::{Manager, Monitor, PhysicalPosition, PhysicalSize, Window};
 
 #[derive(Serialize)]
 pub struct DisplayInfo {
@@ -15,7 +15,7 @@ pub fn identity(m: &Monitor) -> String {
         .cloned()
         .unwrap_or_else(|| format!("display-{}-{}", m.position().x, m.position().y))
 }
-pub fn list(window: &WebviewWindow) -> Result<Vec<DisplayInfo>, String> {
+pub fn list(window: &Window) -> Result<Vec<DisplayInfo>, String> {
     let primary = window
         .primary_monitor()
         .map_err(|e| e.to_string())?
@@ -50,11 +50,7 @@ pub fn choose<'a>(
         })
         .or_else(|| monitors.first())
 }
-pub fn apply(
-    window: &WebviewWindow,
-    preferred: Option<&str>,
-    fullscreen: bool,
-) -> Result<(), String> {
+pub fn apply(window: &Window, preferred: Option<&str>, fullscreen: bool) -> Result<(), String> {
     let monitors = window.available_monitors().map_err(|e| e.to_string())?;
     let primary = window
         .primary_monitor()
@@ -89,7 +85,7 @@ pub fn watch(app: tauri::AppHandle) {
         let mut previous = String::new();
         loop {
             std::thread::sleep(std::time::Duration::from_secs(2));
-            let Some(window) = app.get_webview_window("main") else {
+            let Some(window) = app.get_window("main") else {
                 break;
             };
             let Ok(monitors) = window.available_monitors() else {

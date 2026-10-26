@@ -1,1 +1,12 @@
-{"identifier":"main","description":"Somente a janela local principal pode acessar os comandos do Deck Studio.","windows":["main"],"permissions":["core:default", "core:window:allow-close"]}
+{
+  "identifier": "main",
+  "permissions": [
+    "core:default",
+    "core:window:allow-close",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-start-dragging"
+  ],
+  "webviews": ["main"],
+  "description": "Somente a webview local principal pode acessar o sistema."
+}

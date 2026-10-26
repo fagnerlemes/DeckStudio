@@ -25,7 +25,9 @@ import {
   MicOff,
   Monitor,
   Trash2,
+  Globe,
 } from "lucide-react";
+import BrowserWidget from "./BrowserWidget";
 import Dialog from "./Dialog";
 import { desktop } from "../api";
 import { devices, sourceName, type DeviceState } from "../devices";
@@ -33,6 +35,12 @@ import { id, newWidget, reorder, type Widget, type WidgetKind } from "../model";
 import "./widgets.css";
 
 export const widgetCatalog = {
+  browser: {
+    name: "Navegador",
+    detail: "Site interativo, página inicial e última página",
+    icon: Globe,
+    color: "#7bdcff",
+  },
   cpu: {
     name: "CPU",
     detail: "Uso do processador e histórico recente",
@@ -81,11 +89,13 @@ export function WidgetPicker({
   close,
   busy,
   error,
+  hasBrowser = false,
 }: {
   add: (w: Widget) => Promise<boolean>;
   close: () => void;
   busy: boolean;
   error?: string;
+  hasBrowser?: boolean;
 }) {
   return (
     <Dialog title="Adicionar widget" close={close}>
@@ -100,7 +110,7 @@ export function WidgetPicker({
             <button
               className="widget-option"
               key={kind}
-              disabled={busy}
+              disabled={busy || (kind === "browser" && hasBrowser)}
               onClick={async () => {
                 if (await add(newWidget(kind))) close();
               }}
@@ -187,11 +197,19 @@ function ClockCalendar() {
             <ChevronRight size={17} />
           </button>
         </div>
-        <div className="calendar-days" aria-label="Calendário do mês">
+        <div
+          className="calendar-days"
+          aria-label="Calendário do mês"
+          style={
+            {
+              "--calendar-rows": 1 + Math.ceil((first + days) / 7),
+            } as CSSProperties
+          }
+        >
           {["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => (
             <small key={`w${i}`}>{d}</small>
           ))}
-          {Array.from({ length: 42 }, (_, i) => {
+          {Array.from({ length: Math.ceil((first + days) / 7) * 7 }, (_, i) => {
             const day = i - first + 1;
             return (
               <span
@@ -617,6 +635,7 @@ export function WidgetBoard({
   organizing,
   save,
   busy,
+  show,
 }: {
   widgets: Widget[];
   placement: "top" | "bottom";
@@ -624,17 +643,24 @@ export function WidgetBoard({
   organizing: boolean;
   save: (widgets: Widget[]) => Promise<boolean>;
   busy: boolean;
+  show?: "browser" | "companions";
 }) {
   const [dragging, setDragging] = useState<string | null>(null);
   const [removing, setRemoving] = useState<Widget | null>(null);
-  const visible = widgets.filter((w) => w.placement === placement);
+  const visible = widgets.filter(
+    (w) =>
+      w.placement === placement &&
+      (!show ||
+        (show === "browser" ? w.kind === "browser" : w.kind !== "browser")),
+  );
+  const browser = visible.find((w) => w.kind === "browser");
   const change = (widget: Widget) =>
     save(widgets.map((w) => (w.id === widget.id ? widget : w)));
   if (!visible.length) return null;
   return (
     <>
       <section
-        className="widget-board"
+        className={`widget-board ${browser && !organizing ? "browser-board" : ""}`}
         aria-label={
           placement === "top" ? "Widgets superiores" : "Widgets inferiores"
         }
@@ -704,7 +730,7 @@ export function WidgetBoard({
                       className="icon-button"
                       aria-label={`Mover ${name} para ${placement === "top" ? "baixo" : "cima"}`}
                       title="Mover acima ou abaixo dos atalhos"
-                      disabled={busy}
+                      disabled={busy || widget.kind === "browser"}
                       onClick={() =>
                         void change({
                           ...widget,
@@ -725,7 +751,13 @@ export function WidgetBoard({
                   </div>
                 )}
               </header>
-              {widget.kind === "calendar" ? (
+              {widget.kind === "browser" ? (
+                <BrowserWidget
+                  widget={widget}
+                  organizing={organizing}
+                  change={change}
+                />
+              ) : widget.kind === "calendar" ? (
                 <ClockCalendar />
               ) : widget.kind === "media" ? (
                 <Media widget={widget} state={state} change={change} />

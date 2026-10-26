@@ -56,6 +56,24 @@ pub struct Widget {
     pub source: Option<String>,
     #[serde(default)]
     pub media_mode: MediaMode,
+    #[serde(default)]
+    pub browser: BrowserSettings,
+}
+#[derive(Clone, Serialize, Deserialize, Debug)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BrowserSettings {
+    pub home_url: String,
+    pub restore_last: bool,
+    pub zoom: f64,
+}
+impl Default for BrowserSettings {
+    fn default() -> Self {
+        Self {
+            home_url: "https://www.youtube.com/".into(),
+            restore_last: false,
+            zoom: 0.8,
+        }
+    }
 }
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, Default, PartialEq)]
 #[serde(rename_all = "lowercase")]
@@ -74,6 +92,7 @@ pub enum WidgetKind {
     Media,
     Controls,
     Tasks,
+    Browser,
 }
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(rename_all = "lowercase")]
@@ -121,7 +140,7 @@ fn label(s: &str, max: usize) -> Result<(), String> {
     Ok(())
 }
 pub fn validate(config: &Config) -> Result<(), String> {
-    if config.schema_version != 2 {
+    if config.schema_version != 3 {
         return Err("Esta configuração pertence a outra versão. Atualize o Deck Studio; seus dados foram preservados.".into());
     }
     if config.profiles.is_empty() || config.profiles.len() > 30 {
@@ -156,11 +175,31 @@ pub fn validate(config: &Config) -> Result<(), String> {
         for page in &profile.pages {
             add_id(&page.id)?;
             label(&page.name, 60)?;
+            if page
+                .widgets
+                .iter()
+                .filter(|w| w.kind == WidgetKind::Browser)
+                .count()
+                > 1
+            {
+                return Err("Use um navegador por página.".into());
+            }
             if page.widgets.len() > 12 {
                 return Err("Limite de 12 widgets por página.".into());
             }
             for widget in &page.widgets {
                 add_id(&widget.id)?;
+                if widget.kind == WidgetKind::Browser {
+                    crate::browser::validate_url(&widget.browser.home_url)?;
+                    if !widget.browser.zoom.is_finite()
+                        || !(0.5..=1.5).contains(&widget.browser.zoom)
+                    {
+                        return Err("Zoom do navegador deve ficar entre 50% e 150%.".into());
+                    }
+                    if widget.placement != Placement::Bottom {
+                        return Err("O navegador fica na faixa inferior.".into());
+                    }
+                }
                 if widget.tasks.len() > 100 {
                     return Err("Limite de 100 tarefas por widget.".into());
                 }
@@ -219,7 +258,7 @@ pub fn validate(config: &Config) -> Result<(), String> {
 #[cfg(test)]
 pub fn sample() -> Config {
     Config {
-        schema_version: 2,
+        schema_version: 3,
         active_profile_id: "p".into(),
         profiles: vec![Profile {
             id: "p".into(),
@@ -250,7 +289,7 @@ mod tests {
         let mut c = sample();
         c.schema_version = 99;
         assert!(validate(&c).is_err());
-        c.schema_version = 2;
+        c.schema_version = 3;
         c.active_profile_id = "missing".into();
         assert!(validate(&c).is_err());
     }

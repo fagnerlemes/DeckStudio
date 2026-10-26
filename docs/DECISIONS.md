@@ -1,4 +1,4 @@
-# Decisões técnicas — 0.2.0
+# Decisões técnicas — 0.3.0
 
 1. **Manter Tauri 2 + React + TypeScript + Rust.** Combina interface customizável com execução nativa pequena e usa o WebView2 do Windows. Electron carregaria um Chromium próprio; WPF seria uma alternativa válida exclusivamente Windows, mas não oferece ganho suficiente para abandonar a stack solicitada e a direção visual CSS.
 2. **JSON com gravação atômica, não banco de dados no MVP.** O conjunto de dados é pequeno e editado por uma única instância. Um esquema versionado torna futuras migrações e backup explícitos. SQLite poderá entrar quando histórico e telemetria realmente exigirem consultas.
@@ -14,6 +14,10 @@
 11. **Música com compatibilidade explícita.** Neste YouTube Music, GSMTC informa metadados, mas o transporte nativo pode aceitar comandos sem executá-los. Três teclas multimídia fixas resolveram próxima/pausa/retomada no teste real. Novos widgets usam esse modo, que exige a sessão selecionada como ativa. A conexão com o broker é renovada para evitar metadados antigos. Confirmação de sucesso verifica a mudança do player; não há repetição automática que possa pular duas faixas.
 12. **Tray e autostart restritos ao usuário.** A preferência de fechar é reversível. `auto-launch` é configurado explicitamente para HKCU, com caminho entre aspas e argumento fixo `--autostart`. Usar a biblioteca diretamente evita aceitar uma montagem de comando sem aspas em caminhos com espaços. Atualizações mantêm os dados; esquema v1 recebe backup antes de migrar.
 
+13. **WebView2 filha, não iframe.** Permite navegar sites que bloqueiam incorporação. O perfil remoto fica separado da interface, sem capacidades IPC. Tauri 2.12.5 fica fixado por usar a API multiwebview ainda marcada `unstable`; atualizações devem repetir a integração nativa. Nenhuma dependência de navegador adicional foi introduzida.
+14. **Vídeo 16:9 e atalhos 1:1.** O navegador ocupa parte da faixa central, ao lado dos 12 atalhos. Música, controles e tarefas continuam juntos na faixa inferior. A geometria preserva proporções, em vez de esticar todos os cards. O calendário usa apenas as semanas necessárias e tem limite de altura e células mínimas, inclusive em meses de seis semanas.
+15. **Barra própria e desfoque estático.** A barra nativa de outra cor foi substituída por controles Windows dentro da identidade do app. Fundo atmosférico CSS sem download de imagens, superfícies desfocadas e texto nítido. A estrutura da janela permanece nativa para monitores, arraste, minimizar, maximizar e fechamento com a preferência existente.
+
 Fontes oficiais consultadas em 26/10/2026:
 
 - [Pré-requisitos Tauri](https://v2.tauri.app/start/prerequisites/)
@@ -24,3 +28,6 @@ Fontes oficiais consultadas em 26/10/2026:
 - [Sessões de mídia Windows](https://learn.microsoft.com/en-us/uwp/api/windows.media.control)
 - [KEYBDINPUT](https://learn.microsoft.com/windows/win32/api/winuser/ns-winuser-keybdinput)
 - [Controles de rádio](https://learn.microsoft.com/en-us/uwp/api/windows.devices.radios.radio)
+- [WebviewBuilder / child webviews](https://docs.rs/tauri/latest/tauri/webview/struct.WebviewBuilder.html)
+- [Capacidades Tauri](https://v2.tauri.app/security/capabilities/)
+- [Segurança WebView2](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/security)

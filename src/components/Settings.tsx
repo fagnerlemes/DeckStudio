@@ -209,7 +209,7 @@ export default function Settings({
             cópia da gravação anterior é mantida automaticamente.
           </p>
           <code>{dataDir}</code>
-          <span>Deck Studio 0.2.0 · By Fagner Lemes</span>
+          <span>Deck Studio 0.3.0 · By Fagner Lemes</span>
         </section>
         {(error || saveError) && (
           <p role="alert" className="form-error">

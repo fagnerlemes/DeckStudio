@@ -157,7 +157,7 @@ pub fn open_system_settings(section: String) -> Result<(), String> {
 #[tauri::command]
 pub async fn shutdown_computer(
     app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
+    window: tauri::Window,
 ) -> Result<bool, String> {
     // A native confirmation is required for every request; no command accepts shell arguments.
     let confirmed = app
