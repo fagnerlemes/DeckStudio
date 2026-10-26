@@ -79,6 +79,7 @@ await fs.writeFile(path.join(dataDir, "config.json"), JSON.stringify(config));
 const env = {
   ...process.env,
   DECK_STUDIO_TEST_DATA_DIR: dataDir,
+  DECK_STUDIO_TEST_BACKUP_PATH: path.join(testRoot, "backup.json"),
   WEBVIEW2_USER_DATA_FOLDER: path.join(testRoot, "webview"),
   WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=9425",
 };
@@ -242,7 +243,10 @@ try {
         ),
     )
     .toBe(true);
-  await web.locator("#video-probe").evaluate((v) => v.pause());
+  await web.locator("#video-probe").evaluate((v) => {
+    v.pause();
+    v.remove();
+  });
   report.checks.push(
     "Real muted WebM video decodes and advances in the child browser",
   );
@@ -319,8 +323,14 @@ try {
         ).browser,
     )
     .toBe(`${base}/last`);
+  await web.evaluate(() => {
+    document.cookie = "deck_test_session=retained; Max-Age=3600; Path=/";
+  });
   await stop();
   await launch();
+  expect(await web.evaluate(() => document.cookie)).toContain(
+    "deck_test_session=retained",
+  );
   await expect(web).toHaveURL(`${base}/last`);
   await page
     .getByRole("button", { name: "Abrir página inicial", exact: true })
@@ -343,8 +353,14 @@ try {
     .getByRole("button", { name: "Ir para endereço", exact: true })
     .click();
   await expect(web).toHaveURL(`${base}/discard`);
+  await web.evaluate(() => {
+    document.cookie = "deck_test_session=retained; Max-Age=3600; Path=/";
+  });
   await stop();
   await launch();
+  expect(await web.evaluate(() => document.cookie)).toContain(
+    "deck_test_session=retained",
+  );
   await expect(web).toHaveURL(`${base}/home`);
   report.checks.push(
     "Disabling restore always starts at the configured home page",
@@ -371,6 +387,44 @@ try {
   await expect(web).toHaveURL(`${base}/home`);
   report.checks.push(
     "New-window links stay in widget; changing Deck pages closes old browser and restores safely",
+  );
+  const current = (await invoke("load_config")).config;
+  await fs.writeFile(
+    path.join(testRoot, "backup.json"),
+    JSON.stringify({
+      format: "deck-studio-backup",
+      version: 1,
+      config: current,
+    }),
+  );
+  await page
+    .getByRole("button", { name: "Configurações", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Restaurar backup", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Confirmar restauração", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect
+    .poll(() =>
+      browser
+        .contexts()
+        .flatMap((c) => c.pages())
+        .some((p) => p.url().startsWith(base)),
+    )
+    .toBe(true);
+  web = browser
+    .contexts()
+    .flatMap((c) => c.pages())
+    .find((p) => p.url().startsWith(base));
+  await expect(
+    web.getByRole("heading", { name: "/home", exact: true }),
+  ).toBeVisible();
+  await expect.poll(() => page.locator(".browser-error").count()).toBe(0);
+  report.checks.push(
+    "Persistent test cookie survives restart; restoring backup through UI recreates the live browser with same widget id",
   );
   await page.screenshot({ path: path.join(testRoot, "panel.png") });
   await web.screenshot({ path: path.join(testRoot, "web-content.png") });

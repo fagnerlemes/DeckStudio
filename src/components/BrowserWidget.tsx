@@ -69,15 +69,16 @@ export default function BrowserWidget({
         const el = surface.current;
         if (!el) return;
         const r = el.getBoundingClientRect();
-        const dashboard = document
-          .querySelector(".dashboard")!
-          .getBoundingClientRect();
+        const dashboard = (document.querySelector(".canvas-viewport") ||
+          document.querySelector(".dashboard"))!.getBoundingClientRect();
         const obscured =
           !!document.querySelector("dialog[open], .context-menu") ||
           organizingRef.current ||
           r.width < 50 ||
           r.height < 40 ||
           r.top < dashboard.top ||
+          r.left < dashboard.left ||
+          r.right > dashboard.right + 1 ||
           r.bottom > dashboard.bottom + 1;
         setSuspended(obscured);
         const bounds = {
@@ -149,6 +150,7 @@ export default function BrowserWidget({
       attributeFilter: ["open"],
     });
     window.addEventListener("resize", schedule);
+    window.addEventListener("scroll", schedule, true);
     document.querySelector(".dashboard")?.addEventListener("scroll", schedule);
     void update();
     return () => {
@@ -157,6 +159,7 @@ export default function BrowserWidget({
       observer.disconnect();
       mutations.disconnect();
       window.removeEventListener("resize", schedule);
+      window.removeEventListener("scroll", schedule, true);
       document
         .querySelector(".dashboard")
         ?.removeEventListener("scroll", schedule);
@@ -385,8 +388,11 @@ export default function BrowserWidget({
               </select>
             </label>
             <p className="field-hint">
-              Alguns sites exigem login no navegador externo. Downloads e
-              permissões de câmera/microfone ficam disponíveis por lá.
+              O login feito aqui fica nesta sessão do Deck Studio. Abrir fora
+              usa a sessão do navegador padrão e não transfere o login para o
+              painel. Google e outros serviços podem bloquear o login
+              incorporado. Downloads e permissões de câmera/microfone ficam
+              disponíveis por lá.
             </p>
             {error && (
               <p className="form-error" role="alert">

@@ -58,3 +58,17 @@ O evento de fechar consulta a preferência persistida: perguntar em diálogo Rea
 ## Testes nativos
 
 Builds debug aceitam `DECK_STUDIO_TEST_DATA_DIR` para usar dados isolados e derivam uma identidade de instância única por diretório de teste. Assim os testes não fecham nem restauram a instalação em uso. Essa variável é removida por compilação no release. A automação WebView2 usa CDP somente quando o processo de teste o habilita; nenhuma porta de depuração é configurada no produto. `scripts/native-browser.mjs` serve uma página local com X-Frame-Options DENY, testa navegação, isolamento de IPC, vídeo WebM, geometria e reinícios reais.
+
+## Evolução 0.4.0
+
+`schemaVersion: 4` acrescenta posições `{x,y,w,h}` por ID em cada página, origem do ícone e cor/intensidade de fundo. A migração conserva o JSON original em `config.v3.backup.json`; os esquemas 1 e 2 continuam aceitos. A validação rejeita sobreposições, limites inválidos e atalhos não quadrados.
+
+`layout.ts` calcula posições iniciais, espaços livres e trocas de blocos. `DeckCanvas.tsx` aplica uma única transformação de escala à composição, sem alternar estruturas entre uso e edição. O ResizeObserver mede o espaço disponível. Pointer Events com captura permitem arrastar o quadro completo. A superfície WebView2 é escondida durante edição/diálogos e acompanha o retângulo final transformado; restauração recria o canvas para restabelecer a sessão nativa.
+
+`assets.rs` separa verificação de destinos, extração de ícones por IShellItemImageFactory/GetDIBits, codificação PNG e backup. Trabalho de extração/checagem roda fora da thread de UI. Backup usa envelope identificado, versão e limite de 34 MB, seguido de validação estrutural do Config; restauração não executa destinos e conserva preferências de inicialização e monitor do computador. Antes de restaurar, o estado atual é salvo separadamente.
+
+`IconSearch.tsx` consulta somente api.iconify.design, permitido explicitamente na CSP. SVG externo é validado e decodificado como imagem para PNG; nunca é inserido como marcação no DOM. Imagens do catálogo, arquivos locais e ícones de executáveis usam o mesmo armazenamento embutido no JSON e o mesmo fluxo de backup.
+
+`canvas.css` concentra os ajustes atuais de composição, iluminação, tipografia e superfícies. `themes.ts` contém sete predefinições, além da cor livre. Paisagens são recursos locais do aplicativo; não há consulta de clima ou localização.
+
+`packaging/patch-0.3.0-0.4.0.nsi` aplica um delta VPatch, validando versão e checksum da base. O resultado é gerado em arquivo temporário na mesma pasta, conferido e substituído com rollback em caso de falha. O executável 0.3.0 fica guardado. Registro de versão só é alterado quando a pasta corresponde à instalação registrada. `scripts/build-patch.ps1` verifica SHA-256 da base arquivada antes de gerar o delta.

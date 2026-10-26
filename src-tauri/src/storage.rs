@@ -17,16 +17,16 @@ fn read(path: &Path) -> Result<Config, String> {
     let bytes = fs::read(path).map_err(|e| e.to_string())?;
     let mut value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
     let version = value.get("schemaVersion").and_then(|v| v.as_u64());
-    if !matches!(version, Some(1..=3)) {
+    if !matches!(version, Some(1..=4)) {
         return Err("VERSAO: configuração de outra versão; dados preservados.".into());
     }
-    if version != Some(3) {
-        value["schemaVersion"] = 3.into();
+    if version != Some(4) {
+        value["schemaVersion"] = 4.into();
     }
     let config: Config = serde_json::from_value(value).map_err(|e| e.to_string())?;
     validate(&config)?;
     // Keep original bytes of each prior schema, independent of the rotating backup.
-    if version != Some(3) {
+    if version != Some(4) {
         let backup = path.with_file_name(format!("config.v{}.backup.json", version.unwrap()));
         if !backup.exists() {
             atomic_write(&backup, &bytes)?;
@@ -131,7 +131,7 @@ mod tests {
         fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let mut store = Store::open(dir.path().into()).unwrap();
         let config = store.config.clone().unwrap();
-        assert_eq!(config.schema_version, 3);
+        assert_eq!(config.schema_version, 4);
         assert_eq!(config.profiles[0].name, "Design");
         assert_eq!(
             config.lifecycle.close_behavior,
@@ -149,7 +149,7 @@ mod tests {
                 .config
                 .unwrap()
                 .schema_version,
-            3
+            4
         );
     }
     #[test]
@@ -167,7 +167,7 @@ mod tests {
         fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let mut store = Store::open(dir.path().into()).unwrap();
         let config = store.config.clone().unwrap();
-        assert_eq!(config.schema_version, 3);
+        assert_eq!(config.schema_version, 4);
         assert_eq!(
             config.lifecycle.close_behavior,
             crate::model::CloseBehavior::Tray

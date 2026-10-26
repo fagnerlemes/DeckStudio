@@ -100,6 +100,7 @@ mod tests {
             icon: "globe".into(),
             color: "#ffffff".into(),
             image: None,
+            icon_source: None,
         }
     }
     #[test]

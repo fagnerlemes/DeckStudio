@@ -1,0 +1,376 @@
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Plus, Wrench } from "lucide-react";
+import { Icon } from "./Icon";
+import { WidgetCard, widgetCatalog } from "./Widgets";
+import Dialog from "./Dialog";
+import type { Page, DeckButton, GridRect, Widget } from "../model";
+import type { DeviceState } from "../devices";
+import {
+  BASE_ROWS,
+  CELL,
+  COLS,
+  firstFree,
+  moveItem,
+  resolveLayout,
+} from "../layout";
+import { api, desktop } from "../api";
+
+type Drag = {
+  id: string;
+  startX: number;
+  startY: number;
+  from: GridRect;
+  target: GridRect;
+  moved: boolean;
+  valid: boolean;
+};
+export default function DeckCanvas({
+  page,
+  editing,
+  busy,
+  query,
+  state,
+  save,
+  execute,
+  editButton,
+  addButton,
+  context,
+}: {
+  page: Page;
+  editing: boolean;
+  busy: boolean;
+  query: string;
+  state: DeviceState;
+  save: (page: Page) => Promise<boolean>;
+  execute: (b: DeckButton) => void;
+  editButton: (b: DeckButton) => void;
+  addButton: () => void;
+  context: (e: React.MouseEvent, b?: DeckButton) => void;
+}) {
+  const viewport = useRef<HTMLDivElement>(null),
+    canvas = useRef<HTMLDivElement>(null);
+  const [available, setAvailable] = useState({ width: 1200, height: 720 });
+  const [drag, setDrag] = useState<Drag | null>(null),
+    dragRef = useRef<Drag | null>(null);
+  const [issues, setIssues] = useState<Record<string, string>>({});
+  const [widgetMenu, setWidgetMenu] = useState<Widget | null>(null);
+  const [hint, setHint] = useState("");
+  const layout = resolveLayout(page);
+  const rows = Math.max(
+    BASE_ROWS,
+    ...Object.values(layout).map((r) => r.y + r.h),
+  );
+  const scale = Math.max(
+    0.32,
+    Math.min(available.width / (COLS * CELL), available.height / (rows * CELL)),
+  );
+  useEffect(() => {
+    const el = viewport.current!;
+    const ro = new ResizeObserver(() =>
+      setAvailable({ width: el.clientWidth, height: el.clientHeight }),
+    );
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!desktop) return;
+    let cancelled = false;
+    const check = () =>
+      api
+        .checkTargets(page.id)
+        .then((v) => {
+          if (!cancelled) setIssues(v);
+        })
+        .catch(() => {});
+    void check();
+    const timer = setInterval(() => {
+      if (!document.hidden) void check();
+    }, 15000);
+    window.addEventListener("focus", check);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      window.removeEventListener("focus", check);
+    };
+  }, [page.id, page.buttons]);
+  function start(e: React.PointerEvent, id: string) {
+    if (!editing || busy || e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const next = {
+      id,
+      startX: e.clientX,
+      startY: e.clientY,
+      from: layout[id],
+      target: layout[id],
+      moved: false,
+      valid: true,
+    };
+    dragRef.current = next;
+    setDrag(next);
+  }
+  function motion(e: React.PointerEvent) {
+    const d = dragRef.current;
+    if (!d) return;
+    const dx = e.clientX - d.startX,
+      dy = e.clientY - d.startY;
+    const target = {
+      ...d.from,
+      x: Math.max(
+        0,
+        Math.min(COLS - d.from.w, d.from.x + Math.round(dx / (CELL * scale))),
+      ),
+      y: Math.max(
+        0,
+        Math.min(rows - d.from.h, d.from.y + Math.round(dy / (CELL * scale))),
+      ),
+    };
+    const next = {
+      ...d,
+      target,
+      moved: d.moved || Math.hypot(dx, dy) > 6,
+      valid: !!moveItem(layout, d.id, target.x, target.y),
+    };
+    dragRef.current = next;
+    setDrag(next);
+  }
+  function finish(e: React.PointerEvent) {
+    const d = dragRef.current;
+    if (!d) return;
+    e.preventDefault();
+    e.stopPropagation();
+    dragRef.current = null;
+    setDrag(null);
+    if (d.moved) {
+      const next = moveItem(layout, d.id, d.target.x, d.target.y);
+      if (next) {
+        void save({ ...page, layout: next });
+        setHint("Posição salva.");
+      } else
+        setHint(
+          "Esse espaço já está ocupado. Escolha um espaço livre ou troque dois blocos do mesmo tamanho.",
+        );
+    } else {
+      const button = page.buttons.find((b) => b.id === d.id);
+      if (button) editButton(button);
+      else setWidgetMenu(page.widgets.find((w) => w.id === d.id) || null);
+    }
+  }
+  function keyboard(e: React.KeyboardEvent, id: string) {
+    if (
+      !editing ||
+      !e.altKey ||
+      !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)
+    )
+      return;
+    e.preventDefault();
+    const r = layout[id],
+      next = moveItem(
+        layout,
+        id,
+        r.x + (e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0),
+        r.y + (e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0),
+      );
+    if (next) void save({ ...page, layout: next });
+  }
+  const style = (r: GridRect) => ({
+    left: r.x * CELL + 6,
+    top: r.y * CELL + 6,
+    width: r.w * CELL - 12,
+    height: r.h * CELL - 12,
+  });
+  const matches = (b: DeckButton) =>
+    b.name
+      .toLocaleLowerCase("pt-BR")
+      .includes(query.toLocaleLowerCase("pt-BR"));
+  const itemProps = (id: string) => ({
+    onPointerDown: (e: React.PointerEvent) => start(e, id),
+    onPointerMove: motion,
+    onPointerUp: finish,
+    onPointerCancel: () => {
+      dragRef.current = null;
+      setDrag(null);
+    },
+    onKeyDown: (e: React.KeyboardEvent) => keyboard(e, id),
+  });
+  let addRect: GridRect | undefined;
+  if (page.buttons.length < 12) {
+    const candidates = Array.from({ length: 12 }, (_, i) => ({
+      x: (i % 6) * 3,
+      y: 4 + Math.floor(i / 6) * 3,
+      w: 3,
+      h: 3,
+    }));
+    addRect =
+      candidates.find(
+        (r) =>
+          !Object.values(layout).some(
+            (b) =>
+              r.x < b.x + b.w &&
+              r.x + r.w > b.x &&
+              r.y < b.y + b.h &&
+              r.y + r.h > b.y,
+          ),
+      ) || firstFree(layout, { w: 3, h: 3 });
+  }
+  return (
+    <>
+      <div
+        ref={viewport}
+        className="canvas-viewport"
+        aria-label="Painel personalizável"
+        onContextMenu={(e) => context(e)}
+      >
+        <div
+          className="canvas-frame"
+          style={{ width: COLS * CELL * scale, height: rows * CELL * scale }}
+        >
+          <div
+            ref={canvas}
+            className={`deck-canvas ${editing ? "is-editing" : ""}`}
+            style={{
+              width: COLS * CELL,
+              height: rows * CELL,
+              transform: `scale(${scale})`,
+            }}
+          >
+            {page.widgets.map((widget) => (
+              <div
+                key={widget.id}
+                data-layout-id={widget.id}
+                className={`canvas-item ${drag?.id === widget.id && drag.moved ? "is-dragged" : ""}`}
+                style={style(layout[widget.id])}
+              >
+                <WidgetCard
+                  widget={widget}
+                  state={state}
+                  organizing={editing}
+                  busy={busy}
+                  change={(w) =>
+                    save({
+                      ...page,
+                      widgets: page.widgets.map((old) =>
+                        old.id === w.id ? w : old,
+                      ),
+                    })
+                  }
+                />
+                {editing && (
+                  <button
+                    className="edit-surface"
+                    aria-label={`Organizar ${widgetCatalog[widget.kind].name}`}
+                    {...itemProps(widget.id)}
+                    onClick={(e) => {
+                      if (e.detail === 0) setWidgetMenu(widget);
+                    }}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setWidgetMenu(widget);
+                    }}
+                  />
+                )}
+              </div>
+            ))}
+            {page.buttons.map((button) => (
+              <div
+                key={button.id}
+                data-layout-id={button.id}
+                className={`canvas-item shortcut-item ${drag?.id === button.id && drag.moved ? "is-dragged" : ""} ${query && !matches(button) ? "search-hidden" : ""}`}
+                style={style(layout[button.id])}
+                {...itemProps(button.id)}
+              >
+                <button
+                  className="deck-tile"
+                  style={{ "--tile-color": button.color } as CSSProperties}
+                  title={
+                    issues[button.id]
+                      ? `${issues[button.id]} Clique para corrigir.`
+                      : button.target
+                  }
+                  onClick={(e) => {
+                    if (editing) {
+                      if (e.detail === 0) editButton(button);
+                    } else if (issues[button.id]) editButton(button);
+                    else execute(button);
+                  }}
+                  onContextMenu={(e) => context(e, button)}
+                >
+                  <span className="tile-icon">
+                    {button.image ? (
+                      <img src={button.image} alt="" draggable={false} />
+                    ) : (
+                      <Icon name={button.icon} />
+                    )}
+                  </span>
+                  <strong>{button.name}</strong>
+                  {issues[button.id] && (
+                    <span className="repair-target">
+                      <Wrench size={18} />
+                      Corrigir destino
+                    </span>
+                  )}
+                </button>
+              </div>
+            ))}
+            {addRect && !query && (
+              <div className="canvas-item" style={style(addRect)}>
+                <button className="add-tile" onClick={addButton}>
+                  <Plus size={34} />
+                  <strong>Adicionar botão</strong>
+                </button>
+              </div>
+            )}
+            {drag?.moved && (
+              <div
+                className={`drop-preview ${drag.valid ? "" : "invalid"}`}
+                style={style(drag.target)}
+              >
+                {drag.valid ? "Soltar aqui" : "Espaço ocupado"}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+      <span className="sr-only" role="status">
+        {hint}
+      </span>
+      {widgetMenu && (
+        <Dialog
+          title={`Organizar ${widgetCatalog[widgetMenu.kind].name}`}
+          close={() => setWidgetMenu(null)}
+        >
+          <p className="widget-intro">
+            Arraste o quadro para qualquer espaço livre. Blocos do mesmo tamanho
+            podem trocar de lugar. Para usar os controles internos, conclua a
+            organização.
+          </p>
+          {widgetMenu.kind === "tasks" && (
+            <p>Ao remover, as tarefas deste widget também serão excluídas.</p>
+          )}
+          <footer className="dialog-footer">
+            <button className="secondary" onClick={() => setWidgetMenu(null)}>
+              Voltar ao painel
+            </button>
+            <button
+              className="danger"
+              disabled={busy}
+              onClick={async () => {
+                if (
+                  await save({
+                    ...page,
+                    widgets: page.widgets.filter((w) => w.id !== widgetMenu.id),
+                  })
+                )
+                  setWidgetMenu(null);
+              }}
+            >
+              Remover widget
+            </button>
+          </footer>
+        </Dialog>
+      )}
+    </>
+  );
+}

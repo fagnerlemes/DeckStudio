@@ -7,6 +7,7 @@ export type DeckButton = {
   icon: string;
   color: string;
   image: string | null;
+  iconSource?: string | null;
 };
 export type WidgetKind =
   | "cpu"
@@ -37,7 +38,9 @@ export type Page = {
   name: string;
   buttons: DeckButton[];
   widgets: Widget[];
+  layout?: Record<string, GridRect>;
 };
+export type GridRect = { x: number; y: number; w: number; h: number };
 export type Profile = {
   id: string;
   name: string;
@@ -49,7 +52,12 @@ export type Config = {
   schemaVersion: number;
   activeProfileId: string;
   profiles: Profile[];
-  appearance: { tileSize: number; gap: number };
+  appearance: {
+    tileSize: number;
+    gap: number;
+    background?: string;
+    glow?: number;
+  };
   monitor: string | null;
   fullscreen: boolean;
   lifecycle: Lifecycle;
@@ -64,11 +72,11 @@ export type Monitor = {
 };
 export const id = () => crypto.randomUUID();
 export const colors = [
-  "#97d9b3",
-  "#9cbef8",
-  "#d7abf4",
-  "#f2bd82",
-  "#f099a8",
+  "#32d9a0",
+  "#4285ff",
+  "#ad5aff",
+  "#ffad35",
+  "#ff527d",
   "#b9c3ce",
 ];
 export const kinds: Record<ActionKind, string> = {
@@ -94,10 +102,10 @@ export function initialConfig(): Config {
     newProfile("Games", "gamepad"),
   ];
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     activeProfileId: profiles[0].id,
     profiles,
-    appearance: { tileSize: 172, gap: 16 },
+    appearance: { tileSize: 172, gap: 16, background: "#385bff", glow: 80 },
     monitor: null,
     fullscreen: false,
     lifecycle: {
@@ -108,13 +116,13 @@ export function initialConfig(): Config {
   };
 }
 export function migrateConfig(config: Config): Config {
-  if (![1, 2, 3].includes(config.schemaVersion))
+  if (![1, 2, 3, 4].includes(config.schemaVersion))
     throw new Error(
       "Configuração de uma versão mais recente. Seus dados foram preservados.",
     );
   return {
     ...config,
-    schemaVersion: 3,
+    schemaVersion: 4,
     lifecycle: config.lifecycle || {
       closeBehavior: "ask",
       autostart: false,

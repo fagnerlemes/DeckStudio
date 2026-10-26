@@ -6,7 +6,16 @@ export type Loaded = {
   warning: string | null;
   dataDir: string;
 };
+export type Backup = { format: string; version: number; config: Config };
 export const api = {
+  checkTargets: (pageId: string): Promise<Record<string, string>> =>
+    desktop ? invoke("check_targets", { pageId }) : Promise.resolve({}),
+  applicationIcon: (path: string): Promise<string> =>
+    invoke("application_icon", { path }),
+  exportBackup: (): Promise<string | null> => invoke("export_backup"),
+  readBackup: (): Promise<Backup | null> => invoke("read_backup"),
+  restoreBackup: (backup: Backup): Promise<Config> =>
+    invoke("restore_backup", { backup }),
   load: (): Promise<Loaded> =>
     desktop
       ? invoke("load_config")

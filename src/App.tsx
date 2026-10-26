@@ -4,7 +4,6 @@ import {
   ChevronDown,
   Copy,
   Edit3,
-  Expand,
   Grip,
   Layers3,
   Maximize2,
@@ -16,8 +15,6 @@ import {
   Settings2,
   Trash2,
   X,
-  ArrowLeft,
-  ArrowRight,
   AlertCircle,
 } from "lucide-react";
 import { listen } from "@tauri-apps/api/event";
@@ -26,9 +23,7 @@ import {
   id,
   initialConfig,
   migrateConfig,
-  kinds,
   newProfile,
-  reorder,
   type Config,
   type DeckButton,
   type Page,
@@ -37,10 +32,12 @@ import { Icon } from "./components/Icon";
 import Dialog from "./components/Dialog";
 import ButtonEditor from "./components/ButtonEditor";
 import Settings from "./components/Settings";
-import { WidgetBoard, WidgetPicker } from "./components/Widgets";
+import { WidgetPicker } from "./components/Widgets";
 import { ClosePrompt, SystemActions } from "./components/SystemActions";
 import { useDevices } from "./devices";
 import TitleBar from "./components/TitleBar";
+import DeckCanvas from "./components/DeckCanvas";
+import { resolveLayout } from "./layout";
 
 type Modal =
   | { type: "button"; button?: DeckButton }
@@ -72,12 +69,12 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [executing, setExecuting] = useState<string | null>(null);
+  const [boardRevision, setBoardRevision] = useState(0);
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(
     null,
   );
   const [monitorLabel, setMonitorLabel] = useState("Monitor principal");
-  const [dragging, setDragging] = useState<string | null>(null);
-  const [dropTarget, setDropTarget] = useState<string | null>(null);
+
   const search = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -203,6 +200,13 @@ export default function App() {
     display = false,
   ): Promise<boolean> {
     if (busyRef.current) return false;
+    next = {
+      ...next,
+      profiles: next.profiles.map((p) => ({
+        ...p,
+        pages: p.pages.map((pg) => ({ ...pg, layout: resolveLayout(pg) })),
+      })),
+    };
     busyRef.current = true;
     setBusy(true);
     try {
@@ -262,7 +266,7 @@ export default function App() {
     openModal({ type: "name", entity, rename });
   }
   async function execute(button: DeckButton) {
-    if (executing || busy || dragging) return;
+    if (executing || busy) return;
     if (editMode) {
       openModal({ type: "button", button });
       return;
@@ -294,12 +298,6 @@ export default function App() {
       button,
       scope,
     });
-  }
-  async function move(from: string, to: string) {
-    await commit(
-      pageConfig((p) => ({ ...p, buttons: reorder(p.buttons, from, to) })),
-      "Ordem atualizada",
-    );
   }
   async function deleteEntity() {
     if (!config || !profile || !page || modal?.type !== "delete") return;
@@ -345,41 +343,20 @@ export default function App() {
         <p>Preparando seu espaço…</p>
       </main>
     );
-  const visible = page.buttons.filter((b) =>
-    `${b.name} ${kinds[b.kind]}`
-      .toLocaleLowerCase("pt-BR")
-      .includes(query.toLocaleLowerCase("pt-BR")),
-  );
   const menuButton = menu?.button;
   const hasBrowser = page.widgets.some((w) => w.kind === "browser");
-  const fits =
-    page.widgets.length &&
-    !query &&
-    !editMode &&
-    page.buttons.length <= 12 &&
-    ["top", "bottom"].every(
-      (position) =>
-        page.widgets
-          .filter((w) => w.placement === position && w.kind !== "browser")
-          .reduce(
-            (n, w) =>
-              n +
-              (["cpu", "gpu", "ram"].includes(w.kind)
-                ? 2
-                : w.kind === "calendar"
-                  ? 6
-                  : 4),
-            0,
-          ) <= 12,
-    );
   return (
     <div
       className={`desktop-root ${desktop && !config.fullscreen ? "with-titlebar" : ""}`}
+      style={
+        {
+          "--ambient": config.appearance.background || "#385bff",
+          "--glow": (config.appearance.glow ?? 80) / 100,
+        } as CSSProperties
+      }
     >
       <TitleBar fullscreen={config.fullscreen} />
-      <div
-        className={`app-shell ${fits ? "reference-layout" : ""} ${hasBrowser ? "with-browser" : ""}`}
-      >
+      <div className="app-shell canvas-layout">
         <aside className="sidebar">
           <div className="brand">
             <span className="brand-mark">
@@ -433,7 +410,7 @@ export default function App() {
               <span>Configurações</span>
             </button>
             <div className="signature">
-              By Fagner Lemes <span>v0.3.0</span>
+              By Fagner Lemes <span>v0.4.0</span>
             </div>
           </div>
         </aside>
@@ -580,211 +557,25 @@ export default function App() {
                 <MoreHorizontal size={20} />
               </button>
             </div>
-            {editMode && (
-              <div className="edit-hint">
-                <Grip size={16} />
-                Arraste os botões para reorganizar. Use Alt + ← / → com um botão
-                em foco para mover pelo teclado.
-              </div>
-            )}
-            {!query && (
-              <WidgetBoard
-                key={`${page.id}-top`}
-                widgets={page.widgets}
-                placement="top"
-                state={deviceState}
-                organizing={editMode}
-                busy={busy}
-                save={(widgets) =>
-                  commit(pageConfig((p) => ({ ...p, widgets })))
-                }
-              />
-            )}
-            <div
-              className={`deck-stage ${hasBrowser && !editMode && !query ? "video-stage" : ""}`}
-            >
-              <div
-                className="deck-grid"
-                aria-label="Botões do painel"
-                style={
-                  {
-                    "--tile-size": `${config.appearance.tileSize}px`,
-                    "--grid-gap": `${config.appearance.gap}px`,
-                  } as CSSProperties
-                }
-                onContextMenu={(e) => context(e)}
-              >
-                {visible.map((button) => (
-                  <button
-                    key={button.id}
-                    className={`deck-tile ${dragging === button.id ? "dragging" : ""} ${dropTarget === button.id ? "drop-target" : ""}`}
-                    style={{ "--tile-color": button.color } as CSSProperties}
-                    title={editMode ? `Editar ${button.name}` : button.target}
-                    onClick={() => void execute(button)}
-                    onContextMenu={(e) => context(e, button)}
-                    draggable={editMode && !query && !busy}
-                    onDragStart={(e) => {
-                      e.dataTransfer.setData("text/plain", button.id);
-                      e.dataTransfer.effectAllowed = "move";
-                      setDragging(button.id);
-                    }}
-                    onDragEnd={() => {
-                      setDragging(null);
-                      setDropTarget(null);
-                    }}
-                    onDragOver={(e) => {
-                      if (dragging && dragging !== button.id) {
-                        e.preventDefault();
-                        setDropTarget(button.id);
-                      }
-                    }}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      const from = dragging;
-                      setDragging(null);
-                      setDropTarget(null);
-                      if (from) void move(from, button.id);
-                    }}
-                    onKeyDown={(e) => {
-                      if (
-                        e.altKey &&
-                        ["ArrowLeft", "ArrowRight"].includes(e.key)
-                      ) {
-                        e.preventDefault();
-                        const i = page.buttons.findIndex(
-                          (b) => b.id === button.id,
-                        );
-                        const other =
-                          page.buttons[i + (e.key === "ArrowLeft" ? -1 : 1)];
-                        if (other) void move(button.id, other.id);
-                      }
-                      if (
-                        e.key === "ContextMenu" ||
-                        (e.shiftKey && e.key === "F10")
-                      ) {
-                        e.preventDefault();
-                        const r = e.currentTarget.getBoundingClientRect();
-                        returnFocus.current = e.currentTarget;
-                        setMenu({
-                          x: Math.min(r.left, innerWidth - 238),
-                          y: Math.max(8, Math.min(r.top, innerHeight - 280)),
-                          button,
-                        });
-                      }
-                    }}
-                  >
-                    <span className="tile-corner">
-                      {editMode ? <Grip size={15} /> : <Expand size={13} />}
-                    </span>
-                    <span className="tile-icon">
-                      {button.image ? (
-                        <img src={button.image} alt="" draggable={false} />
-                      ) : (
-                        <Icon name={button.icon} size={34} />
-                      )}
-                    </span>
-                    <strong>{button.name}</strong>
-                    <small>
-                      {executing === button.id
-                        ? "Abrindo…"
-                        : kinds[button.kind]}
-                    </small>
-                  </button>
-                ))}
-                {!query && page.buttons.length < 12 && (
-                  <button
-                    className="add-tile"
-                    onClick={() => openModal({ type: "button" })}
-                    onContextMenu={(e) => context(e)}
-                  >
-                    <span>
-                      <Plus size={28} />
-                    </span>
-                    <strong>Adicionar botão</strong>
-                    <small>Aplicativo, arquivo, pasta ou site</small>
-                  </button>
-                )}
-                {!query &&
-                  page.widgets.length > 0 &&
-                  Array.from(
-                    { length: Math.max(0, 11 - page.buttons.length) },
-                    (_, index) => (
-                      <button
-                        className="empty-slot"
-                        key={`slot-${index}`}
-                        aria-label={`Adicionar atalho na posição ${page.buttons.length + index + 2}`}
-                        title="Adicionar botão"
-                        onClick={() => openModal({ type: "button" })}
-                        onContextMenu={(e) => context(e)}
-                      >
-                        <Plus size={22} />
-                      </button>
-                    ),
-                  )}
-              </div>
-              {hasBrowser && !editMode && !query && (
-                <WidgetBoard
-                  key={`${page.id}-browser`}
-                  widgets={page.widgets}
-                  placement="bottom"
-                  show="browser"
-                  state={deviceState}
-                  organizing={false}
-                  busy={busy}
-                  save={(widgets) =>
-                    commit(pageConfig((p) => ({ ...p, widgets })))
-                  }
-                />
-              )}
-            </div>
-            {!page.buttons.length && !page.widgets.length && (
-              <section className="empty-guidance">
-                <span className="empty-icon">
-                  <Icon name={profile.icon} size={30} />
-                </span>
-                <h2>Monte um painel que é seu.</h2>
-                <p>
-                  Adicione os aplicativos, as pastas e os sites que fazem parte
-                  do seu dia. Personalize cada botão e deixe tudo ao alcance do
-                  mouse.
-                </p>
-                <div>
-                  <span>
-                    <Plus size={16} />
-                    Adicione uma ação
-                  </span>
-                  <span>
-                    <Edit3 size={16} />
-                    Escolha nome e ícone
-                  </span>
-                  <span>
-                    <Grip size={16} />
-                    Organize do seu jeito
-                  </span>
-                </div>
-              </section>
-            )}
-            {query && !visible.length && (
-              <div className="no-results">
-                <Search size={28} />
-                <h2>Nenhum botão encontrado</h2>
-                <p>Tente outro nome ou limpe a busca.</p>
-              </div>
-            )}
-            {!query && (
-              <WidgetBoard
-                key={`${page.id}-bottom`}
-                widgets={page.widgets}
-                placement="bottom"
-                show={editMode ? undefined : "companions"}
-                state={deviceState}
-                organizing={editMode}
-                busy={busy}
-                save={(widgets) =>
-                  commit(pageConfig((p) => ({ ...p, widgets })))
-                }
-              />
-            )}
+            <DeckCanvas
+              key={`${page.id}-${boardRevision}`}
+              page={page}
+              editing={editMode}
+              busy={busy}
+              query={query}
+              state={deviceState}
+              save={(next) => commit(pageConfig(() => next))}
+              execute={(b) => void execute(b)}
+              editButton={(b) => openModal({ type: "button", button: b })}
+              addButton={() => openModal({ type: "button" })}
+              context={context}
+            />
+            {query &&
+              !page.buttons.some((b) =>
+                b.name.toLowerCase().includes(query.toLowerCase()),
+              ) && (
+                <div className="no-results">Nenhum botão encontrado</div>
+              )}{" "}
           </main>
           <footer className="statusbar">
             <span>
@@ -864,34 +655,6 @@ export default function App() {
                 >
                   <Copy size={16} />
                   Duplicar
-                </button>
-                <button
-                  role="menuitem"
-                  disabled={page.buttons[0]?.id === menuButton.id || busy}
-                  onClick={() => {
-                    const i = page.buttons.findIndex(
-                      (b) => b.id === menuButton.id,
-                    );
-                    setMenu(null);
-                    void move(menuButton.id, page.buttons[i - 1].id);
-                  }}
-                >
-                  <ArrowLeft size={16} />
-                  Mover para antes
-                </button>
-                <button
-                  role="menuitem"
-                  disabled={page.buttons.at(-1)?.id === menuButton.id || busy}
-                  onClick={() => {
-                    const i = page.buttons.findIndex(
-                      (b) => b.id === menuButton.id,
-                    );
-                    setMenu(null);
-                    void move(menuButton.id, page.buttons[i + 1].id);
-                  }}
-                >
-                  <ArrowRight size={16} />
-                  Mover para depois
                 </button>
                 <button
                   role="menuitem"
@@ -989,6 +752,12 @@ export default function App() {
         )}
         {modal?.type === "settings" && (
           <Settings
+            restored={(next) => {
+              setConfig(next);
+              setBoardRevision((value) => value + 1);
+              setEditMode(false);
+              setQuery("");
+            }}
             config={config}
             dataDir={dataDir}
             busy={busy}

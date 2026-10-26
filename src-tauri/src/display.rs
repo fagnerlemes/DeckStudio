@@ -61,9 +61,12 @@ pub fn apply(window: &Window, preferred: Option<&str>, fullscreen: bool) -> Resu
     window.set_fullscreen(false).map_err(|e| e.to_string())?;
     window.unmaximize().map_err(|e| e.to_string())?;
     let size = monitor.size();
-    let scale = monitor.scale_factor();
-    let width = ((1280.0 * scale) as u32).min(size.width.saturating_sub(48));
-    let height = ((820.0 * scale) as u32).min(size.height.saturating_sub(100));
+    // UPERFECT reference in physical pixels, uniformly reduced to fit this monitor.
+    let fit = (size.width.saturating_sub(48) as f64 / 2560.0)
+        .min(size.height.saturating_sub(100) as f64 / 1600.0)
+        .min(1.0);
+    let width = (2560.0 * fit) as u32;
+    let height = (1600.0 * fit) as u32;
     window
         .set_size(PhysicalSize::new(width, height))
         .map_err(|e| e.to_string())?;

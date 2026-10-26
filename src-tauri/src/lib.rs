@@ -1,4 +1,5 @@
 mod actions;
+mod assets;
 mod browser;
 mod display;
 mod lifecycle;
@@ -226,6 +227,11 @@ pub fn run() {
                 list_monitors,
                 set_display,
                 display_state,
+                assets::check_targets,
+                assets::application_icon,
+                assets::export_backup,
+                assets::read_backup,
+                assets::restore_backup,
                 lifecycle::close_panel,
                 metrics::metrics_snapshot,
                 media::media_snapshot,

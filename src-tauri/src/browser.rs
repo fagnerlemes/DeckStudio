@@ -7,6 +7,12 @@ use tauri::{
 };
 
 const LABEL: &str = "browser-surface";
+pub fn close_active(app: &tauri::AppHandle) {
+    if let Some(view) = app.get_webview(LABEL) {
+        let _ = view.close();
+    }
+    update(app, |s| *s = Status::default());
+}
 #[derive(Default)]
 pub struct BrowserState(Mutex<Session>);
 #[derive(Default)]

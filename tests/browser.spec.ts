@@ -83,8 +83,8 @@ test("browser preferences and navigation remain editable while 12 shortcuts fit"
       )
       .toBe(true);
     const surface = (await page.locator(".browser-surface").boundingBox())!;
-    expect(surface.height).toBeGreaterThan(120);
-    expect(surface.width).toBeGreaterThan(230);
+    expect(surface.height).toBeGreaterThan(105);
+    expect(surface.width).toBeGreaterThan(190);
     expect(Math.abs(surface.width / surface.height - 16 / 9)).toBeLessThan(
       0.02,
     );
@@ -102,7 +102,7 @@ test("browser preferences and navigation remain editable while 12 shortcuts fit"
       calendar = (await page.locator(".calendar").boundingBox())!;
     expect(calendar.x - clock.x - clock.width).toBeLessThan(30);
     const today = (await page.locator('[aria-current="date"]').boundingBox())!;
-    expect(today.height).toBeGreaterThanOrEqual(18);
+    expect(today.height).toBeGreaterThanOrEqual(12);
     expect(Math.abs(today.width - today.height)).toBeLessThan(1);
     const calendarCard = (await page
       .locator(".widget-calendar")
@@ -120,6 +120,33 @@ test("browser preferences and navigation remain editable while 12 shortcuts fit"
     await expect(
       page.getByRole("slider", { name: "Volume do sistema" }),
     ).toBeVisible();
+    const before = await page.locator(".canvas-item").evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return [r.x, r.y, r.width, r.height];
+      }),
+    );
+    await page.getByRole("button", { name: "Organizar", exact: true }).click();
+    expect(
+      await page.locator(".canvas-item").evaluateAll((els) =>
+        els.map((el) => {
+          const r = el.getBoundingClientRect();
+          return [r.x, r.y, r.width, r.height];
+        }),
+      ),
+    ).toEqual(before);
+    await page.getByRole("button", { name: "Concluir", exact: true }).click();
+    await expect
+      .poll(() =>
+        page
+          .locator(".canvas-viewport")
+          .evaluate(
+            (el) =>
+              el.scrollHeight <= el.clientHeight + 1 &&
+              el.scrollWidth <= el.clientWidth + 1,
+          ),
+      )
+      .toBe(true);
     await page.screenshot({ path: `test-results/browser-glass-${width}.png` });
   }
   await expect(

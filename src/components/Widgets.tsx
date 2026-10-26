@@ -1,6 +1,8 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import {
-  Activity,
+  CircuitBoard,
+  Sun,
+  Moon,
   Cpu,
   MemoryStick,
   CalendarDays,
@@ -9,10 +11,6 @@ import {
   ListTodo,
   Plus,
   X,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpDown,
-  GripVertical,
   ChevronLeft,
   ChevronRight,
   SkipBack,
@@ -24,14 +22,13 @@ import {
   Mic,
   MicOff,
   Monitor,
-  Trash2,
   Globe,
 } from "lucide-react";
 import BrowserWidget from "./BrowserWidget";
 import Dialog from "./Dialog";
 import { desktop } from "../api";
 import { devices, sourceName, type DeviceState } from "../devices";
-import { id, newWidget, reorder, type Widget, type WidgetKind } from "../model";
+import { id, newWidget, type Widget, type WidgetKind } from "../model";
 import "./widgets.css";
 
 export const widgetCatalog = {
@@ -50,7 +47,7 @@ export const widgetCatalog = {
   gpu: {
     name: "GPU",
     detail: "Uso do motor gráfico mais ocupado",
-    icon: Activity,
+    icon: CircuitBoard,
     color: "#be96ff",
   },
   ram: {
@@ -151,7 +148,21 @@ function ClockCalendar() {
     now.getMonth() === month.getMonth();
   return (
     <div className="clock-calendar">
-      <div className="clock-face">
+      <div
+        className={`clock-face ${now.getHours() >= 6 && now.getHours() < 18 ? "day" : "night"}`}
+      >
+        <i
+          className="day-period"
+          aria-label={
+            now.getHours() >= 6 && now.getHours() < 18 ? "Dia" : "Noite"
+          }
+        >
+          {now.getHours() >= 6 && now.getHours() < 18 ? (
+            <Sun size={20} />
+          ) : (
+            <Moon size={20} />
+          )}
+        </i>
         <span>{now.toLocaleDateString("pt-BR", { weekday: "long" })}</span>
         <time>
           {now.toLocaleTimeString("pt-BR", {
@@ -628,182 +639,51 @@ function Tasks({
     </div>
   );
 }
-export function WidgetBoard({
-  widgets,
-  placement,
+export function WidgetCard({
+  widget,
   state,
   organizing,
-  save,
+  change,
   busy,
-  show,
 }: {
-  widgets: Widget[];
-  placement: "top" | "bottom";
+  widget: Widget;
   state: DeviceState;
   organizing: boolean;
-  save: (widgets: Widget[]) => Promise<boolean>;
+  change: (w: Widget) => Promise<boolean>;
   busy: boolean;
-  show?: "browser" | "companions";
 }) {
-  const [dragging, setDragging] = useState<string | null>(null);
-  const [removing, setRemoving] = useState<Widget | null>(null);
-  const visible = widgets.filter(
-    (w) =>
-      w.placement === placement &&
-      (!show ||
-        (show === "browser" ? w.kind === "browser" : w.kind !== "browser")),
-  );
-  const browser = visible.find((w) => w.kind === "browser");
-  const change = (widget: Widget) =>
-    save(widgets.map((w) => (w.id === widget.id ? widget : w)));
-  if (!visible.length) return null;
+  const { name, icon: WidgetIcon, color } = widgetCatalog[widget.kind];
   return (
-    <>
-      <section
-        className={`widget-board ${browser && !organizing ? "browser-board" : ""}`}
-        aria-label={
-          placement === "top" ? "Widgets superiores" : "Widgets inferiores"
-        }
-      >
-        {visible.map((widget, index) => {
-          const { name, icon: Icon, color } = widgetCatalog[widget.kind];
-          return (
-            <article
-              key={widget.id}
-              className={`widget-card widget-${widget.kind} ${organizing ? "organizing" : ""} ${dragging === widget.id ? "dragging" : ""}`}
-              style={{ "--widget-color": color } as CSSProperties}
-              aria-label={name}
-              onDragOver={(e) => {
-                if (dragging && !busy) e.preventDefault();
-              }}
-              onDrop={(e) => {
-                e.preventDefault();
-                if (dragging) void save(reorder(widgets, dragging, widget.id));
-                setDragging(null);
-              }}
-            >
-              <header className="widget-header">
-                <h2>
-                  <Icon size={18} />
-                  {name}
-                </h2>
-                {organizing && (
-                  <div className="widget-tools">
-                    <button
-                      className="icon-button"
-                      aria-label={`Arrastar ${name}`}
-                      title="Arrastar para reorganizar"
-                      draggable={!busy}
-                      onDragStart={(e) => {
-                        setDragging(widget.id);
-                        e.dataTransfer.setData("text/plain", widget.id);
-                      }}
-                      onDragEnd={() => setDragging(null)}
-                    >
-                      <GripVertical size={15} />
-                    </button>
-                    <button
-                      className="icon-button"
-                      aria-label={`Mover ${name} para a esquerda`}
-                      disabled={busy || !index}
-                      onClick={() =>
-                        void save(
-                          reorder(widgets, widget.id, visible[index - 1].id),
-                        )
-                      }
-                    >
-                      <ArrowLeft size={15} />
-                    </button>
-                    <button
-                      className="icon-button"
-                      aria-label={`Mover ${name} para a direita`}
-                      disabled={busy || index === visible.length - 1}
-                      onClick={() =>
-                        void save(
-                          reorder(widgets, widget.id, visible[index + 1].id),
-                        )
-                      }
-                    >
-                      <ArrowRight size={15} />
-                    </button>
-                    <button
-                      className="icon-button"
-                      aria-label={`Mover ${name} para ${placement === "top" ? "baixo" : "cima"}`}
-                      title="Mover acima ou abaixo dos atalhos"
-                      disabled={busy || widget.kind === "browser"}
-                      onClick={() =>
-                        void change({
-                          ...widget,
-                          placement: placement === "top" ? "bottom" : "top",
-                        })
-                      }
-                    >
-                      <ArrowUpDown size={15} />
-                    </button>
-                    <button
-                      className="icon-button"
-                      aria-label={`Remover widget ${name}`}
-                      disabled={busy}
-                      onClick={() => setRemoving(widget)}
-                    >
-                      <X size={15} />
-                    </button>
-                  </div>
-                )}
-              </header>
-              {widget.kind === "browser" ? (
-                <BrowserWidget
-                  widget={widget}
-                  organizing={organizing}
-                  change={change}
-                />
-              ) : widget.kind === "calendar" ? (
-                <ClockCalendar />
-              ) : widget.kind === "media" ? (
-                <Media widget={widget} state={state} change={change} />
-              ) : widget.kind === "controls" ? (
-                <Controls state={state} />
-              ) : widget.kind === "tasks" ? (
-                <Tasks widget={widget} change={change} busy={busy} />
-              ) : (
-                <Metric kind={widget.kind} state={state} />
-              )}
-            </article>
-          );
-        })}
-      </section>
-      {removing && (
-        <Dialog
-          title={`Remover ${widgetCatalog[removing.kind].name}?`}
-          close={() => !busy && setRemoving(null)}
-        >
-          <p className="widget-intro">
-            {removing.tasks.length
-              ? "As tarefas deste widget também serão excluídas."
-              : "Você pode adicionar este widget novamente pelo catálogo."}
-          </p>
-          <footer className="dialog-footer">
-            <button
-              className="secondary"
-              disabled={busy}
-              onClick={() => setRemoving(null)}
-            >
-              Cancelar
-            </button>
-            <button
-              className="danger"
-              disabled={busy}
-              onClick={async () => {
-                if (await save(widgets.filter((w) => w.id !== removing.id)))
-                  setRemoving(null);
-              }}
-            >
-              <Trash2 size={16} />
-              Remover widget
-            </button>
-          </footer>
-        </Dialog>
+    <article
+      className={`widget-card widget-${widget.kind}`}
+      style={{ "--widget-color": color } as CSSProperties}
+      aria-label={name}
+    >
+      <header className="widget-header">
+        <h2>
+          <span className="widget-icon">
+            <WidgetIcon size={28} />
+          </span>
+          {name}
+        </h2>
+      </header>
+      {widget.kind === "browser" ? (
+        <BrowserWidget
+          widget={widget}
+          organizing={organizing}
+          change={change}
+        />
+      ) : widget.kind === "calendar" ? (
+        <ClockCalendar />
+      ) : widget.kind === "media" ? (
+        <Media widget={widget} state={state} change={change} />
+      ) : widget.kind === "controls" ? (
+        <Controls state={state} />
+      ) : widget.kind === "tasks" ? (
+        <Tasks widget={widget} change={change} busy={busy} />
+      ) : (
+        <Metric kind={widget.kind} state={state} />
       )}
-    </>
+    </article>
   );
 }

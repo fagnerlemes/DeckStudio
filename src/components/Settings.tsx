@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Monitor, RefreshCw } from "lucide-react";
+import { themes } from "../themes";
 import Dialog from "./Dialog";
-import { api, desktop } from "../api";
+import { api, desktop, type Backup } from "../api";
 import type { Config, Monitor as MonitorInfo } from "../model";
 export default function Settings({
   config,
@@ -10,6 +11,7 @@ export default function Settings({
   save,
   busy,
   saveError,
+  restored,
 }: {
   config: Config;
   dataDir: string;
@@ -17,10 +19,25 @@ export default function Settings({
   save: (config: Config) => Promise<boolean>;
   busy: boolean;
   saveError?: string;
+  restored: (config: Config) => void;
 }) {
   const [draft, setDraft] = useState(config);
   const [monitors, setMonitors] = useState<MonitorInfo[]>([]);
   const [error, setError] = useState("");
+  const [working, setWorking] = useState(false);
+  const [backup, setBackup] = useState<Backup | null>(null);
+  const [message, setMessage] = useState("");
+  async function backupAction(action: () => Promise<void>) {
+    setWorking(true);
+    setError("");
+    try {
+      await action();
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setWorking(false);
+    }
+  }
   const refresh = () =>
     api
       .monitors()
@@ -30,11 +47,11 @@ export default function Settings({
     void refresh();
   }, []);
   return (
-    <Dialog title="Configurações" close={() => !busy && close()}>
+    <Dialog title="Configurações" close={() => !busy && !working && close()}>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
-          if (await save(draft)) close();
+          if (!working && (await save(draft))) close();
         }}
       >
         <section className="settings-section">
@@ -160,48 +177,148 @@ export default function Settings({
           </p>
         </section>
         <section className="settings-section">
-          <h3>Aparência da grade</h3>
-          <p className="field-hint">
-            No painel com widgets, as 12 posições de atalhos se ajustam à tela
-            em duas linhas de seis. Em janelas pequenas, o conteúdo se
-            reorganiza com rolagem para continuar legível.
-          </p>
-          <label>
-            Tamanho dos botões <output>{draft.appearance.tileSize} px</output>
+          <h3>Fundo e iluminação</h3>
+          <p>Escolha um modelo ou personalize a cor das luzes.</p>
+          <div className="theme-presets">
+            {themes.map((theme) => (
+              <button
+                key={theme.color}
+                type="button"
+                aria-pressed={draft.appearance.background === theme.color}
+                className="theme-preset"
+                style={{ "--theme-color": theme.color } as CSSProperties}
+                onClick={() =>
+                  setDraft({
+                    ...draft,
+                    appearance: {
+                      ...draft.appearance,
+                      background: theme.color,
+                    },
+                  })
+                }
+              >
+                <span />
+                {theme.name}
+              </button>
+            ))}
+          </div>
+          <label className="custom-color">
+            Cor personalizada{" "}
             <input
-              type="range"
-              min="120"
-              max="260"
-              step="4"
-              value={draft.appearance.tileSize}
+              type="color"
+              aria-label="Cor do fundo"
+              value={draft.appearance.background || "#385bff"}
               onChange={(e) =>
                 setDraft({
                   ...draft,
                   appearance: {
                     ...draft.appearance,
-                    tileSize: +e.target.value,
+                    background: e.target.value,
                   },
                 })
               }
             />
           </label>
           <label>
-            Espaçamento <output>{draft.appearance.gap} px</output>
+            Intensidade das luzes{" "}
+            <output>{draft.appearance.glow ?? 80}%</output>
             <input
+              aria-label="Intensidade das luzes"
               type="range"
-              min="8"
-              max="32"
-              step="2"
-              value={draft.appearance.gap}
+              min="0"
+              max="100"
+              value={draft.appearance.glow ?? 80}
               onChange={(e) =>
                 setDraft({
                   ...draft,
-                  appearance: { ...draft.appearance, gap: +e.target.value },
+                  appearance: { ...draft.appearance, glow: +e.target.value },
                 })
               }
             />
           </label>
+          <p className="field-hint">
+            A composição mantém suas proporções e se ajusta ao tamanho da
+            janela, sem deformar os botões. Organizar permite arrastar cada
+            quadro para um espaço livre.
+          </p>
         </section>
+        <section className="settings-section">
+          <h3>Backup do painel</h3>
+          <p>
+            Inclui perfis, páginas, posições, tarefas, atalhos e imagens. Logins
+            dos sites e os programas instalados ficam neste computador.
+          </p>
+          <div className="backup-actions">
+            <button
+              type="button"
+              className="secondary"
+              disabled={!desktop || working || busy}
+              onClick={() =>
+                void backupAction(async () => {
+                  const path = await api.exportBackup();
+                  if (path) setMessage(`Backup salvo em ${path}`);
+                })
+              }
+            >
+              Exportar backup
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={!desktop || working || busy}
+              onClick={() =>
+                void backupAction(async () => {
+                  setBackup(await api.readBackup());
+                })
+              }
+            >
+              Restaurar backup
+            </button>
+          </div>
+          <p className="field-hint">
+            A exportação usa as configurações já salvas. A restauração preserva
+            seu monitor e a inicialização do Windows, e guarda uma cópia do
+            painel atual antes de substituí-lo. Destinos ausentes poderão ser
+            corrigidos depois.
+          </p>
+          {message && (
+            <p role="status" className="backup-message">
+              {message}
+            </p>
+          )}
+          {backup && (
+            <div className="backup-confirm">
+              <strong>
+                Restaurar {backup.config.profiles.length} perfil(is)?
+              </strong>
+              <p>O painel atual será substituído pelos dados deste arquivo.</p>
+              <div className="backup-actions">
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={working}
+                  onClick={() => setBackup(null)}
+                >
+                  Cancelar restauração
+                </button>
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={working}
+                  onClick={() =>
+                    void backupAction(async () => {
+                      const config = await api.restoreBackup(backup);
+                      restored(config);
+                      close();
+                    })
+                  }
+                >
+                  Confirmar restauração
+                </button>
+              </div>
+            </div>
+          )}
+        </section>{" "}
         <section className="data-note">
           <strong>Seus dados ficam neste computador</strong>
           <p>
@@ -209,7 +326,7 @@ export default function Settings({
             cópia da gravação anterior é mantida automaticamente.
           </p>
           <code>{dataDir}</code>
-          <span>Deck Studio 0.3.0 · By Fagner Lemes</span>
+          <span>Deck Studio 0.4.0 · By Fagner Lemes</span>
         </section>
         {(error || saveError) && (
           <p role="alert" className="form-error">
@@ -220,12 +337,12 @@ export default function Settings({
           <button
             type="button"
             className="secondary"
-            disabled={busy}
+            disabled={busy || working}
             onClick={close}
           >
             Cancelar
           </button>
-          <button className="primary" disabled={busy}>
+          <button className="primary" disabled={busy || working}>
             {busy ? "Salvando…" : "Aplicar configurações"}
           </button>
         </footer>

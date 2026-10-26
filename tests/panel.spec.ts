@@ -19,34 +19,26 @@ test("CRUD, pages, profiles, reordering, persistence and safe browser preview", 
   }
   await add("GitHub", "https://github.com");
   await add("Documentação", "https://v2.tauri.app");
+  const a = page.getByRole("button", { name: "GitHub", exact: true }),
+    b = page.getByRole("button", { name: "Documentação", exact: true });
+  const original = (await a.boundingBox())!;
   await page.getByRole("button", { name: "Organizar", exact: true }).click();
-  await page
-    .locator(".deck-tile")
-    .first()
-    .dragTo(page.locator(".deck-tile").nth(1));
-  await expect(page.locator(".deck-tile").first()).toContainText(
-    "Documentação",
-  );
-  await page
-    .locator(".deck-tile")
-    .first()
-    .dragTo(page.locator(".deck-tile").nth(1));
-  await expect(page.locator(".deck-tile").first()).toContainText("GitHub");
+  expect((await a.boundingBox())!).toEqual(original);
+  const target = (await b.boundingBox())!;
+  await a.dragTo(b);
+  await expect
+    .poll(async () => Math.round((await a.boundingBox())!.x))
+    .toBe(Math.round(target.x));
+  await a.dragTo(b);
+  await expect
+    .poll(async () => Math.round((await a.boundingBox())!.x))
+    .toBe(Math.round(original.x));
   await page.getByRole("button", { name: "Concluir", exact: true }).click();
-  await page
-    .getByRole("button", { name: "GitHub Site", exact: true })
-    .click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Mover para depois" }).click();
-  await expect(page.locator(".deck-tile").first()).toContainText(
-    "Documentação",
-  );
-  await page
-    .getByRole("button", { name: "GitHub Site", exact: true })
-    .click({ button: "right" });
+  await a.click({ button: "right" });
   await page.getByRole("menuitem", { name: "Duplicar" }).click();
   await expect(page.locator(".deck-tile")).toHaveCount(3);
   await page
-    .getByRole("button", { name: "GitHub (cópia) Site", exact: true })
+    .getByRole("button", { name: "GitHub (cópia)", exact: true })
     .click({ button: "right" });
   await page.getByRole("menuitem", { name: "Editar botão" }).click();
   await page.getByLabel("Nome do botão").fill("Meu GitHub");
@@ -54,15 +46,13 @@ test("CRUD, pages, profiles, reordering, persistence and safe browser preview", 
   await page.reload();
   await expect(page.locator(".deck-tile")).toHaveCount(3);
   await page.getByLabel("Buscar botões").fill("Meu GitHub");
-  await expect(page.locator(".deck-tile")).toHaveCount(1);
-  await page
-    .getByRole("button", { name: "Meu GitHub Site", exact: true })
-    .click();
+  await expect(page.locator(".deck-tile:visible")).toHaveCount(1);
+  await page.getByRole("button", { name: "Meu GitHub", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("aplicativo Windows");
   await page.getByRole("button", { name: "Fechar aviso" }).click();
   await page.getByRole("button", { name: "Limpar busca" }).click();
   await page
-    .getByRole("button", { name: "Meu GitHub Site", exact: true })
+    .getByRole("button", { name: "Meu GitHub", exact: true })
     .click({ button: "right" });
   await page.getByRole("menuitem", { name: "Excluir botão" }).click();
   await page.getByRole("button", { name: "Excluir", exact: true }).click();

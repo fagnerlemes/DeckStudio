@@ -1,4 +1,7 @@
-# Deck Studio 0.3.0
+# Deck Studio 0.4.0
+
+Veja [novidades, atualização por patch e backup](docs/RELEASE-0.4.0.md).
+
 
 Painel desktop para transformar um monitor Windows em uma central pessoal de aplicativos, arquivos, pastas e sites. Interface em português, desenvolvida para mouse, com tema azul escuro inspirado nas referências fornecidas pelo usuário.
 
@@ -12,8 +15,8 @@ Painel desktop para transformar um monitor Windows em uma central pessoal de apl
 - Dados em `%LOCALAPPDATA%\com.fagnerlemes.deckstudio`, fora da instalação, com gravação atômica e backup anterior.
 - Instância única e instalador Windows `.exe` NSIS por usuário.
 - Widgets opcionais por página: CPU, GPU, RAM, relógio/calendário, música, controles rápidos, tarefas e navegador.
-- **12 atalhos quadrados em 6 × 2**. Com navegador, a área de vídeo fica ao lado dos atalhos, em **16:9**, e música, controles e tarefas permanecem visíveis abaixo. Composição completa verificada de 1280 × 800 a 2560 × 1600; janelas menores, páginas mais densas, busca e organização usam rolagem.
-- Barra de título integrada, lateral arredondada, fundo azul atmosférico, superfícies com desfoque e maior contraste na pesquisa e nos botões. Ícones e textos permanecem nítidos.
+- **12 atalhos quadrados em 6 × 2**. Com navegador, a área de vídeo fica ao lado dos atalhos, em **16:9**, e música, controles e tarefas permanecem visíveis abaixo. Composição completa verificada de 1280 × 800 a 2560 × 1600; janelas muito pequenas e páginas mais densas usam rolagem; Organizar mantém a mesma composição.
+- Barra de título integrada, lateral arredondada, sete modelos de fundo com cor e iluminação ajustáveis, superfícies com desfoque e maior contraste na pesquisa e nos botões. Ícones e textos permanecem nítidos.
 - Bluetooth e desligamento no topo; volume, silenciar áudio, silenciar microfone e abrir configurações de tela no widget de controles.
 - Fechamento com pergunta, opção de lembrar bandeja/encerrar e reversão nas configurações. Inicialização opcional com o Windows, inclusive minimizada na bandeja.
 
@@ -21,7 +24,7 @@ Os perfis Design, Programação e Games começam vazios: selecione os caminhos r
 
 ## Uso
 
-1. Feche a versão anterior pela bandeja e instale `Deck Studio_0.3.0_x64-setup.exe`, ou execute a versão sem instalador entregue em `output/0.3.0`.
+1. Feche a versão anterior pela bandeja e instale `Deck Studio_0.4.0_x64-setup.exe`, ou execute a versão sem instalador entregue em `output/0.4.0`.
 2. Em **Configurações**, selecione o monitor e, se desejar, marque **Abrir em tela cheia**.
 3. Use **Adicionar botão** (ou clique direito na grade), escolha a ação e o destino, personalize e salve.
 4. Clique no botão para abrir. Use **Organizar** para arrastar ou editar com um clique.
@@ -99,3 +102,7 @@ Configurações e caminhos de aplicativos são locais ao usuário. Transferir o 
 Atalhos personalizados de teclado para outros aplicativos, gerenciamento de foco externo, macros, PowerShell, temperaturas, perfis automáticos, capas de álbuns e acesso pelo celular. A única emissão externa de teclas implementada é o conjunto fixo de três teclas multimídia no modo de compatibilidade.
 
 Veja [arquitetura](docs/ARCHITECTURE.md), [decisões](docs/DECISIONS.md), [validação 0.3.0](docs/VALIDATION-0.3.0.md), [validação 0.2.0](docs/VALIDATION-0.2.0.md) e [validação original 0.1.0](docs/VALIDATION.md).
+
+
+
+Procedimento para reproduzir o pacote 0.4.0: `npm run package`, `scripts/test-release.ps1 -StageOnly` (com o instalador oficial 0.3.0 arquivado), `scripts/build-patch.ps1`, `scripts/test-release.ps1`. Consulte [validação 0.4.0](docs/VALIDATION-0.4.0.md). O staging conserva em output o executável exatamente como instalado pelo NSIS, porque o Tauri restaura o marcador UNK no binário de target depois de empacotar.

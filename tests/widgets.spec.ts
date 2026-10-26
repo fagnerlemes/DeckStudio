@@ -160,20 +160,15 @@ test("optional widgets, tasks, calendar, layout and lifecycle preferences persis
   await page.getByRole("button", { name: "Mês anterior", exact: true }).click();
   await expect(page.locator('[aria-current="date"]')).toHaveCount(1);
   await page.getByRole("button", { name: "Organizar", exact: true }).click();
+  const cpu = page.locator(".widget-cpu"),
+    gpu = page.locator(".widget-gpu");
+  const gpuX = (await gpu.boundingBox())!.x;
   await page
-    .getByRole("button", { name: "Mover CPU para a direita", exact: true })
-    .click();
-  await expect(
-    page.locator(".widget-board").first().locator(".widget-card").first(),
-  ).toHaveAttribute("aria-label", "GPU");
-  await page
-    .getByRole("button", { name: "Mover Tarefas para cima", exact: true })
-    .click();
-  await expect(
-    page
-      .getByRole("region", { name: "Widgets superiores" })
-      .getByRole("article", { name: "Tarefas", exact: true }),
-  ).toBeVisible();
+    .getByRole("button", { name: "Organizar CPU", exact: true })
+    .dragTo(page.getByRole("button", { name: "Organizar GPU", exact: true }));
+  await expect
+    .poll(async () => Math.round((await cpu.boundingBox())!.x))
+    .toBe(Math.round(gpuX));
   await page.getByRole("button", { name: "Concluir", exact: true }).click();
   await page
     .getByRole("button", { name: "Configurações", exact: true })
@@ -208,14 +203,13 @@ test("optional widgets, tasks, calendar, layout and lifecycle preferences persis
   await page.getByRole("button", { name: "Aplicar configurações" }).click();
   await page.getByRole("button", { name: "Organizar", exact: true }).click();
   await page
-    .getByRole("button", { name: "Remover widget Tarefas", exact: true })
+    .getByRole("button", { name: "Organizar Tarefas", exact: true })
     .click();
   await expect(page.getByRole("dialog")).toContainText(
     "tarefas deste widget também serão excluídas",
   );
-  await page.getByRole("button", { name: "Cancelar", exact: true }).click();
   await page
-    .getByRole("button", { name: "Mover Tarefas para baixo", exact: true })
+    .getByRole("button", { name: "Voltar ao painel", exact: true })
     .click();
   await page.getByRole("button", { name: "Concluir", exact: true }).click();
   for (const width of [2560, 1280, 680, 480]) {

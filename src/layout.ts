@@ -1,0 +1,113 @@
+import type { GridRect, Page, WidgetKind } from "./model";
+export const COLS = 24,
+  CELL = 60,
+  BASE_ROWS = 14;
+export type Layout = Record<string, GridRect>;
+export const overlaps = (a: GridRect, b: GridRect) =>
+  a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+export function size(kind: WidgetKind | "button"): Pick<GridRect, "w" | "h"> {
+  if (kind === "button") return { w: 3, h: 3 };
+  if (kind === "calendar") return { w: 12, h: 4 };
+  if (kind === "browser") return { w: 6, h: 6 };
+  return { w: ["cpu", "gpu", "ram"].includes(kind) ? 4 : 8, h: 4 };
+}
+export function free(layout: Layout, rect: GridRect) {
+  return (
+    rect.x >= 0 &&
+    rect.y >= 0 &&
+    rect.x + rect.w <= COLS &&
+    rect.y + rect.h <= 80 &&
+    !Object.values(layout).some((r) => overlaps(r, rect))
+  );
+}
+export function firstFree(
+  layout: Layout,
+  dimensions: Pick<GridRect, "w" | "h">,
+  startY = 0,
+): GridRect {
+  for (let y = startY; y <= 80 - dimensions.h; y++)
+    for (let x = 0; x <= COLS - dimensions.w; x++) {
+      const r = { x, y, ...dimensions };
+      if (free(layout, r)) return r;
+    }
+  throw Error("Não há espaço nesta página. Crie uma nova página.");
+}
+export function resolveLayout(page: Page): Layout {
+  const items = [
+    ...page.widgets.map((w) => ({ id: w.id, kind: w.kind })),
+    ...page.buttons.map((b) => ({ id: b.id, kind: "button" as const })),
+  ];
+  const result: Layout = {};
+  // Restore every explicit position first, including intentional empty spaces.
+  for (const item of items) {
+    const r = page.layout?.[item.id];
+    if (r && free(result, r)) result[item.id] = { ...r };
+  }
+  const top = page.widgets.filter((w) =>
+    ["cpu", "gpu", "ram", "calendar"].includes(w.kind),
+  );
+  const bottom = page.widgets.filter(
+    (w) => !["cpu", "gpu", "ram", "calendar", "browser"].includes(w.kind),
+  );
+  for (const item of items) {
+    if (result[item.id]) continue;
+    let target: GridRect;
+    if (item.kind === "button") {
+      const i = page.buttons.findIndex((b) => b.id === item.id);
+      target = { x: (i % 6) * 3, y: 4 + Math.floor(i / 6) * 3, w: 3, h: 3 };
+    } else if (item.kind === "browser")
+      target = { x: 18, y: 4, ...size(item.kind) };
+    else if (top.some((w) => w.id === item.id)) {
+      const i = top.findIndex((w) => w.id === item.id);
+      target = {
+        x: top.slice(0, i).reduce((n, w) => n + size(w.kind).w, 0),
+        y: 0,
+        ...size(item.kind),
+      };
+    } else {
+      const i = bottom.findIndex((w) => w.id === item.id);
+      target = {
+        x: (i % 3) * 8,
+        y: 10 + Math.floor(i / 3) * 4,
+        ...size(item.kind),
+      };
+    }
+    result[item.id] = free(result, target)
+      ? target
+      : firstFree(result, size(item.kind));
+  }
+  return result;
+}
+export function moveItem(
+  layout: Layout,
+  id: string,
+  x: number,
+  y: number,
+): Layout | null {
+  const from = layout[id];
+  if (!from) return null;
+  const target = { ...from, x: Math.round(x), y: Math.round(y) };
+  if (
+    target.x < 0 ||
+    target.y < 0 ||
+    target.x + target.w > COLS ||
+    target.y + target.h > 80
+  )
+    return null;
+  const others = Object.fromEntries(
+    Object.entries(layout).filter(([key]) => key !== id),
+  );
+  const hits = Object.entries(others).filter(([, r]) => overlaps(r, target));
+  if (!hits.length) return { ...layout, [id]: target };
+  if (hits.length === 1) {
+    const [other, r] = hits[0];
+    if (
+      r.w === from.w &&
+      r.h === from.h &&
+      target.x === r.x &&
+      target.y === r.y
+    )
+      return { ...layout, [id]: { ...r }, [other]: { ...from } };
+  }
+  return null;
+}

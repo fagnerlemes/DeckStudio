@@ -1,0 +1,714 @@
+/* Stable logical canvas: window size changes the scale, never the arrangement. */
+.desktop-root {
+  --ambient: #385bff;
+  --glow: 0.8;
+  background: #080b16;
+}
+.canvas-layout {
+  background:
+    radial-gradient(
+      ellipse at 8% 94%,
+      color-mix(in srgb, var(--ambient) 42%, transparent),
+      transparent 50%
+    ),
+    #070914;
+}
+.canvas-layout::before {
+  opacity: var(--glow);
+  filter: blur(32px);
+  background:
+    radial-gradient(
+      ellipse 16% 30% at 4% 62%,
+      color-mix(in srgb, var(--ambient) 60%, white),
+      transparent 90%
+    ),
+    radial-gradient(
+      ellipse 38% 17% at 44% 102%,
+      var(--ambient),
+      transparent 82%
+    ),
+    radial-gradient(
+      ellipse 17% 38% at 94% 14%,
+      var(--ambient),
+      transparent 85%
+    ),
+    radial-gradient(
+      ellipse 40% 10% at 70% -3%,
+      color-mix(in srgb, var(--ambient) 50%, white),
+      transparent 90%
+    );
+}
+.window-titlebar {
+  background: color-mix(in srgb, var(--ambient) 12%, #080b16);
+}
+.canvas-layout .sidebar {
+  background: linear-gradient(145deg, #ffffff12, #10132192);
+  backdrop-filter: blur(42px);
+}
+.canvas-layout .topbar {
+  padding: 10px 24px;
+  flex-shrink: 0;
+}
+.canvas-layout .dashboard {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  gap: 6px;
+  padding: 0 24px 4px;
+  container-type: normal;
+}
+.canvas-layout .dashboard-heading {
+  margin: 0;
+  min-height: 38px;
+  flex-shrink: 0;
+}
+.canvas-layout .dashboard-heading h1 {
+  font-size: 25px;
+}
+.canvas-layout .dashboard-heading p {
+  display: none;
+}
+.canvas-layout .heading-actions > button {
+  padding: 9px 13px;
+}
+.canvas-layout .pagebar {
+  margin: 0;
+  min-height: 32px;
+  flex-shrink: 0;
+}
+.canvas-layout .page-tabs > [role="tab"] {
+  padding: 5px 12px;
+}
+.canvas-layout .statusbar {
+  padding: 6px 24px;
+  font-size: 10px;
+  flex-shrink: 0;
+}
+.canvas-viewport {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  position: relative;
+  scrollbar-width: thin;
+}
+.canvas-frame {
+  position: relative;
+  flex: none;
+  margin: auto;
+}
+.deck-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: top left;
+}
+.canvas-item {
+  position: absolute;
+  min-width: 0;
+  min-height: 0;
+}
+.canvas-item > .deck-tile,
+.canvas-item > .add-tile {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: 1;
+  border-radius: 20px;
+  padding: 14px 10px;
+}
+.deck-canvas .deck-tile {
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--tile-color) 56%, #162035),
+    color-mix(in srgb, var(--tile-color) 24%, #0b1426)
+  );
+  border-color: color-mix(in srgb, var(--tile-color) 78%, white);
+  box-shadow:
+    inset 0 1px 0 #ffffff4a,
+    0 8px 25px #02051025;
+}
+.deck-canvas .tile-icon {
+  width: 82px;
+  height: 82px;
+  margin-bottom: 12px;
+  border-radius: 19px;
+  background: #0813283b;
+  flex: none;
+  color: #f2f7ff;
+}
+.deck-canvas .tile-icon svg {
+  width: 49px;
+  height: 49px;
+}
+.deck-canvas .tile-icon img {
+  padding: 5px;
+  object-fit: contain;
+}
+.deck-canvas .deck-tile strong {
+  font-size: 21px;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  text-wrap: balance;
+}
+.deck-canvas .add-tile {
+  background: #ffffff07;
+  border: 1px dashed #b6cfff35;
+  gap: 12px;
+}
+.deck-canvas .add-tile strong {
+  font-size: 19px;
+}
+.deck-canvas .repair-target {
+  position: absolute;
+  inset: auto 5px 3px;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #ffe3b0;
+  background: #331d12;
+  border-radius: 6px;
+  padding: 3px;
+}
+.deck-canvas .widget-card {
+  width: 100%;
+  height: 100%;
+  padding: 18px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  overflow: hidden;
+  background: linear-gradient(140deg, #bac9ff21, #101426ab);
+  backdrop-filter: blur(40px);
+}
+.deck-canvas .widget-header {
+  flex: none;
+  min-height: 26px;
+  margin-bottom: 10px;
+}
+.deck-canvas .widget-header h2 {
+  font-size: 20px;
+  gap: 10px;
+}
+.deck-canvas .metric-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.deck-canvas .metric-value {
+  font-size: 64px;
+  line-height: 1.1;
+}
+.deck-canvas .sparkline {
+  flex: 1;
+  height: auto;
+  min-height: 20px;
+  margin: 6px 0;
+}
+.deck-canvas .metric-description {
+  font-size: 15px;
+  line-height: 1.35;
+}
+.deck-canvas .widget-calendar .widget-header {
+  display: none;
+}
+.deck-canvas .clock-calendar {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 24px;
+}
+.deck-canvas .clock-face {
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px 0 0;
+  text-align: center;
+  border-right: 1px solid #d9e6ff24;
+}
+.deck-canvas .clock-face > span {
+  font-size: 18px;
+}
+.deck-canvas .clock-face time {
+  font-size: 80px;
+  line-height: 1.15;
+  margin: 8px 0;
+}
+.deck-canvas .clock-face strong {
+  font-size: 20px;
+}
+.deck-canvas .clock-face small {
+  display: none;
+}
+.deck-canvas .calendar {
+  height: 100%;
+  max-width: none;
+  width: auto;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.deck-canvas .calendar-nav {
+  height: 30px;
+  flex: none;
+  margin: 0;
+}
+.deck-canvas .calendar-month {
+  font-size: 16px;
+}
+.deck-canvas .calendar-days {
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: repeat(var(--calendar-rows), minmax(18px, 1fr));
+  gap: 2px;
+}
+.deck-canvas .calendar-days span,
+.deck-canvas .calendar-days small {
+  height: 100%;
+  line-height: normal;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+}
+.deck-canvas .calendar-days span {
+  max-height: 28px;
+  aspect-ratio: 1;
+  align-self: center;
+}
+.deck-canvas .media-widget,
+.deck-canvas .controls-widget,
+.deck-canvas .tasks-widget {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.deck-canvas .now-playing {
+  gap: 12px;
+  margin: 0 0 12px;
+}
+.deck-canvas .album-placeholder {
+  width: 60px;
+  height: 60px;
+  flex: 0 0 60px;
+}
+.deck-canvas .now-playing strong {
+  font-size: 21px;
+}
+.deck-canvas .now-playing span {
+  font-size: 15px;
+  -webkit-line-clamp: 1;
+}
+.deck-canvas .track-progress {
+  margin-top: auto;
+}
+.deck-canvas .playback-controls {
+  margin-top: 5px;
+}
+.deck-canvas .play-button {
+  width: 40px;
+  height: 40px;
+}
+.deck-canvas .quick-controls {
+  flex: 1;
+  margin: 0 0 8px;
+  gap: 8px;
+}
+.deck-canvas .quick-controls button {
+  min-height: 0;
+  justify-content: center;
+  padding: 7px;
+  gap: 8px;
+}
+.deck-canvas .quick-controls span {
+  font-size: 14px;
+}
+.deck-canvas .volume-label {
+  font-size: 14px;
+  margin: 0 0 6px;
+}
+.deck-canvas .volume-label input {
+  margin-top: 7px;
+}
+.deck-canvas .widget-footnote {
+  font-size: 11px;
+}
+.deck-canvas .media-widget > .widget-footnote {
+  display: none;
+}
+.deck-canvas .tasks-summary {
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+.deck-canvas .task-list {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+.deck-canvas .task-row span {
+  font-size: 16px;
+}
+.deck-canvas .task-row {
+  padding: 0;
+}
+.deck-canvas .task-form {
+  margin-top: 4px;
+  padding-top: 5px;
+}
+.deck-canvas .task-form input {
+  font-size: 16px;
+}
+.deck-canvas .widget-browser {
+  padding: 12px;
+}
+.deck-canvas .widget-browser .widget-header {
+  display: none;
+}
+.deck-canvas .browser-widget {
+  justify-content: center;
+}
+.deck-canvas .browser-toolbar {
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.deck-canvas .browser-toolbar .icon-button {
+  width: 30px;
+  height: 30px;
+}
+.deck-canvas .browser-toolbar input {
+  order: 1;
+  flex-basis: calc(100% - 35px);
+  font-size: 13px;
+}
+.deck-canvas .browser-toolbar button[type="submit"] {
+  order: 2;
+}
+.deck-canvas .browser-surface {
+  width: 100%;
+  aspect-ratio: 16/9;
+  min-height: 0;
+  flex: none;
+}
+.deck-canvas .browser-error {
+  flex: none;
+  max-height: 42px;
+  overflow: auto;
+}
+.edit-surface {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+.is-editing .shortcut-item {
+  cursor: grab;
+  touch-action: none;
+}
+.is-editing .deck-tile {
+  cursor: grab;
+}
+.is-editing .deck-tile:active,
+.edit-surface:active {
+  transform: none;
+}
+.edit-surface:focus-visible,
+.is-editing .deck-tile:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.is-dragged {
+  opacity: 0.45;
+}
+.drop-preview {
+  position: absolute;
+  border: 3px solid #8be8ff;
+  background: #54c6ff24;
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  color: white;
+  font-size: 20px;
+  z-index: 10;
+  pointer-events: none;
+}
+.drop-preview.invalid {
+  border-color: #ffb38b;
+  background: #ff672d24;
+}
+.search-hidden {
+  visibility: hidden;
+}
+.canvas-layout .no-results {
+  position: absolute;
+  top: 180px;
+  left: 40%;
+  background: #10192be8;
+  padding: 12px;
+  border-radius: 9px;
+}
+.preview .preview-tile {
+  width: 196px;
+  height: 196px;
+  min-height: 0;
+  padding: 16px;
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--tile-color) 56%, #162035),
+    color-mix(in srgb, var(--tile-color) 24%, #0b1426)
+  );
+}
+.preview-tile .tile-icon {
+  width: 88px;
+  height: 88px;
+  margin-bottom: 14px;
+  color: #f7faff;
+  background: #111e343d;
+}
+.preview-tile .tile-icon svg {
+  width: 48px;
+  height: 48px;
+}
+.preview-tile strong {
+  font-size: 22px;
+}
+.preview-tile small {
+  display: none;
+}
+@media (max-width: 760px) {
+  .canvas-layout .topbar {
+    padding: 7px 14px;
+  }
+  .canvas-layout .dashboard {
+    padding: 0 14px 4px;
+  }
+  .canvas-layout .dashboard-heading {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+  .canvas-layout .heading-actions {
+    width: auto;
+  }
+  .canvas-layout .heading-actions > button {
+    padding: 8px;
+  }
+  .canvas-layout .heading-actions button span {
+    display: none;
+  }
+  .canvas-layout .dashboard-heading h1 {
+    font-size: 20px;
+  }
+  .canvas-layout .statusbar {
+    padding: 5px 14px;
+  }
+}
+/* Theme previews, icon library and clock scenery. */
+.theme-presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 15px 0;
+}
+.theme-preset {
+  padding: 8px;
+  border: 1px solid #ffffff2c;
+  border-radius: 12px;
+  background: #ffffff09;
+  font-size: 12px;
+  color: #dee8ff;
+  text-align: left;
+}
+.theme-preset > span {
+  display: block;
+  height: 52px;
+  margin-bottom: 8px;
+  border-radius: 7px;
+  background:
+    radial-gradient(ellipse at 10% 80%, var(--theme-color), transparent 60%),
+    radial-gradient(ellipse at 90% 0%, var(--theme-color), transparent 70%),
+    #080b16;
+}
+.theme-preset[aria-pressed="true"] {
+  outline: 2px solid #8dc6ff;
+  outline-offset: 1px;
+}
+.custom-color {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+}
+.custom-color input {
+  width: 65px;
+  height: 35px;
+  padding: 3px;
+}
+.backup-actions,
+.image-upload {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.backup-confirm {
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid #8fc4ff66;
+  background: #ffffff09;
+}
+.backup-message {
+  overflow-wrap: anywhere;
+  color: #a6e5c9;
+}
+.icon-search-panel {
+  padding: 14px;
+  background: #0b1424;
+  border: 1px solid #ffffff2b;
+  border-radius: 12px;
+}
+.online-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+  max-height: 280px;
+  overflow: auto;
+}
+.online-icon {
+  padding: 10px;
+  min-width: 0;
+  min-height: 80px;
+  border-radius: 9px;
+  border: 1px solid #ffffff20;
+  background: #ffffff09;
+  color: #dce8ff;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.online-icon img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+.online-icon span {
+  font-size: 10px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.icon-attribution {
+  overflow-wrap: anywhere;
+}
+.widget-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 11px;
+  color: var(--widget-color);
+  background: color-mix(in srgb, var(--widget-color) 20%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--widget-color) 45%, transparent),
+    0 0 20px color-mix(in srgb, var(--widget-color) 15%, transparent);
+}
+.deck-canvas .widget-header {
+  min-height: 42px;
+}
+.deck-canvas .widget-calendar {
+  padding: 0;
+}
+.deck-canvas .clock-calendar {
+  grid-template-columns: 1.1fr 1fr;
+  gap: 16px;
+}
+.deck-canvas .clock-face {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  padding: 12px;
+  border-radius: 21px 0 0 21px;
+  overflow: hidden;
+  background: #0d1931;
+}
+.clock-face:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(#08122250, #08122285),
+    url("/landscapes/night.png") center 60% / cover;
+}
+.clock-face.day:before {
+  background-image:
+    linear-gradient(#08122270, #08122280), url("/landscapes/day.png");
+}
+.clock-face.night:before {
+  filter: brightness(0.8);
+}
+.deck-canvas .clock-face time {
+  font-size: 76px;
+  text-shadow: 0 2px 18px #0008;
+}
+.deck-canvas .clock-face strong {
+  font-size: 18px;
+}
+.deck-canvas .clock-face > span {
+  font-size: 16px;
+}
+.day-period {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  opacity: 0.9;
+}
+.deck-canvas .calendar {
+  padding: 12px 14px 12px 0;
+}
+.deck-canvas .calendar-month {
+  font-size: 15px;
+}
+.deck-canvas .widget-media .widget-header,
+.deck-canvas .widget-controls .widget-header,
+.deck-canvas .widget-tasks .widget-header {
+  min-height: 28px;
+}
+.widget-media .widget-icon,
+.widget-controls .widget-icon,
+.widget-tasks .widget-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+.widget-media .widget-icon svg,
+.widget-controls .widget-icon svg,
+.widget-tasks .widget-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.icon-search-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.icon-search-bar input {
+  min-width: 0;
+  flex: 1;
+}
+.online-icon small {
+  font-size: 10px;
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}

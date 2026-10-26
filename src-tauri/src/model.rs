@@ -30,6 +30,16 @@ pub struct Page {
     pub buttons: Vec<DeckButton>,
     #[serde(default)]
     pub widgets: Vec<Widget>,
+    #[serde(default)]
+    pub layout: std::collections::BTreeMap<String, GridRect>,
+}
+#[derive(Clone, Serialize, Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct GridRect {
+    pub x: u32,
+    pub y: u32,
+    pub w: u32,
+    pub h: u32,
 }
 #[derive(Clone, Serialize, Deserialize, Debug, Default)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -117,6 +127,8 @@ pub struct DeckButton {
     pub icon: String,
     pub color: String,
     pub image: Option<String>,
+    #[serde(default, rename = "iconSource")]
+    pub icon_source: Option<String>,
 }
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(rename_all = "lowercase")]
@@ -131,6 +143,16 @@ pub enum ActionKind {
 pub struct Appearance {
     pub tile_size: u32,
     pub gap: u32,
+    #[serde(default = "default_background")]
+    pub background: String,
+    #[serde(default = "default_glow")]
+    pub glow: u32,
+}
+fn default_background() -> String {
+    "#385bff".into()
+}
+fn default_glow() -> u32 {
+    80
 }
 
 fn label(s: &str, max: usize) -> Result<(), String> {
@@ -140,7 +162,7 @@ fn label(s: &str, max: usize) -> Result<(), String> {
     Ok(())
 }
 pub fn validate(config: &Config) -> Result<(), String> {
-    if config.schema_version != 3 {
+    if config.schema_version != 4 {
         return Err("Esta configuração pertence a outra versão. Atualize o Deck Studio; seus dados foram preservados.".into());
     }
     if config.profiles.is_empty() || config.profiles.len() > 30 {
@@ -153,6 +175,15 @@ pub fn validate(config: &Config) -> Result<(), String> {
     }
     if config.monitor.as_ref().is_some_and(|s| s.len() > 256) {
         return Err("Monitor inválido.".into());
+    }
+    if config.appearance.glow > 100
+        || config.appearance.background.len() != 7
+        || !config.appearance.background.starts_with('#')
+        || !config.appearance.background[1..]
+            .chars()
+            .all(|c| c.is_ascii_hexdigit())
+    {
+        return Err("Cor ou intensidade do fundo inválida.".into());
     }
     let mut ids = HashSet::new();
     let mut add_id = |id: &str| -> Result<(), String> {
@@ -175,6 +206,34 @@ pub fn validate(config: &Config) -> Result<(), String> {
         for page in &profile.pages {
             add_id(&page.id)?;
             label(&page.name, 60)?;
+            let item_ids: HashSet<&str> = page
+                .buttons
+                .iter()
+                .map(|b| b.id.as_str())
+                .chain(page.widgets.iter().map(|w| w.id.as_str()))
+                .collect();
+            let mut placed: Vec<&GridRect> = vec![];
+            for (id, r) in &page.layout {
+                if !item_ids.contains(id.as_str())
+                    || r.w == 0
+                    || r.h == 0
+                    || r.w > 24
+                    || r.h > 80
+                    || r.x > 24 - r.w
+                    || r.y > 80 - r.h
+                {
+                    return Err("Posição fora da grade ou bloco desconhecido.".into());
+                }
+                if page.buttons.iter().any(|b| &b.id == id) && (r.w != 3 || r.h != 3) {
+                    return Err("Os atalhos devem manter o formato quadrado.".into());
+                }
+                if placed.iter().any(|b| {
+                    r.x < b.x + b.w && r.x + r.w > b.x && r.y < b.y + b.h && r.y + r.h > b.y
+                }) {
+                    return Err("Blocos sobrepostos na grade.".into());
+                }
+                placed.push(r);
+            }
             if page
                 .widgets
                 .iter()
@@ -222,6 +281,13 @@ pub fn validate(config: &Config) -> Result<(), String> {
                 add_id(&button.id)?;
                 label(&button.name, 60)?;
                 label(&button.icon, 40)?;
+                if button
+                    .icon_source
+                    .as_ref()
+                    .is_some_and(|s| s.len() > 1000 || s.chars().any(char::is_control))
+                {
+                    return Err("Origem do ícone inválida.".into());
+                }
                 if button.color.len() != 7
                     || !button.color.starts_with('#')
                     || !button.color[1..].chars().all(|c| c.is_ascii_hexdigit())
@@ -258,7 +324,7 @@ pub fn validate(config: &Config) -> Result<(), String> {
 #[cfg(test)]
 pub fn sample() -> Config {
     Config {
-        schema_version: 3,
+        schema_version: 4,
         active_profile_id: "p".into(),
         profiles: vec![Profile {
             id: "p".into(),
@@ -269,12 +335,15 @@ pub fn sample() -> Config {
                 name: "Principal".into(),
                 buttons: vec![],
                 widgets: vec![],
+                layout: Default::default(),
             }],
             active_page_id: "page".into(),
         }],
         appearance: Appearance {
             tile_size: 172,
             gap: 16,
+            background: default_background(),
+            glow: default_glow(),
         },
         monitor: None,
         fullscreen: false,
@@ -289,7 +358,7 @@ mod tests {
         let mut c = sample();
         c.schema_version = 99;
         assert!(validate(&c).is_err());
-        c.schema_version = 3;
+        c.schema_version = 4;
         c.active_profile_id = "missing".into();
         assert!(validate(&c).is_err());
     }

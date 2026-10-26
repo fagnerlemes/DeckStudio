@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from "react";
-import { FolderOpen, Upload, X } from "lucide-react";
+import { FolderOpen, Upload, X, Search, AppWindow } from "lucide-react";
+import IconSearch from "./IconSearch";
 import Dialog from "./Dialog";
 import { Icon, icons } from "./Icon";
 import {
@@ -10,7 +11,7 @@ import {
   type ActionKind,
   type DeckButton,
 } from "../model";
-import { api } from "../api";
+import { api, desktop } from "../api";
 export default function ButtonEditor({
   initial,
   save,
@@ -33,12 +34,26 @@ export default function ButtonEditor({
           kind: "application",
           target: "",
           icon: "app",
-          color: "#9cbef8",
+          color: "#4285ff",
           image: null,
         },
   );
   const [error, setError] = useState("");
   const [picking, setPicking] = useState(false);
+  const [searchIcons, setSearchIcons] = useState(false);
+  async function nativeIcon() {
+    setPicking(true);
+    try {
+      patch({
+        image: await api.applicationIcon(button.target.trim()),
+        iconSource: "Ícone do aplicativo no Windows",
+      });
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setPicking(false);
+    }
+  }
   function patch(change: Partial<DeckButton>) {
     setButton((b) => ({ ...b, ...change }));
     setError("");
@@ -85,7 +100,7 @@ export default function ButtonEditor({
       const image = new window.Image();
       image.src = data;
       await image.decode();
-      patch({ image: data });
+      patch({ image: data, iconSource: null });
     } catch {
       setError("Não foi possível ler essa imagem.");
     }
@@ -198,7 +213,9 @@ export default function ButtonEditor({
                     className={
                       button.icon === name && !button.image ? "chosen" : ""
                     }
-                    onClick={() => patch({ icon: name, image: null })}
+                    onClick={() =>
+                      patch({ icon: name, image: null, iconSource: null })
+                    }
                   >
                     <Icon name={name} />
                   </button>
@@ -223,13 +240,48 @@ export default function ButtonEditor({
                   type="button"
                   className="icon-button"
                   aria-label="Remover imagem"
-                  onClick={() => patch({ image: null })}
+                  onClick={() => patch({ image: null, iconSource: null })}
                 >
                   <X size={18} />
                 </button>
               )}
-              <span>PNG, JPG ou WebP · até 1 MB</span>
+              <button
+                type="button"
+                className="secondary"
+                aria-expanded={searchIcons}
+                onClick={() => setSearchIcons(!searchIcons)}
+              >
+                <Search size={16} />
+                Buscar ícones
+              </button>
+              {button.kind === "application" && (
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={!desktop || !button.target.trim() || picking}
+                  onClick={() => void nativeIcon()}
+                >
+                  <AppWindow size={16} />
+                  {picking ? "Lendo…" : "Ícone do aplicativo"}
+                </button>
+              )}
             </div>
+            <p className="field-hint">
+              Imagens PNG, JPG ou WebP de até 1 MB. O ícone escolhido fica salvo
+              no painel.
+            </p>
+            {searchIcons && (
+              <IconSearch
+                name={button.name}
+                pick={(image, iconSource) => {
+                  patch({ image, iconSource });
+                  setSearchIcons(false);
+                }}
+              />
+            )}
+            {button.iconSource && (
+              <p className="field-hint icon-attribution">{button.iconSource}</p>
+            )}
             <fieldset>
               <legend>Cor de destaque</legend>
               <div className="color-choices">
