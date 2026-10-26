@@ -114,7 +114,7 @@ export default function ButtonEditor({
             <label>
               Tipo de ação
               <select
-              aria-label="Tipo de ação"
+                aria-label="Tipo de ação"
                 value={button.kind}
                 onChange={(e) => {
                   const kind = e.target.value as ActionKind;

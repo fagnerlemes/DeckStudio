@@ -15,12 +15,23 @@ fn read(path: &Path) -> Result<Config, String> {
         return Err("Arquivo de configuração excede 32 MB.".into());
     }
     let bytes = fs::read(path).map_err(|e| e.to_string())?;
-    let value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
-    if value.get("schemaVersion").and_then(|v| v.as_u64()) != Some(1) {
+    let mut value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+    let version = value.get("schemaVersion").and_then(|v| v.as_u64());
+    if !matches!(version, Some(1 | 2)) {
         return Err("VERSAO: configuração de outra versão; dados preservados.".into());
+    }
+    if version == Some(1) {
+        value["schemaVersion"] = 2.into();
     }
     let config: Config = serde_json::from_value(value).map_err(|e| e.to_string())?;
     validate(&config)?;
+    // Keep the original v1 bytes, independent of the rotating save backup.
+    if version == Some(1) {
+        let backup = path.with_file_name("config.v1.backup.json");
+        if !backup.exists() {
+            atomic_write(&backup, &bytes)?;
+        }
+    }
     Ok(config)
 }
 impl Store {
@@ -106,6 +117,41 @@ fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn migrates_v1_without_losing_profiles_and_keeps_original() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut old = serde_json::to_value(crate::model::sample()).unwrap();
+        old["schemaVersion"] = 1.into();
+        old.as_object_mut().unwrap().remove("lifecycle");
+        old["profiles"][0]["pages"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("widgets");
+        let bytes = serde_json::to_vec(&old).unwrap();
+        fs::write(dir.path().join("config.json"), &bytes).unwrap();
+        let mut store = Store::open(dir.path().into()).unwrap();
+        let config = store.config.clone().unwrap();
+        assert_eq!(config.schema_version, 2);
+        assert_eq!(config.profiles[0].name, "Design");
+        assert_eq!(
+            config.lifecycle.close_behavior,
+            crate::model::CloseBehavior::Ask
+        );
+        assert!(config.profiles[0].pages[0].widgets.is_empty());
+        store.save(config).unwrap();
+        assert_eq!(
+            fs::read(dir.path().join("config.v1.backup.json")).unwrap(),
+            bytes
+        );
+        assert_eq!(
+            Store::open(dir.path().into())
+                .unwrap()
+                .config
+                .unwrap()
+                .schema_version,
+            2
+        );
+    }
     #[test]
     fn roundtrip_backup_and_recovery() {
         let dir = tempfile::tempdir().unwrap();

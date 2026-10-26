@@ -63,7 +63,7 @@ pub fn execute(button: &DeckButton) -> Result<(), String> {
     }
 }
 #[cfg(windows)]
-fn shell_open(target: &str) -> Result<(), String> {
+pub(crate) fn shell_open(target: &str) -> Result<(), String> {
     use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
     let target: Vec<u16> = target.encode_utf16().chain(Some(0)).collect();
     let verb: Vec<u16> = "open".encode_utf16().chain(Some(0)).collect();
@@ -84,7 +84,7 @@ fn shell_open(target: &str) -> Result<(), String> {
     }
 }
 #[cfg(not(windows))]
-fn shell_open(_: &str) -> Result<(), String> {
+pub(crate) fn shell_open(_: &str) -> Result<(), String> {
     Err("A execução é suportada somente no Windows.".into())
 }
 

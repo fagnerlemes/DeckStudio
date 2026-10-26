@@ -117,7 +117,9 @@ pub fn watch(app: tauri::AppHandle) {
                 .ok()
                 .and_then(|s| s.as_ref().ok().and_then(|s| s.config.clone()));
             if let Some(c) = config {
-                let _ = apply(&window, c.monitor.as_deref(), c.fullscreen);
+                if window.is_visible().unwrap_or(false) {
+                    let _ = apply(&window, c.monitor.as_deref(), c.fullscreen);
+                }
                 use tauri::Emitter;
                 let _ = window.emit("monitors-changed", ());
             }

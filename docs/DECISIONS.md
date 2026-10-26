@@ -1,13 +1,18 @@
-# Decisões técnicas — 0.1.0
+# Decisões técnicas — 0.2.0
 
 1. **Manter Tauri 2 + React + TypeScript + Rust.** Combina interface customizável com execução nativa pequena e usa o WebView2 do Windows. Electron carregaria um Chromium próprio; WPF seria uma alternativa válida exclusivamente Windows, mas não oferece ganho suficiente para abandonar a stack solicitada e a direção visual CSS.
 2. **JSON com gravação atômica, não banco de dados no MVP.** O conjunto de dados é pequeno e editado por uma única instância. Um esquema versionado torna futuras migrações e backup explícitos. SQLite poderá entrar quando histórico e telemetria realmente exigirem consultas.
 3. **Comandos Rust restritos, sem plugin de shell genérico no frontend.** Execução por ID persistido, enum de tipos e validação em profundidade. Argumentos de executáveis são adiados com macros/scripts para evitar um editor de comandos prematuro.
-4. **NSIS por usuário.** Entrega `.exe`, atualiza os arquivos de instalação e mantém configurações em Local AppData. Nenhum serviço ou registro de inicialização automática. A chave `identifier` deve permanecer estável nas próximas versões.
+4. **NSIS por usuário.** Entrega `.exe`, atualiza os arquivos de instalação e mantém configurações em Local AppData. Nenhum serviço. A inicialização automática é opcional a partir de 0.2.0. A chave `identifier` permanece estável.
 5. **Imagem incorporada e limitada.** PNG/JPG/WebP em data URL elimina dependência do caminho original. SVG enviado pelo usuário não é aceito. Imagens grandes devem ser reduzidas antes de importadas.
 6. **Arrastar nativo do HTML com alternativa por teclado.** Sem biblioteca extra para uma lista ordenada. `dragDropEnabled: false` no Tauri permite os eventos HTML. Arrastar só no modo Organizar, evitando reorganização acidental ao abrir programas; a busca precisa estar limpa.
 7. **Direção visual das referências do usuário.** Azul profundo, transparência, bordas luminosas discretas e ícones coloridos. `design-taste-frontend` foi consultada, respeitando sua exclusão de aplicativos; as restrições de websites não se sobrepõem às referências. `emil-design-eng` orienta foco, estados, movimento reduzido, feedback breve e consistência. Nenhum widget de desempenho ou mídia simulado.
 8. **Git independente.** A pasta pai contém junctions para TelaSync. Deck Studio não modifica nem reutiliza o repositório desse aplicativo.
+
+9. **Widgets opcionais e composição com 12 atalhos.** CPU/GPU/RAM + relógio/calendário na faixa superior; música/controles/tarefas na inferior. Em telas compactas, elementos se adaptam à altura disponível e as opções de música ficam em diálogo. Organização e composições mais densas usam fluxo com rolagem.
+10. **APIs Windows, sem comandos livres.** GetSystemTimes, GlobalMemoryStatusEx, PDH GPU Engine, Core Audio, Windows.Devices.Radios e GSMTC. A GPU mostra o motor mais ocupado e pode ficar indisponível conforme o driver. Desligamento exige confirmação nativa e usa somente o executável do diretório de sistema com argumentos fixos.
+11. **Música com compatibilidade explícita.** Neste YouTube Music, GSMTC informa metadados, mas o transporte nativo pode aceitar comandos sem executá-los. Três teclas multimídia fixas resolveram próxima/pausa/retomada no teste real. Novos widgets usam esse modo, que exige a sessão selecionada como ativa. A conexão com o broker é renovada para evitar metadados antigos. Confirmação de sucesso verifica a mudança do player; não há repetição automática que possa pular duas faixas.
+12. **Tray e autostart restritos ao usuário.** A preferência de fechar é reversível. `auto-launch` é configurado explicitamente para HKCU, com caminho entre aspas e argumento fixo `--autostart`. Usar a biblioteca diretamente evita aceitar uma montagem de comando sem aspas em caminhos com espaços. Atualizações mantêm os dados; esquema v1 recebe backup antes de migrar.
 
 Fontes oficiais consultadas em 26/10/2026:
 
@@ -15,3 +20,7 @@ Fontes oficiais consultadas em 26/10/2026:
 - [Instalador Windows e WebView2](https://v2.tauri.app/distribute/windows-installer/)
 - [API nativa de janelas/monitores](https://docs.rs/tauri/latest/tauri/webview/struct.WebviewWindow.html)
 - [Automação WebView2 com Playwright](https://playwright.dev/docs/webview2)
+- [Bandeja Tauri](https://v2.tauri.app/learn/system-tray/)
+- [Sessões de mídia Windows](https://learn.microsoft.com/en-us/uwp/api/windows.media.control)
+- [KEYBDINPUT](https://learn.microsoft.com/windows/win32/api/winuser/ns-winuser-keybdinput)
+- [Controles de rádio](https://learn.microsoft.com/en-us/uwp/api/windows.devices.radios.radio)

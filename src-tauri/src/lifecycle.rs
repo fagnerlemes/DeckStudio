@@ -1,0 +1,138 @@
+use crate::model::CloseBehavior;
+pub struct Autostart(auto_launch::AutoLaunch);
+impl Autostart {
+    pub fn new() -> Result<Self, String> {
+        let name = "Deck Studio";
+        #[cfg(debug_assertions)]
+        let name = if std::env::var_os("DECK_STUDIO_TEST_DATA_DIR").is_some() {
+            "Deck Studio Test"
+        } else {
+            name
+        };
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        let quoted = format!("\"{}\"", exe.display());
+        Ok(Self(auto_launch::AutoLaunch::new(
+            name,
+            &quoted,
+            auto_launch::WindowsEnableMode::CurrentUser,
+            &["--autostart"],
+        )))
+    }
+    pub fn is_enabled(&self) -> Result<bool, String> {
+        self.0.is_enabled().map_err(|e| e.to_string())
+    }
+    pub fn enable(&self) -> Result<(), String> {
+        self.0.enable().map_err(|e| e.to_string())
+    }
+    pub fn disable(&self) -> Result<(), String> {
+        self.0.disable().map_err(|e| e.to_string())
+    }
+}
+use tauri::{
+    menu::{Menu, MenuItem},
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    Emitter, Manager,
+};
+
+pub fn restore(app: &tauri::AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let config = app
+            .state::<crate::AppState>()
+            .0
+            .lock()
+            .ok()
+            .and_then(|s| s.as_ref().ok().and_then(|s| s.config.clone()));
+        if let Some(c) = config {
+            let _ = crate::display::apply(&w, c.monitor.as_deref(), c.fullscreen);
+        }
+        let _ = w.show();
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+    }
+}
+pub fn setup(app: &tauri::AppHandle) -> tauri::Result<()> {
+    let open = MenuItem::with_id(app, "open", "Abrir Deck Studio", true, None::<&str>)?;
+    let exit = MenuItem::with_id(app, "exit", "Encerrar Deck Studio", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&open, &exit])?;
+    let mut tray = TrayIconBuilder::with_id("deck-studio")
+        .tooltip("Deck Studio")
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, event| match event.id.as_ref() {
+            "open" => restore(app),
+            "exit" => app.exit(0),
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, event| {
+            if matches!(
+                event,
+                TrayIconEvent::Click {
+                    button: MouseButton::Left,
+                    button_state: MouseButtonState::Up,
+                    ..
+                }
+            ) {
+                restore(tray.app_handle());
+            }
+        });
+    if let Some(icon) = app.default_window_icon() {
+        tray = tray.icon(icon.clone());
+    }
+    tray.build(app)?;
+    Ok(())
+}
+pub fn on_close(window: &tauri::Window, api: &tauri::CloseRequestApi) {
+    let behavior = window
+        .app_handle()
+        .state::<crate::AppState>()
+        .0
+        .lock()
+        .ok()
+        .and_then(|s| {
+            s.as_ref()
+                .ok()
+                .and_then(|s| s.config.as_ref().map(|c| c.lifecycle.close_behavior))
+        })
+        .unwrap_or_default();
+    match behavior {
+        CloseBehavior::Exit => window.app_handle().exit(0),
+        CloseBehavior::Tray => {
+            api.prevent_close();
+            let _ = window.hide();
+        }
+        CloseBehavior::Ask => {
+            api.prevent_close();
+            let _ = window.emit("close-requested", ());
+        }
+    }
+}
+#[tauri::command]
+pub fn close_panel(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    behavior: CloseBehavior,
+) -> Result<(), String> {
+    match behavior {
+        CloseBehavior::Tray => window.hide().map_err(|e| e.to_string()),
+        CloseBehavior::Exit => {
+            app.exit(0);
+            Ok(())
+        }
+        CloseBehavior::Ask => Err("Escolha minimizar para a bandeja ou encerrar.".into()),
+    }
+}
+pub fn starts_hidden(config: Option<&crate::model::Config>, autostart: bool) -> bool {
+    autostart && config.is_some_and(|c| c.lifecycle.start_minimized)
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn manual_launch_still_opens_window() {
+        let mut c = crate::model::sample();
+        c.lifecycle.start_minimized = true;
+        assert!(!starts_hidden(Some(&c), false));
+        assert!(starts_hidden(Some(&c), true));
+        assert!(!starts_hidden(None, true));
+    }
+}

@@ -94,7 +94,78 @@ export default function Settings({
           </p>
         </section>
         <section className="settings-section">
+          <h3>Inicialização e fechamento</h3>
+          <label>
+            Ao fechar a janela
+            <select
+              aria-label="Ao fechar a janela"
+              value={draft.lifecycle.closeBehavior}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  lifecycle: {
+                    ...draft.lifecycle,
+                    closeBehavior: e.target
+                      .value as Config["lifecycle"]["closeBehavior"],
+                  },
+                })
+              }
+            >
+              <option value="ask">Perguntar sempre</option>
+              <option value="tray">Minimizar para a bandeja</option>
+              <option value="exit">Encerrar o aplicativo</option>
+            </select>
+          </label>
+          <p className="field-hint">
+            Selecione Perguntar sempre para desfazer uma escolha lembrada. O
+            menu do ícone na bandeja permite encerrar a qualquer momento.
+          </p>
+          <label className="check-label">
+            <input
+              type="checkbox"
+              disabled={!desktop}
+              checked={draft.lifecycle.autostart}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  lifecycle: {
+                    ...draft.lifecycle,
+                    autostart: e.target.checked,
+                  },
+                })
+              }
+            />
+            Iniciar com o Windows
+          </label>
+          <label className="check-label">
+            <input
+              type="checkbox"
+              disabled={!desktop || !draft.lifecycle.autostart}
+              checked={draft.lifecycle.startMinimized}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  lifecycle: {
+                    ...draft.lifecycle,
+                    startMinimized: e.target.checked,
+                  },
+                })
+              }
+            />
+            Iniciar na bandeja ao entrar no Windows
+          </label>
+          <p className="field-hint">
+            Ao abrir pelo atalho, a janela aparece normalmente. Use a versão
+            instalada para iniciar sempre pelo mesmo local.
+          </p>
+        </section>
+        <section className="settings-section">
           <h3>Aparência da grade</h3>
+          <p className="field-hint">
+            No painel com widgets, as 12 posições de atalhos se ajustam à tela
+            em duas linhas de seis. Em janelas pequenas, o conteúdo se
+            reorganiza com rolagem para continuar legível.
+          </p>
           <label>
             Tamanho dos botões <output>{draft.appearance.tileSize} px</output>
             <input
@@ -138,7 +209,7 @@ export default function Settings({
             cópia da gravação anterior é mantida automaticamente.
           </p>
           <code>{dataDir}</code>
-          <span>Deck Studio 0.1.0 · By Fagner Lemes</span>
+          <span>Deck Studio 0.2.0 · By Fagner Lemes</span>
         </section>
         {(error || saveError) && (
           <p role="alert" className="form-error">

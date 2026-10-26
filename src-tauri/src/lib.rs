@@ -1,7 +1,11 @@
 mod actions;
 mod display;
+mod lifecycle;
+mod media;
+mod metrics;
 mod model;
 mod storage;
+mod system;
 use model::Config;
 use std::sync::Mutex;
 use tauri::{Manager, State, WebviewWindow};
@@ -16,17 +20,27 @@ struct Loaded {
 }
 
 #[tauri::command]
-fn load_config(state: State<AppState>) -> Result<Loaded, String> {
+fn load_config(app: tauri::AppHandle, state: State<AppState>) -> Result<Loaded, String> {
     let guard = state.0.lock().map_err(|e| e.to_string())?;
     let store = guard.as_ref().map_err(Clone::clone)?;
+    let mut config = store.config.clone();
+    if let Some(c) = &mut config {
+        if let Ok(enabled) = app.state::<lifecycle::Autostart>().is_enabled() {
+            c.lifecycle.autostart = enabled;
+        }
+    }
     Ok(Loaded {
-        config: store.config.clone(),
+        config,
         warning: store.warning.clone(),
         data_dir: store.dir.to_string_lossy().to_string(),
     })
 }
 #[tauri::command]
-fn save_config(state: State<AppState>, config: Config) -> Result<(), String> {
+fn save_config(
+    app: tauri::AppHandle,
+    state: State<AppState>,
+    config: Config,
+) -> Result<(), String> {
     let mut guard = state.0.lock().map_err(|e| e.to_string())?;
     let store = guard.as_mut().map_err(|e| e.clone())?;
     // Only newly configured/changed paths need to exist on save. Disconnected drives do not prevent editing other buttons.
@@ -47,7 +61,36 @@ fn save_config(state: State<AppState>, config: Config) -> Result<(), String> {
             actions::validate_target(button, true)?;
         }
     }
-    store.save(config)
+    model::validate(&config)?;
+    let previous = app
+        .state::<lifecycle::Autostart>()
+        .is_enabled()
+        .map_err(|e| e.to_string())?;
+    let changed = previous != config.lifecycle.autostart;
+    if changed {
+        if config.lifecycle.autostart {
+            app.state::<lifecycle::Autostart>().enable()
+        } else {
+            app.state::<lifecycle::Autostart>().disable()
+        }
+        .map_err(|e| format!("Não foi possível atualizar a inicialização com o Windows: {e}"))?;
+    }
+    if let Err(error) = store.save(config) {
+        if changed {
+            let rollback = if previous {
+                app.state::<lifecycle::Autostart>().enable()
+            } else {
+                app.state::<lifecycle::Autostart>().disable()
+            };
+            if let Err(e) = rollback {
+                return Err(format!(
+                    "{error}. Também não foi possível restaurar a inicialização: {e}"
+                ));
+            }
+        }
+        return Err(error);
+    }
+    Ok(())
 }
 #[tauri::command]
 async fn execute_action(state: State<'_, AppState>, button_id: String) -> Result<(), String> {
@@ -109,21 +152,28 @@ fn set_display(
 #[tauri::command]
 fn display_state(window: WebviewWindow) -> Result<serde_json::Value, String> {
     Ok(
-        serde_json::json!({ "fullscreen": window.is_fullscreen().map_err(|e| e.to_string())?, "monitor": window.current_monitor().map_err(|e| e.to_string())?.map(|m| display::identity(&m)), "position": window.outer_position().map_err(|e| e.to_string())?, "size": window.outer_size().map_err(|e| e.to_string())? }),
+        serde_json::json!({ "visible": window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false), "fullscreen": window.is_fullscreen().map_err(|e| e.to_string())?, "monitor": window.current_monitor().map_err(|e| e.to_string())?.map(|m| display::identity(&m)), "position": window.outer_position().map_err(|e| e.to_string())?, "size": window.outer_size().map_err(|e| e.to_string())? }),
     )
 }
 
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
-            if let Some(w) = app.get_webview_window("main") {
-                let _ = w.show();
-                let _ = w.unminimize();
-                let _ = w.set_focus();
-            }
+            lifecycle::restore(app);
         }))
         .plugin(tauri_plugin_dialog::init())
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                lifecycle::on_close(window, api);
+            }
+        })
         .setup(|app| {
+            let autostart = lifecycle::Autostart::new()?;
+            // Refresh an already enabled entry after an update or move, preserving Task Manager opt-out.
+            if autostart.is_enabled().unwrap_or(false) {
+                autostart.enable()?;
+            }
+            app.manage(autostart);
             let data_dir = app.path().app_local_data_dir().map_err(|e| e.to_string());
             #[cfg(debug_assertions)]
             let data_dir = std::env::var_os("DECK_STUDIO_TEST_DATA_DIR")
@@ -133,17 +183,24 @@ pub fn run() {
             let store = data_dir.and_then(storage::Store::open);
             let config = store.as_ref().ok().and_then(|s| s.config.clone());
             app.manage(AppState(Mutex::new(store)));
+            lifecycle::setup(app.handle())?;
             if let Some(window) = app.get_webview_window("main") {
                 let (monitor, fullscreen) = config
                     .as_ref()
                     .map(|c| (c.monitor.as_deref(), c.fullscreen))
                     .unwrap_or((None, false));
-                if display::apply(&window, monitor, fullscreen).is_err() {
+                let hidden = lifecycle::starts_hidden(
+                    config.as_ref(),
+                    std::env::args().any(|a| a == "--autostart"),
+                );
+                if !hidden && display::apply(&window, monitor, fullscreen).is_err() {
                     let _ = window.show();
                     let _ = window.center();
                 }
             }
             display::watch(app.handle().clone());
+            metrics::start(app.handle().clone());
+            media::start(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -153,7 +210,17 @@ pub fn run() {
             pick_target,
             list_monitors,
             set_display,
-            display_state
+            display_state,
+            lifecycle::close_panel,
+            metrics::metrics_snapshot,
+            media::media_snapshot,
+            media::media_control,
+            system::audio_snapshot,
+            system::audio_control,
+            system::bluetooth_snapshot,
+            system::bluetooth_set,
+            system::open_system_settings,
+            system::shutdown_computer
         ])
         .run(tauri::generate_context!())
         .expect("Falha ao iniciar Deck Studio");

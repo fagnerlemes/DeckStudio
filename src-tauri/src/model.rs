@@ -10,6 +10,8 @@ pub struct Config {
     pub appearance: Appearance,
     pub monitor: Option<String>,
     pub fullscreen: bool,
+    #[serde(default)]
+    pub lifecycle: Lifecycle,
 }
 #[derive(Clone, Serialize, Deserialize, Debug)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -26,6 +28,65 @@ pub struct Page {
     pub id: String,
     pub name: String,
     pub buttons: Vec<DeckButton>,
+    #[serde(default)]
+    pub widgets: Vec<Widget>,
+}
+#[derive(Clone, Serialize, Deserialize, Debug, Default)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Lifecycle {
+    pub close_behavior: CloseBehavior,
+    pub autostart: bool,
+    pub start_minimized: bool,
+}
+#[derive(Clone, Copy, Serialize, Deserialize, Debug, Default, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum CloseBehavior {
+    #[default]
+    Ask,
+    Tray,
+    Exit,
+}
+#[derive(Clone, Serialize, Deserialize, Debug)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Widget {
+    pub id: String,
+    pub kind: WidgetKind,
+    pub placement: Placement,
+    pub tasks: Vec<Task>,
+    pub source: Option<String>,
+    #[serde(default)]
+    pub media_mode: MediaMode,
+}
+#[derive(Clone, Copy, Serialize, Deserialize, Debug, Default, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum MediaMode {
+    #[default]
+    Native,
+    Keys,
+}
+#[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum WidgetKind {
+    Cpu,
+    Gpu,
+    Ram,
+    Calendar,
+    Media,
+    Controls,
+    Tasks,
+}
+#[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum Placement {
+    Top,
+    Bottom,
+}
+#[derive(Clone, Serialize, Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Task {
+    pub id: String,
+    pub text: String,
+    pub done: bool,
 }
 #[derive(Clone, Serialize, Deserialize, Debug)]
 #[serde(deny_unknown_fields)]
@@ -60,7 +121,7 @@ fn label(s: &str, max: usize) -> Result<(), String> {
     Ok(())
 }
 pub fn validate(config: &Config) -> Result<(), String> {
-    if config.schema_version != 1 {
+    if config.schema_version != 2 {
         return Err("Esta configuração pertence a outra versão. Atualize o Deck Studio; seus dados foram preservados.".into());
     }
     if config.profiles.is_empty() || config.profiles.len() > 30 {
@@ -95,6 +156,26 @@ pub fn validate(config: &Config) -> Result<(), String> {
         for page in &profile.pages {
             add_id(&page.id)?;
             label(&page.name, 60)?;
+            if page.widgets.len() > 12 {
+                return Err("Limite de 12 widgets por página.".into());
+            }
+            for widget in &page.widgets {
+                add_id(&widget.id)?;
+                if widget.tasks.len() > 100 {
+                    return Err("Limite de 100 tarefas por widget.".into());
+                }
+                if widget
+                    .source
+                    .as_ref()
+                    .is_some_and(|s| s.len() > 512 || s.chars().any(char::is_control))
+                {
+                    return Err("Origem de mídia inválida.".into());
+                }
+                for task in &widget.tasks {
+                    add_id(&task.id)?;
+                    label(&task.text, 240)?;
+                }
+            }
             if page.buttons.len() > 120 {
                 return Err("Limite de 120 botões por página.".into());
             }
@@ -138,7 +219,7 @@ pub fn validate(config: &Config) -> Result<(), String> {
 #[cfg(test)]
 pub fn sample() -> Config {
     Config {
-        schema_version: 1,
+        schema_version: 2,
         active_profile_id: "p".into(),
         profiles: vec![Profile {
             id: "p".into(),
@@ -148,6 +229,7 @@ pub fn sample() -> Config {
                 id: "page".into(),
                 name: "Principal".into(),
                 buttons: vec![],
+                widgets: vec![],
             }],
             active_page_id: "page".into(),
         }],
@@ -157,6 +239,7 @@ pub fn sample() -> Config {
         },
         monitor: None,
         fullscreen: false,
+        lifecycle: Lifecycle::default(),
     }
 }
 #[cfg(test)]
@@ -165,9 +248,9 @@ mod tests {
     #[test]
     fn rejects_new_schema_and_invalid_selection() {
         let mut c = sample();
-        c.schema_version = 2;
+        c.schema_version = 99;
         assert!(validate(&c).is_err());
-        c.schema_version = 1;
+        c.schema_version = 2;
         c.active_profile_id = "missing".into();
         assert!(validate(&c).is_err());
     }

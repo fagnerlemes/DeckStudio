@@ -25,6 +25,7 @@ import { api, desktop } from "./api";
 import {
   id,
   initialConfig,
+  migrateConfig,
   kinds,
   newProfile,
   reorder,
@@ -36,10 +37,14 @@ import { Icon } from "./components/Icon";
 import Dialog from "./components/Dialog";
 import ButtonEditor from "./components/ButtonEditor";
 import Settings from "./components/Settings";
+import { WidgetBoard, WidgetPicker } from "./components/Widgets";
+import { ClosePrompt, SystemActions } from "./components/SystemActions";
+import { useDevices } from "./devices";
 
 type Modal =
   | { type: "button"; button?: DeckButton }
   | { type: "settings" }
+  | { type: "widgets" }
   | { type: "name"; entity: "profile" | "page"; rename?: boolean }
   | {
       type: "delete";
@@ -58,6 +63,7 @@ export default function App() {
   const [fatal, setFatal] = useState("");
   const [dataDir, setDataDir] = useState("");
   const [modal, setModal] = useState<Modal>(null);
+  const [closing, setClosing] = useState(false);
   const [menu, setMenu] = useState<Menu>(null);
   const [name, setName] = useState("");
   const [query, setQuery] = useState("");
@@ -78,13 +84,29 @@ export default function App() {
     setNotice({ text: text.replace(/^Error: /, ""), error });
   const profile = config?.profiles.find((p) => p.id === config.activeProfileId);
   const page = profile?.pages.find((p) => p.id === profile.activePageId);
+  const deviceState = useDevices(page?.widgets || []);
+  useEffect(() => {
+    if (!desktop) return;
+    let alive = true;
+    let unlisten: (() => void) | undefined;
+    void listen("close-requested", () => setClosing(true)).then((fn) => {
+      if (alive) unlisten = fn;
+      else fn();
+    });
+    return () => {
+      alive = false;
+      unlisten?.();
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
     api
       .load()
       .then(async (loaded) => {
-        const c = loaded.config || initialConfig();
+        const c = loaded.config
+          ? migrateConfig(loaded.config)
+          : initialConfig();
         if (!loaded.config) await api.save(c);
         if (!cancelled) {
           setConfig(c);
@@ -329,7 +351,9 @@ export default function App() {
   );
   const menuButton = menu?.button;
   return (
-    <div className="app-shell">
+    <div
+      className={`app-shell ${page.widgets.length && !query && !editMode && page.buttons.length <= 12 && ["top", "bottom"].every((position) => page.widgets.filter((w) => w.placement === position).reduce((n, w) => n + (["cpu", "gpu", "ram"].includes(w.kind) ? 2 : w.kind === "calendar" ? 6 : 4), 0) <= 12) ? "reference-layout" : ""}`}
+    >
       <aside className="sidebar">
         <div className="brand">
           <span className="brand-mark">
@@ -381,7 +405,7 @@ export default function App() {
             <span>Configurações</span>
           </button>
           <div className="signature">
-            By Fagner Lemes <span>v0.1.0</span>
+            By Fagner Lemes <span>v0.2.0</span>
           </div>
         </div>
       </aside>
@@ -409,6 +433,7 @@ export default function App() {
             )}
           </label>
           <div className="topbar-actions">
+            <SystemActions state={deviceState} />
             <span className="monitor-status">
               <Monitor size={16} />
               {monitorLabel}
@@ -457,6 +482,14 @@ export default function App() {
             </div>
             <div className="heading-actions">
               <button
+                className="secondary widget-add-button"
+                disabled={busy || page.widgets.length >= 12}
+                onClick={() => openModal({ type: "widgets" })}
+              >
+                <Plus size={17} />
+                Adicionar widget
+              </button>
+              <button
                 className={`secondary ${editMode ? "editing" : ""}`}
                 aria-pressed={editMode}
                 onClick={() => setEditMode(!editMode)}
@@ -466,6 +499,12 @@ export default function App() {
               </button>
               <button
                 className="primary"
+                disabled={busy || page.buttons.length >= 12}
+                title={
+                  page.buttons.length >= 12
+                    ? "As 12 posições estão ocupadas. Adicione outra página."
+                    : undefined
+                }
                 onClick={() => openModal({ type: "button" })}
               >
                 <Plus size={18} />
@@ -519,6 +558,17 @@ export default function App() {
               Arraste os botões para reorganizar. Use Alt + ← / → com um botão
               em foco para mover pelo teclado.
             </div>
+          )}
+          {!query && (
+            <WidgetBoard
+              key={`${page.id}-top`}
+              widgets={page.widgets}
+              placement="top"
+              state={deviceState}
+              organizing={editMode}
+              busy={busy}
+              save={(widgets) => commit(pageConfig((p) => ({ ...p, widgets })))}
+            />
           )}
           <div
             className="deck-grid"
@@ -601,7 +651,7 @@ export default function App() {
                 </small>
               </button>
             ))}
-            {!query && (
+            {!query && page.buttons.length < 12 && (
               <button
                 className="add-tile"
                 onClick={() => openModal({ type: "button" })}
@@ -614,8 +664,25 @@ export default function App() {
                 <small>Aplicativo, arquivo, pasta ou site</small>
               </button>
             )}
+            {!query &&
+              page.widgets.length > 0 &&
+              Array.from(
+                { length: Math.max(0, 11 - page.buttons.length) },
+                (_, index) => (
+                  <button
+                    className="empty-slot"
+                    key={`slot-${index}`}
+                    aria-label={`Adicionar atalho na posição ${page.buttons.length + index + 2}`}
+                    title="Adicionar botão"
+                    onClick={() => openModal({ type: "button" })}
+                    onContextMenu={(e) => context(e)}
+                  >
+                    <Plus size={22} />
+                  </button>
+                ),
+              )}
           </div>
-          {!page.buttons.length && (
+          {!page.buttons.length && !page.widgets.length && (
             <section className="empty-guidance">
               <span className="empty-icon">
                 <Icon name={profile.icon} size={30} />
@@ -648,6 +715,17 @@ export default function App() {
               <h2>Nenhum botão encontrado</h2>
               <p>Tente outro nome ou limpe a busca.</p>
             </div>
+          )}
+          {!query && (
+            <WidgetBoard
+              key={`${page.id}-bottom`}
+              widgets={page.widgets}
+              placement="bottom"
+              state={deviceState}
+              organizing={editMode}
+              busy={busy}
+              save={(widgets) => commit(pageConfig((p) => ({ ...p, widgets })))}
+            />
           )}
         </main>
         <footer className="statusbar">
@@ -707,7 +785,7 @@ export default function App() {
               </button>
               <button
                 role="menuitem"
-                disabled={busy}
+                disabled={busy || page.buttons.length >= 12}
                 onClick={() => {
                   setMenu(null);
                   void commit(
@@ -800,6 +878,7 @@ export default function App() {
           ) : (
             <button
               role="menuitem"
+              disabled={busy || page.buttons.length >= 12}
               onClick={() => openModal({ type: "button" })}
             >
               <Plus size={16} />
@@ -825,6 +904,28 @@ export default function App() {
               "Botão salvo",
             )
           }
+        />
+      )}
+      {modal?.type === "widgets" && (
+        <WidgetPicker
+          busy={busy}
+          error={notice?.error ? notice.text : undefined}
+          close={closeModal}
+          add={(widget) =>
+            commit(
+              pageConfig((p) => ({ ...p, widgets: [...p.widgets, widget] })),
+              "Widget adicionado",
+            )
+          }
+        />
+      )}
+      {closing && (
+        <ClosePrompt
+          config={config}
+          save={(next) => commit(next)}
+          busy={busy}
+          error={notice?.error ? notice.text : undefined}
+          close={() => setClosing(false)}
         />
       )}
       {modal?.type === "settings" && (
@@ -887,7 +988,12 @@ export default function App() {
                               )
                             : [
                                 ...p.pages,
-                                { id: pageId, name: name.trim(), buttons: [] },
+                                {
+                                  id: pageId,
+                                  name: name.trim(),
+                                  buttons: [],
+                                  widgets: [],
+                                },
                               ],
                         }
                       : p,
@@ -915,7 +1021,11 @@ export default function App() {
                 }
               />
             </label>
-            {notice?.error && <p role="alert" className="form-error">{notice.text}</p>}
+            {notice?.error && (
+              <p role="alert" className="form-error">
+                {notice.text}
+              </p>
+            )}
             <footer className="dialog-footer">
               <button
                 type="button"
@@ -942,7 +1052,11 @@ export default function App() {
               ? `O botão “${modal.button?.name}” será removido do painel. O arquivo ou aplicativo original será mantido.`
               : `“${modal.entity === "profile" ? profile.name : page.name}” e todos os seus botões serão removidos do Deck Studio.`}
           </p>
-          {notice?.error && <p role="alert" className="form-error">{notice.text}</p>}
+          {notice?.error && (
+            <p role="alert" className="form-error">
+              {notice.text}
+            </p>
+          )}
           <footer className="dialog-footer">
             <button className="secondary" disabled={busy} onClick={closeModal}>
               Cancelar

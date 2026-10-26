@@ -1,0 +1,75 @@
+{
+  "testRoot": "C:\\Users\\Fagner Lemes\\Documents\\ChatGPT\\Eng Reverse\\DeckStudio\\test-results\\widgets-native-1793040165541",
+  "checks": [
+    "v1 migrated to v2, original bytes backed up and shortcut preserved",
+    "Real CPU and physical-memory readings through native IPC",
+    "Real GPU Engine PDH counter readings",
+    "Audio endpoints read and same-state volume/output-mute/mic-mute writes verified without changing user audio",
+    "Bluetooth adapters and GSMTC media sessions enumerated from Windows",
+    "Invalid media/audio/settings/close commands rejected",
+    "Tray hides window, metrics pause, second launch restores the existing instance",
+    "Autostart launch is hidden; manual reopen shows saved widgets and completed task",
+    "Autostart disabled again and temporary registration removed"
+  ],
+  "metrics": [
+    {
+      "cpu": 39.84301412872841,
+      "gpu": 8.049451305852246,
+      "ram": 37.48776998228054,
+      "usedGb": 23.888614654541016,
+      "totalGb": 63.7237548828125,
+      "sampledAt": 1793040171095
+    },
+    {
+      "cpu": 47.72638942868247,
+      "gpu": 13.828288854398204,
+      "ram": 37.5711651740817,
+      "usedGb": 23.941757202148438,
+      "totalGb": 63.7237548828125,
+      "sampledAt": 1793040173097
+    },
+    {
+      "cpu": 35.71428571428571,
+      "gpu": 15.734540092940591,
+      "ram": 37.85466452756094,
+      "usedGb": 24.122413635253906,
+      "totalGb": 63.7237548828125,
+      "sampledAt": 1793040175101
+    }
+  ],
+  "radios": [
+    {
+      "name": "Bluetooth",
+      "state": "on"
+    }
+  ],
+  "media": {
+    "current": "music.youtube.com-5929F88E_vezhnr0wkvrcy!App",
+    "sessions": [
+      {
+        "id": "music.youtube.com-5929F88E_vezhnr0wkvrcy!App",
+        "title": "Vampire On My Fridge",
+        "artist": "Low Roar",
+        "playing": true,
+        "canToggle": true,
+        "canNext": true,
+        "canPrevious": true,
+        "position": 272.60088065600587,
+        "duration": 390.746666
+      }
+    ]
+  },
+  "errors": [],
+  "limitations": [
+    "No physical UPERFECT monitor available",
+    "Bluetooth state change intentionally not exercised",
+    "Shutdown intentionally not executed",
+    "Windows sign-in simulated using the registered --autostart argument; no reboot"
+  ],
+  "audio": {
+    "volume": 0.020000001,
+    "muted": false,
+    "micMuted": false
+  },
+  "autostart": "\"C:\\Users\\Fagner Lemes\\Documents\\ChatGPT\\Eng Reverse\\DeckStudio\\src-tauri\\target\\debug\\deck-studio.exe\" --autostart"
+}

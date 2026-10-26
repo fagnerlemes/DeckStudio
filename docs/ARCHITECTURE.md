@@ -13,11 +13,17 @@
 - `actions.rs`: validação de destinos e execução independente da interface.
 - `storage.rs`: JSON versionado, exclusão mútua, escrita temporária, flush e substituição atômica Windows.
 - `display.rs`: enumeração, escolha, tamanho/posição, tela cheia e recuperação de monitor.
+- `lifecycle.rs`: bandeja, escolhas de fechamento e inicialização por usuário.
+- `metrics.rs`: coletor de CPU/RAM e contadores GPU Engine do PDH, a cada 2 segundos enquanto necessário.
+- `media.rs`: worker MTA com fila limitada para leitura e transporte GSMTC; compatibilidade com três teclas de mídia fixas. A conexão com o broker é renovada para evitar informação antiga após transições do player.
+- `system.rs`: áudio Core Audio, rádios Bluetooth, destinos restritos de configurações e desligamento confirmado.
+- `src/devices.ts`: IPC de dispositivos, consultas sem sobreposição, falhas independentes e pausa com janela oculta.
+- `Widgets.tsx`, `SystemActions.tsx` e `widgets.css`: widgets opcionais, composição 6 × 2 e estados indisponíveis.
 - `lib.rs`: composição, comandos e instância única.
 
 ## Dados e integridade
 
-O `schemaVersion: 1` inclui perfis → páginas → botões, identificadores independentes, ordem dos botões, seleção ativa e preferências. Imagens pequenas são incorporadas como data URLs, eliminando referências frágeis ao arquivo original. Limites: 30 perfis, 20 páginas por perfil, 120 botões por página, aproximadamente 1 MB por imagem e 32 MB por configuração.
+O `schemaVersion: 2` inclui perfis → páginas → botões e widgets, ordem, faixa superior/inferior, tarefas, fonte/modo de mídia e preferências de ciclo de vida. A migração de v1 acrescenta valores padrão e preserva o arquivo original em `config.v1.backup.json`. Imagens pequenas são incorporadas como data URLs. Limites: 30 perfis, 20 páginas por perfil, 120 botões legados por página, 12 widgets, 100 tarefas por widget, aproximadamente 1 MB por imagem e 32 MB por configuração. A interface limita novos atalhos a 12 por página para manter a composição solicitada.
 
 O frontend espera a confirmação da gravação antes de atualizar seu estado. Um mutex serializa as gravações nativas. `MoveFileExW(REPLACE_EXISTING | WRITE_THROUGH)` substitui o arquivo completo; a gravação anterior é mantida em `config.backup.json`. Se o arquivo principal estiver corrompido, um backup validado é recuperado e o original é preservado com timestamp. Esquemas futuros são recusados sem sobrescrever os dados.
 
@@ -29,9 +35,13 @@ O usuário continua responsável por escolher aplicativos e documentos de sua co
 
 ## Monitores
 
-Posição e tamanho são aplicados em pixels físicos com ajuste pela escala do monitor. A configuração guarda o nome lógico da tela retornado pelo Windows/Tauri. Se a preferência estiver ausente, usa o principal. Uma verificação a cada dois segundos compara apenas a topologia; só reposiciona ao detectar alteração. O processo não deixa serviço residente ao fechar a janela. A preferência original permanece para reconexão.
+Posição e tamanho são aplicados em pixels físicos com ajuste pela escala do monitor. A configuração guarda o nome lógico da tela retornado pelo Windows/Tauri. Se a preferência estiver ausente, usa o principal. Uma verificação a cada dois segundos compara a topologia; só reposiciona ao detectar alteração e com a janela visível. Na bandeja o processo continua, mas a coleta de desempenho e as consultas de dispositivos pausam. Encerrar termina o processo. A preferência original permanece para reconexão.
 
-Identidade EDID estável entre portas, restauração de posições arbitrárias e atalhos enviados a aplicativos específicos são evoluções futuras. Para atalhos futuros, criar um módulo separado para resolução da janela alvo e autorização explícita de foco, antes de qualquer `SendInput`.
+Identidade EDID estável entre portas, restauração de posições arbitrárias e atalhos personalizados para aplicativos específicos são evoluções futuras. A compatibilidade musical usa somente três teclas multimídia fixas e exige que o player escolhido seja a sessão ativa. Não muda o foco nem aceita códigos de tecla arbitrários.
+
+## Ciclo de vida
+
+O evento de fechar consulta a preferência persistida: perguntar em diálogo React, esconder na bandeja ou sair. O tray existe antes de esconder a janela. A inicialização automática usa `auto-launch` em HKCU, com caminho do executável entre aspas e argumento fixo `--autostart`. Só esse argumento ativa a preferência de iniciar oculto. A segunda instância restaura a primeira. O salvamento reverte uma alteração de registro se a gravação de configuração falhar. Debug isolado usa o nome de registro `Deck Studio Test`.
 
 ## Testes nativos
 

@@ -8,7 +8,28 @@ export type DeckButton = {
   color: string;
   image: string | null;
 };
-export type Page = { id: string; name: string; buttons: DeckButton[] };
+export type WidgetKind =
+  "cpu" | "gpu" | "ram" | "calendar" | "media" | "controls" | "tasks";
+export type Task = { id: string; text: string; done: boolean };
+export type Widget = {
+  id: string;
+  kind: WidgetKind;
+  placement: "top" | "bottom";
+  tasks: Task[];
+  source: string | null;
+  mediaMode: "native" | "keys";
+};
+export type Lifecycle = {
+  closeBehavior: "ask" | "tray" | "exit";
+  autostart: boolean;
+  startMinimized: boolean;
+};
+export type Page = {
+  id: string;
+  name: string;
+  buttons: DeckButton[];
+  widgets: Widget[];
+};
 export type Profile = {
   id: string;
   name: string;
@@ -23,6 +44,7 @@ export type Config = {
   appearance: { tileSize: number; gap: number };
   monitor: string | null;
   fullscreen: boolean;
+  lifecycle: Lifecycle;
 };
 export type Monitor = {
   id: string;
@@ -53,7 +75,7 @@ export function newProfile(name: string, icon = "layers"): Profile {
     id: id(),
     name: name.trim(),
     icon,
-    pages: [{ id: pageId, name: "Principal", buttons: [] }],
+    pages: [{ id: pageId, name: "Principal", buttons: [], widgets: [] }],
     activePageId: pageId,
   };
 }
@@ -64,12 +86,54 @@ export function initialConfig(): Config {
     newProfile("Games", "gamepad"),
   ];
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     activeProfileId: profiles[0].id,
     profiles,
     appearance: { tileSize: 172, gap: 16 },
     monitor: null,
     fullscreen: false,
+    lifecycle: {
+      closeBehavior: "ask",
+      autostart: false,
+      startMinimized: false,
+    },
+  };
+}
+export function migrateConfig(config: Config): Config {
+  if (![1, 2].includes(config.schemaVersion))
+    throw new Error(
+      "Configuração de uma versão mais recente. Seus dados foram preservados.",
+    );
+  return {
+    ...config,
+    schemaVersion: 2,
+    lifecycle: config.lifecycle || {
+      closeBehavior: "ask",
+      autostart: false,
+      startMinimized: false,
+    },
+    profiles: config.profiles.map((p) => ({
+      ...p,
+      pages: p.pages.map((pg) => ({
+        ...pg,
+        widgets: (pg.widgets || []).map((w) => ({
+          ...w,
+          mediaMode: w.mediaMode || "native",
+        })),
+      })),
+    })),
+  };
+}
+export function newWidget(kind: WidgetKind): Widget {
+  return {
+    id: id(),
+    kind,
+    placement: ["cpu", "gpu", "ram", "calendar"].includes(kind)
+      ? "top"
+      : "bottom",
+    tasks: [],
+    source: null,
+    mediaMode: kind === "media" ? "keys" : "native",
   };
 }
 export function reorder<T extends { id: string }>(

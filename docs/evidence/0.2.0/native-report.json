@@ -1,0 +1,41 @@
+{
+  "testRoot": "C:\\Users\\Fagner Lemes\\Documents\\ChatGPT\\Eng Reverse\\DeckStudio\\test-results\\native-1793040193319",
+  "checks": [
+    "Real Tauri startup and isolated LocalAppData adapter",
+    "UI creates and persists all four native action types",
+    "Custom image remains visible after its source is removed and the app reloads",
+    "Saved EXE launched and wrote its marker in the correct working directory",
+    "Real IPC rejects missing paths, forbidden URL schemes and unknown action IDs",
+    "Real connected monitors/fullscreen plus missing-monitor fallback",
+    "Full process restart preserves all actions, preferences, monitor and fullscreen",
+    "Escape exits and persists fullscreen state"
+  ],
+  "monitors": [
+    {
+      "id": "\\\\.\\DISPLAY1",
+      "name": "Monitor 1",
+      "width": 3440,
+      "height": 1440,
+      "scale": 1,
+      "primary": true
+    },
+    {
+      "id": "\\\\.\\DISPLAY2",
+      "name": "Monitor 2",
+      "width": 1920,
+      "height": 1080,
+      "scale": 1,
+      "primary": false
+    },
+    {
+      "id": "\\\\.\\DISPLAY5",
+      "name": "Monitor 3",
+      "width": 600,
+      "height": 1024,
+      "scale": 1,
+      "primary": false
+    }
+  ],
+  "errors": [],
+  "passed": true
+}
