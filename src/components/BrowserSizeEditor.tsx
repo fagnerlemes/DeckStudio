@@ -5,7 +5,7 @@ import { CELL, resizeItem, type Layout } from "../layout";
 const presets = [
   { name: "Compacto", w: 6, h: 4, fill: true },
   { name: "Horizontal", w: 8, h: 4, fill: true },
-  { name: "Vídeo", w: 6, h: 6, fill: false },
+  { name: "Vídeo", w: 9, h: 6, fill: false },
   { name: "Amplo", w: 12, h: 6, fill: true },
 ];
 export default function BrowserSizeEditor({

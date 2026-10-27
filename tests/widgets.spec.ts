@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 test("reference composition fits 12 shortcuts plus 7 widgets at monitor scale sizes", async ({
   page,
 }) => {

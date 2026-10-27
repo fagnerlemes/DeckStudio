@@ -99,3 +99,7 @@ Tauri 2.12.5 usa tauri-runtime-wry 2.12.3 via patch local reproduzível em src-t
 Referências oficiais: [ContainsFullScreenElement](https://learn.microsoft.com/en-us/dotnet/api/microsoft.web.webview2.core.corewebview2.containsfullscreenelement?view=webview2-dotnet-1.0.2045.28) e [ICoreWebView2](https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/win32/icorewebview2?view=webview2-1.0.3856.49).
 
 A distribuição usa scripts/build-patch-0.4.2.ps1, packaging/patch-0.4.1-0.4.2.nsi e scripts/test-release-0.4.2.ps1. O delta parte do executável instalado oficial 0.4.1 e produz o payload instalado 0.4.2. Os scripts conservam as versões anteriores e verificam preservação da instalação e configuração do usuário.
+
+## Tema inicial e widgets únicos (0.4.3)
+
+`initialConfig()` aplica `starterPage()` somente quando `load_config` retorna ausência de configuração. O modelo inclui imagens PNG em data URLs, posições explícitas e widgets vazios de dados pessoais. Migração e novos perfis não executam o seed. O catálogo recebe os tipos presentes; `addWidget` valida a inclusão no estado da interface e `validate_widget_additions` valida a transição de configuração na IPC antes de alterar o autostart. A leitura/restauração permanece compatível com duplicatas legadas, sem apagá-las. A validação permite manter/reduzir contagens legadas, mas não aumentá-las. Não há mudança de schema. Novos navegadores usam 9 × 6; posições explícitas preservam tamanhos anteriores.

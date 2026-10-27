@@ -1,3 +1,4 @@
+import { starterPage } from "./starter";
 export type ActionKind = "application" | "file" | "folder" | "url";
 export type DeckButton = {
   id: string;
@@ -108,6 +109,7 @@ export function initialConfig(): Config {
     newProfile("Programação", "code"),
     newProfile("Games", "gamepad"),
   ];
+  profiles[0].pages[0] = starterPage(profiles[0].pages[0]);
   return {
     schemaVersion: 6,
     activeProfileId: profiles[0].id,
@@ -178,6 +180,11 @@ export function newWidget(kind: WidgetKind): Widget {
     mediaMode: kind === "media" ? "keys" : "native",
     browser: defaultBrowser(),
   };
+}
+export function addWidget(page: Page, widget: Widget): Page {
+  if (page.widgets.some((w) => w.kind === widget.kind))
+    throw new Error("Esse widget já foi adicionado nesta página.");
+  return { ...page, widgets: [...page.widgets, widget] };
 }
 export const defaultBrowser = () => ({
   homeUrl: "https://www.youtube.com/",

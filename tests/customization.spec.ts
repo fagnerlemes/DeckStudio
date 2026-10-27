@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 test("free position persists, presets save and clock follows day/night without geometry changes", async ({
   page,
 }) => {

@@ -21,6 +21,7 @@ import { listen } from "@tauri-apps/api/event";
 import { api, desktop } from "./api";
 import {
   id,
+  addWidget,
   initialConfig,
   migrateConfig,
   newProfile,
@@ -346,7 +347,6 @@ export default function App() {
       </main>
     );
   const menuButton = menu?.button;
-  const hasBrowser = page.widgets.some((w) => w.kind === "browser");
   return (
     <div
       className={`desktop-root ${desktop && !config.fullscreen ? "with-titlebar" : ""}`}
@@ -427,7 +427,7 @@ export default function App() {
               <span>Configurações</span>
             </button>
             <div className="signature">
-              By Fagner Lemes <span>v0.4.2</span>
+              By Fagner Lemes <span>v0.4.3</span>
             </div>
           </div>
         </aside>
@@ -754,16 +754,21 @@ export default function App() {
         )}
         {modal?.type === "widgets" && (
           <WidgetPicker
-            hasBrowser={hasBrowser}
+            existingKinds={page.widgets.map((w) => w.kind)}
             busy={busy}
             error={notice?.error ? notice.text : undefined}
             close={closeModal}
-            add={(widget) =>
-              commit(
-                pageConfig((p) => ({ ...p, widgets: [...p.widgets, widget] })),
-                "Widget adicionado",
-              )
-            }
+            add={async (widget) => {
+              try {
+                return await commit(
+                  pageConfig((p) => addWidget(p, widget)),
+                  "Widget adicionado",
+                );
+              } catch (error) {
+                notify(String(error), true);
+                return false;
+              }
+            }}
           />
         )}
         {closing && (

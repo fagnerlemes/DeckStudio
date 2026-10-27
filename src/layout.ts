@@ -10,7 +10,7 @@ export function size(kind: WidgetKind | "button"): Pick<GridRect, "w" | "h"> {
   if (kind === "calendar") return { w: 12, h: 4 };
   if (kind === "network") return { w: 6, h: 2 };
   if (kind === "media") return { w: 6, h: 3 };
-  if (kind === "browser") return { w: 6, h: 6 };
+  if (kind === "browser") return { w: 9, h: 6 };
   return { w: ["cpu", "gpu", "ram"].includes(kind) ? 4 : 8, h: 4 };
 }
 export function free(layout: Layout, rect: GridRect) {
@@ -60,7 +60,7 @@ export function resolveLayout(page: Page): Layout {
     } else if (item.kind === "network")
       target = { x: 18, y: 8, ...size(item.kind) };
     else if (item.kind === "browser")
-      target = { x: 18, y: 4, ...size(item.kind) };
+      target = { x: 15, y: 4, ...size(item.kind) };
     else if (top.some((w) => w.id === item.id)) {
       const i = top.findIndex((w) => w.id === item.id);
       target = {
@@ -160,7 +160,9 @@ export function fitLayout(page: Page): Layout {
   for (const w of top) result[w.id] = firstFree(result, size(w.kind));
   const middleY = Math.max(4, ...Object.values(result).map((r) => r.y + r.h));
   const browser = page.widgets.find((w) => w.kind === "browser");
-  if (browser) result[browser.id] = { x: 18, y: middleY, w: 6, h: 6 };
+  // A 9-cell browser sits below the shortcut rows; it cannot share their 18-cell width.
+  if (browser)
+    result[browser.id] = { x: 15, y: middleY + 6, ...size("browser") };
   // Keep twelve square shortcut positions, including slots not yet configured.
   for (let i = 0; i < 12; i++) {
     let placeholder = `__empty${i}`;
@@ -173,16 +175,18 @@ export function fitLayout(page: Page): Layout {
     };
   }
   const bottom = page.widgets.filter((w) => !top.includes(w) && w !== browser);
-  for (let row = 0; row < Math.ceil(bottom.length / 4); row++) {
-    const items = bottom.slice(row * 4, row * 4 + 4),
+  const perRow = browser ? 2 : 4;
+  for (let row = 0; row < Math.ceil(bottom.length / perRow); row++) {
+    const items = bottom.slice(row * perRow, row * perRow + perRow),
       widths = items.map(() => 6);
-    let remaining = 24 - widths.reduce((a, b) => a + b, 0);
+    const rowWidth = browser && row < 2 ? 15 : 24;
+    let remaining = rowWidth - widths.reduce((a, b) => a + b, 0);
     // Controls and tasks can use the spare width; the music card stays two shortcuts wide.
     for (let pass = 0; pass < 2 && remaining >= 3; pass++)
       items.forEach((w, i) => {
         if (
           remaining >= 3 &&
-          ["controls", "tasks"].includes(w.kind) &&
+          ["controls", "tasks", "network"].includes(w.kind) &&
           widths[i] < 12
         ) {
           widths[i] += 3;
@@ -199,7 +203,9 @@ export function fitLayout(page: Page): Layout {
     result[b.id] = firstFree(
       result,
       size("button"),
-      middleY + 6 + Math.ceil(bottom.length / 4) * 3,
+      middleY +
+        6 +
+        Math.max(browser ? 6 : 0, Math.ceil(bottom.length / perRow) * 3),
     );
   return Object.fromEntries(
     Object.entries(result).filter(([key]) => ids.has(key)),

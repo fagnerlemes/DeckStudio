@@ -13,6 +13,7 @@ import {
   SlidersHorizontal,
   ListTodo,
   Plus,
+  Check,
   X,
   ChevronLeft,
   ChevronRight,
@@ -79,7 +80,7 @@ export const widgetCatalog = {
   },
   controls: {
     name: "Controles rápidos",
-    detail: "Volume, áudio, microfone e tela",
+    detail: "Volume, áudio, microfone e Bluetooth",
     icon: SlidersHorizontal,
     color: "#94baff",
   },
@@ -95,13 +96,13 @@ export function WidgetPicker({
   close,
   busy,
   error,
-  hasBrowser = false,
+  existingKinds,
 }: {
   add: (w: Widget) => Promise<boolean>;
   close: () => void;
   busy: boolean;
   error?: string;
-  hasBrowser?: boolean;
+  existingKinds: WidgetKind[];
 }) {
   return (
     <Dialog title="Adicionar widget" close={close}>
@@ -112,11 +113,12 @@ export function WidgetPicker({
       <div className="widget-catalog">
         {(Object.keys(widgetCatalog) as WidgetKind[]).map((kind) => {
           const { name, detail, icon: Icon, color } = widgetCatalog[kind];
+          const added = existingKinds.includes(kind);
           return (
             <button
-              className="widget-option"
+              className={`widget-option${added ? " already-added" : ""}`}
               key={kind}
-              disabled={busy || (kind === "browser" && hasBrowser)}
+              disabled={busy || added}
               onClick={async () => {
                 if (await add(newWidget(kind))) close();
               }}
@@ -126,9 +128,13 @@ export function WidgetPicker({
               </span>
               <span>
                 <strong>{name}</strong>
-                <small>{detail}</small>
+                <small>{added ? "Já adicionado nesta página" : detail}</small>
               </span>
-              <Plus size={18} />
+              {added ? (
+                <Check size={18} aria-hidden="true" />
+              ) : (
+                <Plus size={18} aria-hidden="true" />
+              )}
             </button>
           );
         })}

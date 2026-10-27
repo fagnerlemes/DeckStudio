@@ -35,3 +35,7 @@ Fontes oficiais consultadas em 26/10/2026:
 16. **Fullscreen do conteúdo não altera a janela que contém o painel.** Corrigir o evento do runtime para diferenciar WindowContent de Child evita redimensionamento transitório e restauração incorreta. Não interceptar requestFullscreen nos sites nem simular fullscreen com CSS. Manter a dependência local fixada, com licenças e teste de integração Windows.
 17. **Encaixe explícito e prévia.** Reduzir o player não deve mover o layout inteiro durante uma atualização. O comando Ajustar espaços, aplicado pelo usuário, recompõe faixas completas e preserva conteúdo. Arraste continua livre; espaço reservado a atalhos ainda não criados permanece disponível.
 18. **Desfoque é uma preferência de aparência.** Valor validado de 0 a 60 px, salvo junto ao tema e exportado no backup. Texto e ícones não são desfocados.
+
+## 19. Tema inicial apenas sem dados e bloqueio por página (0.4.3)
+
+O layout solicitado é um padrão de primeira instalação, não uma migração que sobrescreve personalizações. Os ícones do subconjunto Simple Icons/CC0 são incorporados em PNG e seguem no backup; sem dependência de rede na abertura. Tipos de widget são únicos por página para novas inclusões. Duplicatas legadas continuam acessíveis, porque rejeitar toda configuração antiga perderia a possibilidade de editar/remover cópias. O navegador padrão passa a 9 × 6 sem redimensionar instâncias existentes. Ajustar espaços explicita o novo tamanho na prévia e exige a aplicação já prevista no fluxo.

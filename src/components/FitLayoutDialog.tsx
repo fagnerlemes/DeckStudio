@@ -23,7 +23,7 @@ export default function FitLayoutDialog({
       <p className="widget-intro">
         Encaixe os quadros em faixas alinhadas. Música usa dois espaços de
         atalho; controles e tarefas aproveitam a largura livre. Os 12 atalhos
-        continuam quadrados e o navegador fica ao lado deles.
+        continuam quadrados e o navegador usa o formato de 9 × 6 células.
       </p>
       <div
         className="layout-preview"

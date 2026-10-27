@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 
 test("compact browser, network and 12 shortcuts persist without displacement", async ({
   page,
@@ -37,6 +37,7 @@ test("compact browser, network and 12 shortcuts persist without displacement", a
       source: null,
       mediaMode: "keys",
     }));
+    p.layout = { browser: { x: 18, y: 4, w: 6, h: 6 } };
     localStorage.setItem("deck-studio-preview", JSON.stringify(c));
   });
   await page.reload();

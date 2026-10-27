@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 test("CRUD, pages, profiles, reordering, persistence and safe browser preview", async ({
   page,
 }) => {

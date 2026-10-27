@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 
 test("sidebar profile options, centered search, compact music and two-column blur settings persist", async ({
   page,
@@ -144,7 +144,8 @@ test("sidebar profile options, centered search, compact music and two-column blu
   );
   expect(packed.media).toEqual({ x: 0, y: 10, w: 6, h: 3 });
   expect(packed.controls).toEqual({ x: 6, y: 10, w: 9, h: 3 });
-  expect(packed.tasks).toEqual({ x: 15, y: 10, w: 9, h: 3 });
+  expect(packed.tasks).toEqual({ x: 0, y: 13, w: 12, h: 3 });
+  expect(packed.browser).toEqual({ x: 15, y: 10, w: 9, h: 6 });
   await expect(page.locator(".deck-tile")).toHaveCount(12);
   for (const [width, height] of [
     [2560, 1600],
@@ -219,9 +220,9 @@ test("sidebar profile options, centered search, compact music and two-column blu
   for (const kind of ["media", "controls", "tasks", "network"]) {
     const card = (await page.locator(`.widget-${kind}`).boundingBox())!;
     const music = (await page.locator(".widget-media").boundingBox())!;
-    expect(Math.abs(card.y - music.y)).toBeLessThan(1);
+    expect(card.y).toBeGreaterThanOrEqual(music.y);
     expect(Math.abs(card.height - music.height)).toBeLessThan(1);
-    expect(Math.abs(card.width - music.width)).toBeLessThan(1);
+    expect(card.width).toBeGreaterThanOrEqual(music.width - 1);
   }
   await page.screenshot({ path: "test-results/fitted-panel-network-042.png" });
 });

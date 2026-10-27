@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 test("browser preferences and navigation remain editable while 12 shortcuts fit", async ({
   page,
 }) => {
@@ -64,6 +64,7 @@ test("browser preferences and navigation remain editable while 12 shortcuts fit"
       source: null,
       mediaMode: "keys",
     }));
+    p.layout = { browser: { x: 18, y: 4, w: 6, h: 6 } };
     localStorage.setItem("deck-studio-preview", JSON.stringify(c));
   });
   await page.reload();

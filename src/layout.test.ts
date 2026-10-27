@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { initialConfig, newWidget } from "./model";
+import { newProfile, newWidget } from "./model";
 import {
   resolveLayout,
   moveItem,
@@ -10,7 +10,7 @@ import {
 } from "./layout";
 describe("persistent canvas", () => {
   it("explicit fit fills the lower row, preserves content and 12 square shortcut slots", () => {
-    const page = initialConfig().profiles[0].pages[0];
+    const page = newProfile("Test").pages[0];
     page.widgets = [
       "cpu",
       "gpu",
@@ -38,21 +38,22 @@ describe("persistent canvas", () => {
     expect(page).toEqual(before);
     expect(layout.media).toEqual({ x: 0, y: 10, w: 6, h: 3 });
     expect(layout.controls).toEqual({ x: 6, y: 10, w: 9, h: 3 });
-    expect(layout.tasks).toEqual({ x: 15, y: 10, w: 9, h: 3 });
+    expect(layout.tasks).toEqual({ x: 0, y: 13, w: 12, h: 3 });
+    expect(layout.browser).toEqual({ x: 15, y: 10, w: 9, h: 6 });
     for (const b of page.buttons)
       expect(layout[b.id]).toMatchObject({ w: 3, h: 3 });
     const rects = Object.values(layout);
     rects.forEach((r, i) => {
-      expect(r.y + r.h).toBeLessThanOrEqual(13);
+      expect(r.y + r.h).toBeLessThanOrEqual(16);
       rects
         .slice(i + 1)
         .forEach((other) => expect(overlaps(r, other)).toBe(false));
     });
     page.widgets.push({ ...newWidget("network"), id: "net" });
     const withNetwork = fitLayout(page);
-    expect(withNetwork.net).toEqual({ x: 18, y: 10, w: 6, h: 3 });
-    expect(withNetwork.controls.w).toBe(6);
-    expect(withNetwork.tasks.w).toBe(6);
+    expect(withNetwork.net).toEqual({ x: 9, y: 13, w: 6, h: 3 });
+    expect(withNetwork.controls.w).toBe(9);
+    expect(withNetwork.tasks.w).toBe(9);
     expect(resolveLayout({ ...page, layout: withNetwork })).toEqual(
       withNetwork,
     );
@@ -67,7 +68,7 @@ describe("persistent canvas", () => {
     expect(compact.browser).toEqual({ x: 18, y: 4, w: 6, h: 4 });
     expect(resizeItem(layout, "browser", 8, 4)).toBeNull();
     expect(resizeItem(layout, "browser", 6, 2)).toBeNull();
-    const page = initialConfig().profiles[0].pages[0];
+    const page = newProfile("Test").pages[0];
     page.widgets = [
       { ...newWidget("browser"), id: "browser" },
       { ...newWidget("network"), id: "net" },
@@ -78,7 +79,7 @@ describe("persistent canvas", () => {
     expect(resolveLayout(page).music).toEqual({ x: 0, y: 10, w: 6, h: 3 });
   });
   it("places a new shortcut exactly at the visible add tile when browser occupies old slots", () => {
-    const page = initialConfig().profiles[0].pages[0];
+    const page = newProfile("Test").pages[0];
     page.widgets = [{ ...newWidget("browser"), id: "web" }];
     page.layout = { web: { x: 0, y: 4, w: 6, h: 4 } };
     const add = shortcutSlot(resolveLayout(page));
@@ -96,8 +97,8 @@ describe("persistent canvas", () => {
     expect(resolveLayout(page).new).toEqual(add);
     expect(add).toEqual({ x: 6, y: 4, w: 3, h: 3 });
   });
-  it("fits 12 shortcuts and all 8 widgets without overlaps in 24x14", () => {
-    const page = initialConfig().profiles[0].pages[0];
+  it("fits 12 shortcuts and all 8 widgets without overlaps in 24x16", () => {
+    const page = newProfile("Test").pages[0];
     page.widgets = [
       "cpu",
       "gpu",
@@ -122,7 +123,7 @@ describe("persistent canvas", () => {
     expect(rects).toHaveLength(20);
     rects.forEach((r, i) => {
       expect(r.x + r.w).toBeLessThanOrEqual(24);
-      expect(r.y + r.h).toBeLessThanOrEqual(14);
+      expect(r.y + r.h).toBeLessThanOrEqual(16);
       rects
         .slice(i + 1)
         .forEach((other) => expect(overlaps(r, other)).toBe(false));
@@ -140,7 +141,7 @@ describe("persistent canvas", () => {
     const moved = moveItem(layout, "a", 10, 7)!;
     expect(moved.a.x).toBe(10);
     expect(moved.b).toEqual(layout.b);
-    const page = initialConfig().profiles[0].pages[0];
+    const page = newProfile("Test").pages[0];
     page.buttons = [
       {
         id: "a",

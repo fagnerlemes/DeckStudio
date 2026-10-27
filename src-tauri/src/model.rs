@@ -191,6 +191,30 @@ fn label(s: &str, max: usize) -> Result<(), String> {
     }
     Ok(())
 }
+/// Block additional duplicates without making existing layouts/backups unreadable.
+pub fn validate_widget_additions(previous: Option<&Config>, next: &Config) -> Result<(), String> {
+    for profile in &next.profiles {
+        for page in &profile.pages {
+            let old_page = previous
+                .and_then(|c| c.profiles.iter().find(|p| p.id == profile.id))
+                .and_then(|p| p.pages.iter().find(|p| p.id == page.id));
+            for widget in &page.widgets {
+                let count = page
+                    .widgets
+                    .iter()
+                    .filter(|w| w.kind == widget.kind)
+                    .count();
+                let old_count = old_page.map_or(0, |p| {
+                    p.widgets.iter().filter(|w| w.kind == widget.kind).count()
+                });
+                if count > old_count.max(1) {
+                    return Err("Esse widget já foi adicionado nesta página.".into());
+                }
+            }
+        }
+    }
+    Ok(())
+}
 pub fn validate(config: &Config) -> Result<(), String> {
     if config.schema_version != 6 {
         return Err("Esta configuração pertence a outra versão. Atualize o Deck Studio; seus dados foram preservados.".into());
@@ -399,5 +423,27 @@ mod tests {
         let mut c = sample();
         c.profiles.push(c.profiles[0].clone());
         assert!(validate(&c).is_err());
+    }
+    #[test]
+    fn blocks_added_duplicates_but_preserves_legacy_and_allows_other_pages() {
+        let mut old = sample();
+        let widget: Widget = serde_json::from_value(serde_json::json!({
+            "id": "cpu1", "kind": "cpu", "placement": "top", "tasks": [], "source": null
+        }))
+        .unwrap();
+        old.profiles[0].pages[0].widgets.push(widget.clone());
+        let mut next = old.clone();
+        let mut duplicate = widget.clone();
+        duplicate.id = "cpu2".into();
+        next.profiles[0].pages[0].widgets.push(duplicate);
+        assert!(validate_widget_additions(Some(&old), &next).is_err());
+        assert!(validate_widget_additions(None, &next).is_err());
+        assert!(validate_widget_additions(Some(&next), &next).is_ok());
+        assert!(validate_widget_additions(Some(&next), &old).is_ok());
+        let mut other = old.profiles[0].pages[0].clone();
+        other.id = "other".into();
+        other.widgets[0].id = "other-cpu".into();
+        old.profiles[0].pages.push(other);
+        assert!(validate_widget_additions(None, &old).is_ok());
     }
 }

@@ -65,6 +65,7 @@ fn save_config(
         }
     }
     model::validate(&config)?;
+    model::validate_widget_additions(store.config.as_ref(), &config)?;
     let previous = app
         .state::<lifecycle::Autostart>()
         .is_enabled()

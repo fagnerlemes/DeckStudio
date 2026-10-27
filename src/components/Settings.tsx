@@ -189,7 +189,7 @@ export default function Settings({
                 Uma cópia da gravação anterior é mantida automaticamente.
               </p>
               <code>{dataDir}</code>
-              <span>Deck Studio 0.4.2 · By Fagner Lemes</span>
+              <span>Deck Studio 0.4.3 · By Fagner Lemes</span>
             </section>
           </div>
           <div className="settings-column">

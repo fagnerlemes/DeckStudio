@@ -1,6 +1,6 @@
-# Deck Studio 0.4.2
+# Deck Studio 0.4.3
 
-Veja [novidades, atualização por patch e backup](docs/RELEASE-0.4.2.md).
+Veja [novidades, atualização por patch e backup](docs/RELEASE-0.4.3.md).
 
 
 Painel desktop para transformar um monitor Windows em uma central pessoal de aplicativos, arquivos, pastas e sites. Interface em português, desenvolvida para mouse, com tema azul escuro inspirado nas referências fornecidas pelo usuário.
@@ -15,16 +15,16 @@ Painel desktop para transformar um monitor Windows em uma central pessoal de apl
 - Dados em `%LOCALAPPDATA%\com.fagnerlemes.deckstudio`, fora da instalação, com gravação atômica e backup anterior.
 - Instância única e instalador Windows `.exe` NSIS por usuário.
 - Widgets opcionais por página: CPU, GPU, RAM, relógio/calendário, música, controles rápidos, tarefas, navegador e Rede com download/upload juntos.
-- **12 atalhos quadrados em 6 × 2**. Com navegador, a área de vídeo fica ao lado dos atalhos, em **16:9**, e música, controles e tarefas permanecem visíveis abaixo. Composição completa verificada de 1280 × 800 a 2560 × 1600; janelas muito pequenas e páginas mais densas usam rolagem; Organizar mantém a mesma composição.
+- **12 atalhos quadrados em 6 × 2**. O navegador novo usa **9 × 6 células**, com área de vídeo em **16:9**; em Ajustar espaços, fica abaixo das duas fileiras de atalhos, ao lado dos demais widgets. Composição completa verificada de 1280 × 800 a 2560 × 1600; janelas muito pequenas e páginas mais densas usam rolagem; Organizar mantém a mesma composição.
 - Barra de título integrada, lateral arredondada, sete modelos de fundo com cor, iluminação e desfoque ajustáveis, superfícies com desfoque e maior contraste na pesquisa e nos botões. Ícones e textos permanecem nítidos.
 - Desligamento no topo; volume, silenciar áudio, silenciar microfone e Bluetooth no widget de controles.
 - Fechamento com pergunta, opção de lembrar bandeja/encerrar e reversão nas configurações. Inicialização opcional com o Windows, inclusive minimizada na bandeja.
 
-Os perfis Design, Programação e Games começam vazios: selecione os caminhos reais dos seus programas. Nenhum caminho de outro computador é presumido. A prévia no navegador não executa ações nativas.
+Na primeira abertura sem dados salvos, Design recebe o tema inicial com seis sites e nove widgets. Programação, Games e perfis/páginas criados depois começam vazios. Atualizações não aplicam o tema sobre configurações existentes; selecione os caminhos reais dos seus programas. Nenhum caminho de outro computador é presumido. A prévia no navegador não executa ações nativas.
 
 ## Uso
 
-1. Feche a versão anterior pela bandeja e instale `Deck Studio_0.4.2_x64-setup.exe`, ou execute a versão sem instalador entregue em `output/0.4.2`.
+1. Feche a versão anterior pela bandeja e instale `Deck Studio_0.4.3_x64-setup.exe`, ou execute a versão sem instalador entregue em `output/0.4.3`.
 2. Em **Configurações**, selecione o monitor e, se desejar, marque **Abrir em tela cheia**.
 3. Use **Adicionar botão** (ou clique direito na grade), escolha a ação e o destino, personalize e salve.
 4. Clique no botão para abrir. Use **Organizar** para arrastar ou editar com um clique.
@@ -34,13 +34,13 @@ Os documentos abrem pelo aplicativo padrão do Windows. Se um caminho desaparece
 
 ## Compor o painel
 
-Use **Adicionar widget** para escolher cada elemento. Para a composição da referência, adicione CPU, GPU, RAM e Relógio e calendário na faixa superior; Música, Controles rápidos e Tarefas na inferior. Os widgets não consomem as 12 posições de atalhos. Para mais atalhos, crie outra página. Páginas antigas com mais de 12 continuam acessíveis.
+Use **Adicionar widget** para escolher cada elemento. Tipos já presentes ficam marcados e desabilitados; remover o widget libera sua inclusão novamente. O bloqueio vale por página. Para a composição da referência, adicione CPU, GPU, RAM e Relógio e calendário na faixa superior; Música, Controles rápidos e Tarefas na inferior. Os widgets não consomem as 12 posições de atalhos. Para mais atalhos, crie outra página. Páginas antigas com mais de 12 continuam acessíveis.
 
 Em **Organizar**, arraste qualquer bloco para um espaço livre da grade invisível. Blocos do mesmo tamanho podem trocar de lugar. O modo mantém a geometria do painel; Alt + setas também permite mover um bloco em foco. Clique em um widget para suas opções; remover Tarefas remove também a lista daquele widget. Relógio e calendário usam a hora local; tarefas ficam salvas por página.
 
 Em **Opções do navegador → Ajustar tamanho do quadro**, o formato Compacto libera espaço para Rede logo abaixo. Essa composição acomoda os 12 atalhos e nove widgets. O formato Horizontal do navegador tem quatro células de altura; para aumentar a largura, libere o espaço necessário com Organizar. O aplicativo preserva as posições dos outros blocos.
 
-Use **Ajustar espaços → Aplicar distribuição** para reorganizar esta página em faixas completas: Música usa dois atalhos lado a lado; Controles e Tarefas aproveitam a largura livre. Com Rede, os quatro ocupam uma fileira. Uma prévia aparece antes de aplicar. A ação altera as posições e os tamanhos, preservando conteúdo e preferências. O navegador passa ao tamanho de vídeo (6 × 6); você pode redimensioná-lo depois. Os atalhos continuam quadrados.
+Use **Ajustar espaços → Aplicar distribuição** para reorganizar esta página em faixas completas: Música usa dois atalhos lado a lado; Controles e Tarefas aproveitam a largura livre. O navegador maior ocupa a direita da faixa inferior, com os demais widgets distribuídos à esquerda. Uma prévia aparece antes de aplicar. A ação altera as posições e os tamanhos, preservando conteúdo e preferências. O navegador passa ao tamanho de vídeo (9 × 6); você pode redimensioná-lo depois. Os atalhos continuam quadrados.
 
 Em **Configurações → Fundo e iluminação → Desfoque do fundo**, ajuste de 0 a 60 px. Zero remove o desfoque das luzes e do vidro do painel; textos e ícones não recebem filtro. A preferência é salva ao aplicar e entra no backup.
 
@@ -115,4 +115,4 @@ Veja [arquitetura](docs/ARCHITECTURE.md), [decisões](docs/DECISIONS.md), [valid
 
 
 
-Procedimento para reproduzir o pacote 0.4.2: `npm run package`, `scripts/test-release-0.4.2.ps1 -StageOnly` (com o instalador oficial 0.4.1 arquivado), `scripts/build-patch-0.4.2.ps1`, `scripts/test-release-0.4.2.ps1`. Consulte [validação 0.4.2](docs/VALIDATION-0.4.2.md). O staging conserva em output o executável exatamente como instalado pelo NSIS, porque o Tauri restaura o marcador UNK no binário de target depois de empacotar.
+Procedimento para reproduzir o pacote 0.4.3: `npm run package`, `scripts/test-release-0.4.3.ps1 -StageOnly` (com o instalador oficial 0.4.2 arquivado), `scripts/build-patch-0.4.3.ps1`, `scripts/test-release-0.4.3.ps1`. Consulte [validação 0.4.3](docs/VALIDATION-0.4.3.md). O staging conserva em output o executável exatamente como instalado pelo NSIS, porque o Tauri restaura o marcador UNK no binário de target depois de empacotar.
