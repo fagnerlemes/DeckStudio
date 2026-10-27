@@ -1,7 +1,7 @@
 import type { GridRect, Page, WidgetKind } from "./model";
 export const COLS = 24,
   CELL = 60,
-  BASE_ROWS = 14;
+  BASE_ROWS = 13;
 export type Layout = Record<string, GridRect>;
 export const overlaps = (a: GridRect, b: GridRect) =>
   a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -9,6 +9,7 @@ export function size(kind: WidgetKind | "button"): Pick<GridRect, "w" | "h"> {
   if (kind === "button") return { w: 3, h: 3 };
   if (kind === "calendar") return { w: 12, h: 4 };
   if (kind === "network") return { w: 6, h: 2 };
+  if (kind === "media") return { w: 6, h: 3 };
   if (kind === "browser") return { w: 6, h: 6 };
   return { w: ["cpu", "gpu", "ram"].includes(kind) ? 4 : 8, h: 4 };
 }
@@ -136,7 +137,7 @@ export function resizeItem(
     w < 6 ||
     w > COLS ||
     h < 4 ||
-    h > BASE_ROWS
+    h > 14
   )
     return null;
   const rect = { ...from, x: Math.min(from.x, COLS - w), w, h };
@@ -144,4 +145,63 @@ export function resizeItem(
     Object.entries(layout).filter(([key]) => key !== id),
   );
   return free(others, rect) ? { ...layout, [id]: rect } : null;
+}
+
+/** Explicit user action. Repack a page into complete rows without losing content. */
+export function fitLayout(page: Page): Layout {
+  const result: Layout = {};
+  const ids = new Set([
+    ...page.widgets.map((w) => w.id),
+    ...page.buttons.map((b) => b.id),
+  ]);
+  const top = page.widgets.filter((w) =>
+    ["cpu", "gpu", "ram", "calendar"].includes(w.kind),
+  );
+  for (const w of top) result[w.id] = firstFree(result, size(w.kind));
+  const middleY = Math.max(4, ...Object.values(result).map((r) => r.y + r.h));
+  const browser = page.widgets.find((w) => w.kind === "browser");
+  if (browser) result[browser.id] = { x: 18, y: middleY, w: 6, h: 6 };
+  // Keep twelve square shortcut positions, including slots not yet configured.
+  for (let i = 0; i < 12; i++) {
+    let placeholder = `__empty${i}`;
+    while (ids.has(placeholder)) placeholder += "_";
+    result[page.buttons[i]?.id ?? placeholder] = {
+      x: (i % 6) * 3,
+      y: middleY + Math.floor(i / 6) * 3,
+      w: 3,
+      h: 3,
+    };
+  }
+  const bottom = page.widgets.filter((w) => !top.includes(w) && w !== browser);
+  for (let row = 0; row < Math.ceil(bottom.length / 4); row++) {
+    const items = bottom.slice(row * 4, row * 4 + 4),
+      widths = items.map(() => 6);
+    let remaining = 24 - widths.reduce((a, b) => a + b, 0);
+    // Controls and tasks can use the spare width; the music card stays two shortcuts wide.
+    for (let pass = 0; pass < 2 && remaining >= 3; pass++)
+      items.forEach((w, i) => {
+        if (
+          remaining >= 3 &&
+          ["controls", "tasks"].includes(w.kind) &&
+          widths[i] < 12
+        ) {
+          widths[i] += 3;
+          remaining -= 3;
+        }
+      });
+    let x = 0;
+    items.forEach((w, i) => {
+      result[w.id] = { x, y: middleY + 6 + row * 3, w: widths[i], h: 3 };
+      x += widths[i];
+    });
+  }
+  for (const b of page.buttons.slice(12))
+    result[b.id] = firstFree(
+      result,
+      size("button"),
+      middleY + 6 + Math.ceil(bottom.length / 4) * 3,
+    );
+  return Object.fromEntries(
+    Object.entries(result).filter(([key]) => ids.has(key)),
+  );
 }

@@ -151,12 +151,38 @@ pub struct Appearance {
     pub background: String,
     #[serde(default = "default_glow")]
     pub glow: u32,
+    #[serde(default = "default_blur")]
+    pub blur: u32,
 }
 fn default_background() -> String {
     "#385bff".into()
 }
 fn default_glow() -> u32 {
     80
+}
+fn default_blur() -> u32 {
+    32
+}
+
+/// Older media cards used 8 x 4 cells. Shrink in place, preserving neighboring positions.
+pub fn upgrade(config: &mut Config) {
+    if config.schema_version < 6 {
+        for profile in &mut config.profiles {
+            for page in &mut profile.pages {
+                for widget in &page.widgets {
+                    if widget.kind == WidgetKind::Media {
+                        if let Some(rect) = page.layout.get_mut(&widget.id) {
+                            if rect.w == 8 && rect.h == 4 {
+                                rect.w = 6;
+                                rect.h = 3;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        config.schema_version = 6;
+    }
 }
 
 fn label(s: &str, max: usize) -> Result<(), String> {
@@ -166,7 +192,7 @@ fn label(s: &str, max: usize) -> Result<(), String> {
     Ok(())
 }
 pub fn validate(config: &Config) -> Result<(), String> {
-    if config.schema_version != 5 {
+    if config.schema_version != 6 {
         return Err("Esta configuração pertence a outra versão. Atualize o Deck Studio; seus dados foram preservados.".into());
     }
     if config.profiles.is_empty() || config.profiles.len() > 30 {
@@ -181,13 +207,14 @@ pub fn validate(config: &Config) -> Result<(), String> {
         return Err("Monitor inválido.".into());
     }
     if config.appearance.glow > 100
+        || config.appearance.blur > 60
         || config.appearance.background.len() != 7
         || !config.appearance.background.starts_with('#')
         || !config.appearance.background[1..]
             .chars()
             .all(|c| c.is_ascii_hexdigit())
     {
-        return Err("Cor ou intensidade do fundo inválida.".into());
+        return Err("Cor, intensidade ou desfoque do fundo inválido.".into());
     }
     let mut ids = HashSet::new();
     let mut add_id = |id: &str| -> Result<(), String> {
@@ -328,7 +355,7 @@ pub fn validate(config: &Config) -> Result<(), String> {
 #[cfg(test)]
 pub fn sample() -> Config {
     Config {
-        schema_version: 5,
+        schema_version: 6,
         active_profile_id: "p".into(),
         profiles: vec![Profile {
             id: "p".into(),
@@ -348,6 +375,7 @@ pub fn sample() -> Config {
             gap: 16,
             background: default_background(),
             glow: default_glow(),
+            blur: default_blur(),
         },
         monitor: None,
         fullscreen: false,
@@ -362,7 +390,7 @@ mod tests {
         let mut c = sample();
         c.schema_version = 99;
         assert!(validate(&c).is_err());
-        c.schema_version = 5;
+        c.schema_version = 6;
         c.active_profile_id = "missing".into();
         assert!(validate(&c).is_err());
     }

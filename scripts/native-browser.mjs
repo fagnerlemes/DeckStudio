@@ -243,6 +243,94 @@ try {
         ),
     )
     .toBe(true);
+  await web.evaluate(() => {
+    const button = document.createElement("button");
+    button.textContent = "Vídeo em tela cheia";
+    button.onclick = () =>
+      document.querySelector("#video-probe").requestFullscreen();
+    document.body.prepend(button);
+  });
+  report.videoFullscreen = [];
+  for (const parentFullscreen of [false, true]) {
+    if (parentFullscreen) {
+      await page
+        .getByRole("button", { name: "Tela cheia", exact: true })
+        .click();
+      await expect
+        .poll(async () => (await invoke("display_state")).fullscreen)
+        .toBe(true);
+    }
+    const parentBefore = await invoke("display_state");
+    await web.bringToFront();
+    await web
+      .getByRole("button", { name: "Vídeo em tela cheia", exact: true })
+      .click({ force: true });
+    await expect
+      .poll(() => web.evaluate(() => document.fullscreenElement?.id))
+      .toBe("video-probe");
+    await expect
+      .poll(() =>
+        web.evaluate(() => {
+          const r = document.fullscreenElement.getBoundingClientRect();
+          return Math.max(
+            Math.abs(r.width - innerWidth),
+            Math.abs(r.height - innerHeight),
+          );
+        }),
+      )
+      .toBeLessThan(2);
+    // Allow the native ContainsFullScreenElementChanged event to reach the host.
+    await new Promise((r) => setTimeout(r, 350));
+    expect(await invoke("display_state")).toEqual(parentBefore);
+    const videoBounds = await web.evaluate(() => ({
+      viewport: [innerWidth, innerHeight],
+      video: document.fullscreenElement.getBoundingClientRect().toJSON(),
+      playing: !document.querySelector("#video-probe").paused,
+    }));
+    if (process.env.DECK_STUDIO_MANUAL_FULLSCREEN) {
+      console.log(
+        JSON.stringify({
+          nativeFullscreenReady: parentFullscreen,
+          testRoot,
+          pid: child.pid,
+        }),
+      );
+      const deadline = Date.now() + 120000;
+      while (
+        !(await fs
+          .access(path.join(testRoot, `esc-${parentFullscreen}.done`))
+          .then(
+            () => true,
+            () => false,
+          ))
+      ) {
+        if (Date.now() > deadline) throw Error("Native Escape check timed out");
+        await new Promise((r) => setTimeout(r, 200));
+      }
+    } else {
+      await web.evaluate(() => document.exitFullscreen());
+    }
+    await expect
+      .poll(() => web.evaluate(() => document.fullscreenElement === null))
+      .toBe(true);
+    await new Promise((r) => setTimeout(r, 350));
+    expect(await invoke("display_state")).toEqual(parentBefore);
+    report.videoFullscreen.push({
+      parentFullscreen,
+      parentBefore,
+      videoBounds,
+      afterExit: await invoke("display_state"),
+    });
+  }
+  await page
+    .getByRole("button", { name: "Sair da tela cheia", exact: true })
+    .click();
+  await expect
+    .poll(async () => (await invoke("display_state")).fullscreen)
+    .toBe(false);
+  report.checks.push(
+    `Native video fullscreen fills only child viewport; parent geometry/state unchanged when windowed or fullscreen; exit via ${process.env.DECK_STUDIO_MANUAL_FULLSCREEN ? "physical Escape" : "Fullscreen API"}`,
+  );
   await web.locator("#video-probe").evaluate((v) => {
     v.pause();
     v.remove();
@@ -528,7 +616,7 @@ try {
   await stop();
   await launch();
   const persisted = (await invoke("load_config")).config;
-  expect(persisted.schemaVersion).toBe(5);
+  expect(persisted.schemaVersion).toBe(6);
   expect(
     persisted.profiles[0].pages[0].widgets.some((w) => w.kind === "network"),
   ).toBe(true);
@@ -560,7 +648,9 @@ try {
     "Schema 4 migration preserves original bytes; compact browser and network survive restart; metrics pause when minimized and resume safely",
   );
   await expect
-    .poll(() => page.locator(".network-rates strong").first().textContent(), { timeout: 10000 })
+    .poll(() => page.locator(".network-rates strong").first().textContent(), {
+      timeout: 10000,
+    })
     .toMatch(/B\/s/);
   await page.screenshot({
     path: path.join(testRoot, "panel-compact-network.png"),

@@ -224,6 +224,7 @@ export default function DeckCanvas({
               <div
                 key={widget.id}
                 data-layout-id={widget.id}
+                data-grid-height={layout[widget.id].h}
                 className={`canvas-item ${drag?.id === widget.id && drag.moved ? "is-dragged" : ""}`}
                 style={style(layout[widget.id])}
               >

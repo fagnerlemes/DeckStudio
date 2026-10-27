@@ -88,8 +88,12 @@ test("compact browser, network and 12 shortcuts persist without displacement", a
       .toBe(true);
     await expect(page.locator(".deck-tile")).toHaveCount(12);
     const web = (await page.locator(".widget-browser").boundingBox())!;
+    const controls = (await page.locator(".widget-controls").boundingBox())!;
+    expect(Math.abs(web.height - controls.height)).toBeLessThan(1);
     const music = (await page.locator(".widget-media").boundingBox())!;
-    expect(Math.abs(web.height - music.height)).toBeLessThan(1);
+    const tile = (await page.locator(".deck-tile").first().boundingBox())!;
+    expect(Math.abs(music.height - tile.height)).toBeLessThan(1);
+    expect(music.width).toBeGreaterThan(tile.width * 2);
     const surface = (await page.locator(".browser-surface").boundingBox())!;
     expect(surface.y + surface.height).toBeLessThan(web.y + web.height);
     const network = (await page.locator(".widget-network").boundingBox())!;

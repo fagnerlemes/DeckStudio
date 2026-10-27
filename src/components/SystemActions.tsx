@@ -12,7 +12,13 @@ import { desktop } from "../api";
 import { devices, type DeviceState } from "../devices";
 import type { Config } from "../model";
 
-export function SystemActions({ state }: { state: DeviceState }) {
+export function SystemActions({
+  state,
+  mode = "power",
+}: {
+  state: DeviceState;
+  mode?: "power" | "bluetooth";
+}) {
   const [bluetoothOpen, setBluetoothOpen] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -32,27 +38,32 @@ export function SystemActions({ state }: { state: DeviceState }) {
   }
   return (
     <>
-      <button
-        className={`icon-button bluetooth-button ${enabled ? "active" : ""}`}
-        title={enabled ? "Bluetooth ligado" : "Bluetooth"}
-        aria-label="Bluetooth"
-        onClick={() => {
-          setError("");
-          setBluetoothOpen(true);
-          state.refresh();
-        }}
-      >
-        {enabled ? <Bluetooth size={20} /> : <BluetoothOff size={20} />}
-      </button>
-      <button
-        className="icon-button power-button"
-        title="Desligar computador"
-        aria-label="Desligar computador"
-        disabled={!desktop || busy}
-        onClick={() => void act(devices.shutdown)}
-      >
-        <Power size={20} />
-      </button>
+      {mode === "bluetooth" && (
+        <button
+          className={`bluetooth-control ${enabled ? "active" : ""}`}
+          title={enabled ? "Bluetooth ligado" : "Bluetooth"}
+          aria-label="Bluetooth"
+          onClick={() => {
+            setError("");
+            setBluetoothOpen(true);
+            state.refresh();
+          }}
+        >
+          {enabled ? <Bluetooth size={20} /> : <BluetoothOff size={20} />}
+          <span>Bluetooth</span>
+        </button>
+      )}
+      {mode === "power" && (
+        <button
+          className="icon-button power-button"
+          title="Desligar computador"
+          aria-label="Desligar computador"
+          disabled={!desktop || busy}
+          onClick={() => void act(devices.shutdown)}
+        >
+          <Power size={20} />
+        </button>
+      )}
       {error && !bluetoothOpen && (
         <span role="alert" className="system-inline-error">
           {error}

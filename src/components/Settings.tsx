@@ -47,287 +47,322 @@ export default function Settings({
     void refresh();
   }, []);
   return (
-    <Dialog title="Configurações" close={() => !busy && !working && close()}>
+    <Dialog
+      title="Configurações"
+      className="settings-dialog"
+      close={() => !busy && !working && close()}
+    >
       <form
         onSubmit={async (e) => {
           e.preventDefault();
           if (!working && (await save(draft))) close();
         }}
       >
-        <section className="settings-section">
-          <h3>
-            <Monitor size={19} />
-            Tela do painel
-          </h3>
-          <p>Escolha onde o Deck Studio deve abrir.</p>
-          <label>
-            Monitor
-            <select
-              aria-label="Monitor"
-              value={draft.monitor || ""}
-              disabled={!desktop}
-              onChange={(e) =>
-                setDraft({ ...draft, monitor: e.target.value || null })
-              }
-            >
-              <option value="">Monitor principal (automático)</option>
-              {monitors.map((m) => (
-                <option value={m.id} key={m.id}>
-                  {m.name} · {m.width} × {m.height}
-                  {m.primary ? " · Principal" : ""} ·{" "}
-                  {Math.round(m.scale * 100)}%
-                </option>
-              ))}
-              {draft.monitor &&
-                !monitors.some((m) => m.id === draft.monitor) && (
-                  <option value={draft.monitor}>
-                    Monitor salvo · desconectado
-                  </option>
-                )}
-            </select>
-          </label>
-          <button
-            type="button"
-            className="text-button"
-            onClick={() => void refresh()}
-          >
-            <RefreshCw size={15} />
-            Atualizar monitores
-          </button>
-          <label className="check-label">
-            <input
-              type="checkbox"
-              checked={draft.fullscreen}
-              disabled={!desktop}
-              onChange={(e) =>
-                setDraft({ ...draft, fullscreen: e.target.checked })
-              }
-            />
-            Abrir em tela cheia
-          </label>
-          <p className="field-hint">
-            F11 alterna a tela cheia. Esc volta à janela. Se o monitor for
-            desconectado, o painel retorna à tela principal.
-          </p>
-        </section>
-        <section className="settings-section">
-          <h3>Inicialização e fechamento</h3>
-          <label>
-            Ao fechar a janela
-            <select
-              aria-label="Ao fechar a janela"
-              value={draft.lifecycle.closeBehavior}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  lifecycle: {
-                    ...draft.lifecycle,
-                    closeBehavior: e.target
-                      .value as Config["lifecycle"]["closeBehavior"],
-                  },
-                })
-              }
-            >
-              <option value="ask">Perguntar sempre</option>
-              <option value="tray">Minimizar para a bandeja</option>
-              <option value="exit">Encerrar o aplicativo</option>
-            </select>
-          </label>
-          <p className="field-hint">
-            Selecione Perguntar sempre para desfazer uma escolha lembrada. O
-            menu do ícone na bandeja permite encerrar a qualquer momento.
-          </p>
-          <label className="check-label">
-            <input
-              type="checkbox"
-              disabled={!desktop}
-              checked={draft.lifecycle.autostart}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  lifecycle: {
-                    ...draft.lifecycle,
-                    autostart: e.target.checked,
-                  },
-                })
-              }
-            />
-            Iniciar com o Windows
-          </label>
-          <label className="check-label">
-            <input
-              type="checkbox"
-              disabled={!desktop || !draft.lifecycle.autostart}
-              checked={draft.lifecycle.startMinimized}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  lifecycle: {
-                    ...draft.lifecycle,
-                    startMinimized: e.target.checked,
-                  },
-                })
-              }
-            />
-            Iniciar na bandeja ao entrar no Windows
-          </label>
-          <p className="field-hint">
-            Ao abrir pelo atalho, a janela aparece normalmente. Use a versão
-            instalada para iniciar sempre pelo mesmo local.
-          </p>
-        </section>
-        <section className="settings-section">
-          <h3>Fundo e iluminação</h3>
-          <p>Escolha um modelo ou personalize a cor das luzes.</p>
-          <div className="theme-presets">
-            {themes.map((theme) => (
+        <div className="settings-body">
+          <div className="settings-column">
+            <section className="settings-section">
+              <h3>
+                <Monitor size={19} />
+                Tela do painel
+              </h3>
+              <p>Escolha onde o Deck Studio deve abrir.</p>
+              <label>
+                Monitor
+                <select
+                  aria-label="Monitor"
+                  value={draft.monitor || ""}
+                  disabled={!desktop}
+                  onChange={(e) =>
+                    setDraft({ ...draft, monitor: e.target.value || null })
+                  }
+                >
+                  <option value="">Monitor principal (automático)</option>
+                  {monitors.map((m) => (
+                    <option value={m.id} key={m.id}>
+                      {m.name} · {m.width} × {m.height}
+                      {m.primary ? " · Principal" : ""} ·{" "}
+                      {Math.round(m.scale * 100)}%
+                    </option>
+                  ))}
+                  {draft.monitor &&
+                    !monitors.some((m) => m.id === draft.monitor) && (
+                      <option value={draft.monitor}>
+                        Monitor salvo · desconectado
+                      </option>
+                    )}
+                </select>
+              </label>
               <button
-                key={theme.color}
                 type="button"
-                aria-pressed={draft.appearance.background === theme.color}
-                className="theme-preset"
-                style={{ "--theme-color": theme.color } as CSSProperties}
-                onClick={() =>
-                  setDraft({
-                    ...draft,
-                    appearance: {
-                      ...draft.appearance,
-                      background: theme.color,
-                    },
-                  })
-                }
+                className="text-button"
+                onClick={() => void refresh()}
               >
-                <span />
-                {theme.name}
+                <RefreshCw size={15} />
+                Atualizar monitores
               </button>
-            ))}
+              <label className="check-label">
+                <input
+                  type="checkbox"
+                  checked={draft.fullscreen}
+                  disabled={!desktop}
+                  onChange={(e) =>
+                    setDraft({ ...draft, fullscreen: e.target.checked })
+                  }
+                />
+                Abrir em tela cheia
+              </label>
+              <p className="field-hint">
+                F11 alterna a tela cheia. Esc volta à janela. Se o monitor for
+                desconectado, o painel retorna à tela principal.
+              </p>
+            </section>
+            <section className="settings-section">
+              <h3>Inicialização e fechamento</h3>
+              <label>
+                Ao fechar a janela
+                <select
+                  aria-label="Ao fechar a janela"
+                  value={draft.lifecycle.closeBehavior}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      lifecycle: {
+                        ...draft.lifecycle,
+                        closeBehavior: e.target
+                          .value as Config["lifecycle"]["closeBehavior"],
+                      },
+                    })
+                  }
+                >
+                  <option value="ask">Perguntar sempre</option>
+                  <option value="tray">Minimizar para a bandeja</option>
+                  <option value="exit">Encerrar o aplicativo</option>
+                </select>
+              </label>
+              <p className="field-hint">
+                Selecione Perguntar sempre para desfazer uma escolha lembrada. O
+                menu do ícone na bandeja permite encerrar a qualquer momento.
+              </p>
+              <label className="check-label">
+                <input
+                  type="checkbox"
+                  disabled={!desktop}
+                  checked={draft.lifecycle.autostart}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      lifecycle: {
+                        ...draft.lifecycle,
+                        autostart: e.target.checked,
+                      },
+                    })
+                  }
+                />
+                Iniciar com o Windows
+              </label>
+              <label className="check-label">
+                <input
+                  type="checkbox"
+                  disabled={!desktop || !draft.lifecycle.autostart}
+                  checked={draft.lifecycle.startMinimized}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      lifecycle: {
+                        ...draft.lifecycle,
+                        startMinimized: e.target.checked,
+                      },
+                    })
+                  }
+                />
+                Iniciar na bandeja ao entrar no Windows
+              </label>
+              <p className="field-hint">
+                Ao abrir pelo atalho, a janela aparece normalmente. Use a versão
+                instalada para iniciar sempre pelo mesmo local.
+              </p>
+            </section>
+            <section className="data-note">
+              <strong>Seus dados ficam neste computador</strong>
+              <p>
+                Perfis, imagens e preferências são preservados nas atualizações.
+                Uma cópia da gravação anterior é mantida automaticamente.
+              </p>
+              <code>{dataDir}</code>
+              <span>Deck Studio 0.4.2 · By Fagner Lemes</span>
+            </section>
           </div>
-          <label className="custom-color">
-            Cor personalizada{" "}
-            <input
-              type="color"
-              aria-label="Cor do fundo"
-              value={draft.appearance.background || "#385bff"}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  appearance: {
-                    ...draft.appearance,
-                    background: e.target.value,
-                  },
-                })
-              }
-            />
-          </label>
-          <label>
-            Intensidade das luzes{" "}
-            <output>{draft.appearance.glow ?? 80}%</output>
-            <input
-              aria-label="Intensidade das luzes"
-              type="range"
-              min="0"
-              max="100"
-              value={draft.appearance.glow ?? 80}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  appearance: { ...draft.appearance, glow: +e.target.value },
-                })
-              }
-            />
-          </label>
-          <p className="field-hint">
-            A composição mantém suas proporções e se ajusta ao tamanho da
-            janela, sem deformar os botões. Organizar permite arrastar cada
-            quadro para um espaço livre.
-          </p>
-        </section>
-        <section className="settings-section">
-          <h3>Backup do painel</h3>
-          <p>
-            Inclui perfis, páginas, posições, tarefas, atalhos e imagens. Logins
-            dos sites e os programas instalados ficam neste computador.
-          </p>
-          <div className="backup-actions">
-            <button
-              type="button"
-              className="secondary"
-              disabled={!desktop || working || busy}
-              onClick={() =>
-                void backupAction(async () => {
-                  const path = await api.exportBackup();
-                  if (path) setMessage(`Backup salvo em ${path}`);
-                })
-              }
-            >
-              Exportar backup
-            </button>
-            <button
-              type="button"
-              className="secondary"
-              disabled={!desktop || working || busy}
-              onClick={() =>
-                void backupAction(async () => {
-                  setBackup(await api.readBackup());
-                })
-              }
-            >
-              Restaurar backup
-            </button>
-          </div>
-          <p className="field-hint">
-            A exportação usa as configurações já salvas. A restauração preserva
-            seu monitor e a inicialização do Windows, e guarda uma cópia do
-            painel atual antes de substituí-lo. Destinos ausentes poderão ser
-            corrigidos depois.
-          </p>
-          {message && (
-            <p role="status" className="backup-message">
-              {message}
-            </p>
-          )}
-          {backup && (
-            <div className="backup-confirm">
-              <strong>
-                Restaurar {backup.config.profiles.length} perfil(is)?
-              </strong>
-              <p>O painel atual será substituído pelos dados deste arquivo.</p>
+          <div className="settings-column">
+            <section className="settings-section">
+              <h3>Fundo e iluminação</h3>
+              <p>Escolha um modelo ou personalize a cor das luzes.</p>
+              <div className="theme-presets">
+                {themes.map((theme) => (
+                  <button
+                    key={theme.color}
+                    type="button"
+                    aria-pressed={draft.appearance.background === theme.color}
+                    className="theme-preset"
+                    style={{ "--theme-color": theme.color } as CSSProperties}
+                    onClick={() =>
+                      setDraft({
+                        ...draft,
+                        appearance: {
+                          ...draft.appearance,
+                          background: theme.color,
+                        },
+                      })
+                    }
+                  >
+                    <span />
+                    {theme.name}
+                  </button>
+                ))}
+              </div>
+              <label className="custom-color">
+                Cor personalizada{" "}
+                <input
+                  type="color"
+                  aria-label="Cor do fundo"
+                  value={draft.appearance.background || "#385bff"}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      appearance: {
+                        ...draft.appearance,
+                        background: e.target.value,
+                      },
+                    })
+                  }
+                />
+              </label>
+              <label>
+                Intensidade das luzes{" "}
+                <output>{draft.appearance.glow ?? 80}%</output>
+                <input
+                  aria-label="Intensidade das luzes"
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={draft.appearance.glow ?? 80}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      appearance: {
+                        ...draft.appearance,
+                        glow: +e.target.value,
+                      },
+                    })
+                  }
+                />
+              </label>
+              <label>
+                Desfoque do fundo{" "}
+                <output>{draft.appearance.blur ?? 32} px</output>
+                <input
+                  aria-label="Desfoque do fundo"
+                  type="range"
+                  min="0"
+                  max="60"
+                  value={draft.appearance.blur ?? 32}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      appearance: {
+                        ...draft.appearance,
+                        blur: +e.target.value,
+                      },
+                    })
+                  }
+                />
+              </label>
+              <p className="field-hint">
+                Reduza para destacar as luzes ou aumente para suavizar o fundo e
+                o vidro dos quadros. Textos e ícones permanecem nítidos.
+              </p>
+            </section>
+            <section className="settings-section">
+              <h3>Backup do painel</h3>
+              <p>
+                Inclui perfis, páginas, posições, tarefas, atalhos e imagens.
+                Logins dos sites e os programas instalados ficam neste
+                computador.
+              </p>
               <div className="backup-actions">
                 <button
                   type="button"
                   className="secondary"
-                  disabled={working}
-                  onClick={() => setBackup(null)}
-                >
-                  Cancelar restauração
-                </button>
-                <button
-                  type="button"
-                  className="primary"
-                  disabled={working}
+                  disabled={!desktop || working || busy}
                   onClick={() =>
                     void backupAction(async () => {
-                      const config = await api.restoreBackup(backup);
-                      restored(config);
-                      close();
+                      const path = await api.exportBackup();
+                      if (path) setMessage(`Backup salvo em ${path}`);
                     })
                   }
                 >
-                  Confirmar restauração
+                  Exportar backup
+                </button>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={!desktop || working || busy}
+                  onClick={() =>
+                    void backupAction(async () => {
+                      setBackup(await api.readBackup());
+                    })
+                  }
+                >
+                  Restaurar backup
                 </button>
               </div>
-            </div>
-          )}
-        </section>{" "}
-        <section className="data-note">
-          <strong>Seus dados ficam neste computador</strong>
-          <p>
-            Perfis, imagens e preferências são preservados nas atualizações. Uma
-            cópia da gravação anterior é mantida automaticamente.
-          </p>
-          <code>{dataDir}</code>
-          <span>Deck Studio 0.4.1 · By Fagner Lemes</span>
-        </section>
+              <p className="field-hint">
+                A exportação usa as configurações já salvas. A restauração
+                preserva seu monitor e a inicialização do Windows, e guarda uma
+                cópia do painel atual antes de substituí-lo. Destinos ausentes
+                poderão ser corrigidos depois.
+              </p>
+              {message && (
+                <p role="status" className="backup-message">
+                  {message}
+                </p>
+              )}
+              {backup && (
+                <div className="backup-confirm">
+                  <strong>
+                    Restaurar {backup.config.profiles.length} perfil(is)?
+                  </strong>
+                  <p>
+                    O painel atual será substituído pelos dados deste arquivo.
+                  </p>
+                  <div className="backup-actions">
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={working}
+                      onClick={() => setBackup(null)}
+                    >
+                      Cancelar restauração
+                    </button>
+                    <button
+                      type="button"
+                      className="primary"
+                      disabled={working}
+                      onClick={() =>
+                        void backupAction(async () => {
+                          const config = await api.restoreBackup(backup);
+                          restored(config);
+                          close();
+                        })
+                      }
+                    >
+                      Confirmar restauração
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+          </div>
+        </div>
         {(error || saveError) && (
           <p role="alert" className="form-error">
             {error || saveError}

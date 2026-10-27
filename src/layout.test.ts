@@ -6,8 +6,57 @@ import {
   overlaps,
   resizeItem,
   shortcutSlot,
+  fitLayout,
 } from "./layout";
 describe("persistent canvas", () => {
+  it("explicit fit fills the lower row, preserves content and 12 square shortcut slots", () => {
+    const page = initialConfig().profiles[0].pages[0];
+    page.widgets = [
+      "cpu",
+      "gpu",
+      "ram",
+      "calendar",
+      "media",
+      "controls",
+      "tasks",
+      "browser",
+    ].map((k) => ({
+      ...newWidget(k as Parameters<typeof newWidget>[0]),
+      id: k,
+    }));
+    page.buttons = Array.from({ length: 12 }, (_, i) => ({
+      id: `b${i}`,
+      name: `B${i}`,
+      kind: "url",
+      target: "https://example.org",
+      icon: "globe",
+      color: "#ffffff",
+      image: null,
+    }));
+    const before = structuredClone(page),
+      layout = fitLayout(page);
+    expect(page).toEqual(before);
+    expect(layout.media).toEqual({ x: 0, y: 10, w: 6, h: 3 });
+    expect(layout.controls).toEqual({ x: 6, y: 10, w: 9, h: 3 });
+    expect(layout.tasks).toEqual({ x: 15, y: 10, w: 9, h: 3 });
+    for (const b of page.buttons)
+      expect(layout[b.id]).toMatchObject({ w: 3, h: 3 });
+    const rects = Object.values(layout);
+    rects.forEach((r, i) => {
+      expect(r.y + r.h).toBeLessThanOrEqual(13);
+      rects
+        .slice(i + 1)
+        .forEach((other) => expect(overlaps(r, other)).toBe(false));
+    });
+    page.widgets.push({ ...newWidget("network"), id: "net" });
+    const withNetwork = fitLayout(page);
+    expect(withNetwork.net).toEqual({ x: 18, y: 10, w: 6, h: 3 });
+    expect(withNetwork.controls.w).toBe(6);
+    expect(withNetwork.tasks.w).toBe(6);
+    expect(resolveLayout({ ...page, layout: withNetwork })).toEqual(
+      withNetwork,
+    );
+  });
   it("resizes only the browser and fits network below the compact format", () => {
     const layout = {
       browser: { x: 18, y: 4, w: 6, h: 6 },
@@ -26,7 +75,7 @@ describe("persistent canvas", () => {
     page.layout = compact;
     expect(resolveLayout(page).net).toEqual({ x: 18, y: 8, w: 6, h: 2 });
     page.widgets.push({ ...newWidget("media"), id: "music" });
-    expect(resolveLayout(page).music).toEqual({ x: 0, y: 10, w: 8, h: 4 });
+    expect(resolveLayout(page).music).toEqual({ x: 0, y: 10, w: 6, h: 3 });
   });
   it("places a new shortcut exactly at the visible add tile when browser occupies old slots", () => {
     const page = initialConfig().profiles[0].pages[0];

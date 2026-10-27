@@ -1,4 +1,4 @@
-use crate::model::{validate, Config};
+use crate::model::{upgrade, validate, Config};
 use std::{
     fs,
     io::Write,
@@ -15,18 +15,16 @@ fn read(path: &Path) -> Result<Config, String> {
         return Err("Arquivo de configuração excede 32 MB.".into());
     }
     let bytes = fs::read(path).map_err(|e| e.to_string())?;
-    let mut value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+    let value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
     let version = value.get("schemaVersion").and_then(|v| v.as_u64());
-    if !matches!(version, Some(1..=5)) {
+    if !matches!(version, Some(1..=6)) {
         return Err("VERSAO: configuração de outra versão; dados preservados.".into());
     }
-    if version != Some(5) {
-        value["schemaVersion"] = 5.into();
-    }
-    let config: Config = serde_json::from_value(value).map_err(|e| e.to_string())?;
+    let mut config: Config = serde_json::from_value(value).map_err(|e| e.to_string())?;
+    upgrade(&mut config);
     validate(&config)?;
     // Keep original bytes of each prior schema, independent of the rotating backup.
-    if version != Some(5) {
+    if version != Some(6) {
         let backup = path.with_file_name(format!("config.v{}.backup.json", version.unwrap()));
         if !backup.exists() {
             atomic_write(&backup, &bytes)?;
@@ -131,7 +129,7 @@ mod tests {
         fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let mut store = Store::open(dir.path().into()).unwrap();
         let config = store.config.clone().unwrap();
-        assert_eq!(config.schema_version, 5);
+        assert_eq!(config.schema_version, 6);
         assert_eq!(config.profiles[0].name, "Design");
         assert_eq!(
             config.lifecycle.close_behavior,
@@ -149,7 +147,7 @@ mod tests {
                 .config
                 .unwrap()
                 .schema_version,
-            5
+            6
         );
     }
     #[test]
@@ -157,17 +155,42 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let mut old = serde_json::to_value(crate::model::sample()).unwrap();
         old["schemaVersion"] = 2.into();
+        old["appearance"].as_object_mut().unwrap().remove("blur");
         old["lifecycle"] =
             serde_json::json!({"closeBehavior":"tray","autostart":false,"startMinimized":true});
         old["profiles"][0]["pages"][0]["widgets"] = serde_json::json!([
             {"id":"tasks1","kind":"tasks","placement":"bottom","tasks":[{"id":"task1","text":"Projeto preservado","done":true}],"source":null,"mediaMode":"native"},
             {"id":"music1","kind":"media","placement":"bottom","tasks":[],"source":"YouTube Music","mediaMode":"keys"}
         ]);
+        old["profiles"][0]["pages"][0]["layout"] = serde_json::json!({
+            "music1": {"x":8,"y":10,"w":8,"h":4},
+            "tasks1": {"x":16,"y":10,"w":8,"h":4}
+        });
         let bytes = serde_json::to_vec_pretty(&old).unwrap();
         fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let mut store = Store::open(dir.path().into()).unwrap();
         let config = store.config.clone().unwrap();
-        assert_eq!(config.schema_version, 5);
+        assert_eq!(config.schema_version, 6);
+        assert_eq!(config.appearance.blur, 32);
+        let layout = &config.profiles[0].pages[0].layout;
+        assert_eq!(
+            (
+                layout["music1"].x,
+                layout["music1"].y,
+                layout["music1"].w,
+                layout["music1"].h
+            ),
+            (8, 10, 6, 3)
+        );
+        assert_eq!(
+            (
+                layout["tasks1"].x,
+                layout["tasks1"].y,
+                layout["tasks1"].w,
+                layout["tasks1"].h
+            ),
+            (16, 10, 8, 4)
+        );
         assert_eq!(
             config.lifecycle.close_behavior,
             crate::model::CloseBehavior::Tray

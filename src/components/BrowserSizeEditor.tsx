@@ -80,7 +80,8 @@ export default function BrowserSizeEditor({
       </label>
       <p className="widget-intro">
         Quadro: {width * CELL - 12} × {height * CELL - 12}. A altura de 4
-        células acompanha Música e Controles rápidos.
+        células é o formato compacto do navegador. Música usa 3 células de
+        altura.
       </p>
       <label className="browser-check">
         <input

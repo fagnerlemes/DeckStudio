@@ -1,11 +1,37 @@
 import { describe, it, expect } from "vitest";
 import {
   initialConfig,
+  migrateConfig,
+  newWidget,
   reorder,
   validateButton,
   type DeckButton,
 } from "./model";
 describe("profiles and ordering", () => {
+  it("upgrades saved media size in place, defaults blur and preserves customized sizes", () => {
+    const c = initialConfig();
+    c.schemaVersion = 5;
+    delete c.appearance.blur;
+    const page = c.profiles[0].pages[0];
+    page.widgets = [
+      { ...newWidget("media"), id: "music" },
+      { ...newWidget("controls"), id: "controls" },
+    ];
+    page.layout = {
+      music: { x: 7, y: 5, w: 8, h: 4 },
+      controls: { x: 15, y: 5, w: 8, h: 4 },
+    };
+    const next = migrateConfig(c);
+    expect(next.schemaVersion).toBe(6);
+    expect(next.appearance.blur).toBe(32);
+    expect(next.profiles[0].pages[0].layout).toEqual({
+      music: { x: 7, y: 5, w: 6, h: 3 },
+      controls: page.layout.controls,
+    });
+    expect(page.layout.music.w).toBe(8);
+    next.appearance.blur = 0;
+    expect(migrateConfig(next)).toEqual(next);
+  });
   it("creates independent profiles and pages", () => {
     const c = initialConfig();
     expect(c.profiles).toHaveLength(3);

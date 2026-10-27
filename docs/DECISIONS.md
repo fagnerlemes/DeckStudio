@@ -31,3 +31,7 @@ Fontes oficiais consultadas em 26/10/2026:
 - [WebviewBuilder / child webviews](https://docs.rs/tauri/latest/tauri/webview/struct.WebviewBuilder.html)
 - [Capacidades Tauri](https://v2.tauri.app/security/capabilities/)
 - [Segurança WebView2](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/security)
+
+16. **Fullscreen do conteúdo não altera a janela que contém o painel.** Corrigir o evento do runtime para diferenciar WindowContent de Child evita redimensionamento transitório e restauração incorreta. Não interceptar requestFullscreen nos sites nem simular fullscreen com CSS. Manter a dependência local fixada, com licenças e teste de integração Windows.
+17. **Encaixe explícito e prévia.** Reduzir o player não deve mover o layout inteiro durante uma atualização. O comando Ajustar espaços, aplicado pelo usuário, recompõe faixas completas e preserva conteúdo. Arraste continua livre; espaço reservado a atalhos ainda não criados permanece disponível.
+18. **Desfoque é uma preferência de aparência.** Valor validado de 0 a 60 px, salvo junto ao tema e exportado no backup. Texto e ícones não são desfocados.

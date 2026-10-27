@@ -122,7 +122,8 @@ try {
     0,
   );
   let cfg = (await invoke("load_config")).config;
-  expect(cfg.schemaVersion).toBe(5);
+  expect(cfg.schemaVersion).toBe(6);
+  expect(cfg.appearance.blur).toBe(32);
   expect(
     await fs.readFile(path.join(data, "config.v3.backup.json"), "utf8"),
   ).toBe(original);
@@ -134,6 +135,7 @@ try {
   cfg.profiles[0].pages[0].layout.missing = { x: 14, y: 6, w: 3, h: 3 };
   cfg.appearance.background = "#8b36ed";
   cfg.appearance.glow = 95;
+  cfg.appearance.blur = 0;
   await invoke("save_config", { config: cfg });
   expect(await invoke("export_backup")).toBe(backupPath);
   const exported = await invoke("read_backup");
@@ -148,6 +150,7 @@ try {
   expect(restored.monitor).toBeNull();
   expect(restored.fullscreen).toBe(false);
   expect(restored.lifecycle.autostart).toBe(false);
+  expect(restored.appearance.blur).toBe(0);
   expect(restored.profiles[0].pages[0].layout.missing).toEqual({
     x: 14,
     y: 6,
@@ -171,12 +174,22 @@ try {
     .getByRole("button", { name: "Configurações", exact: true })
     .click();
   await page.getByRole("button", { name: "Oceano", exact: true }).click();
+  await page.getByRole("slider", { name: "Desfoque do fundo" }).fill("60");
   await page.getByRole("button", { name: "Aplicar configurações" }).click();
   await expect
     .poll(
       async () => (await invoke("load_config")).config.appearance.background,
     )
     .toBe("#009bc4");
+  expect((await invoke("load_config")).config.appearance.blur).toBe(60);
+  const invalidBlur = structuredClone((await invoke("load_config")).config);
+  invalidBlur.appearance.blur = 61;
+  await expect(invoke("save_config", { config: invalidBlur })).rejects.toThrow(
+    /desfoque/,
+  );
+  report.checks.push(
+    "Blur defaults from older schema, zero survives backup restore, 60 persists from settings and out-of-range 61 is rejected",
+  );
   await page
     .getByRole("button", { name: "Aplicativo movido", exact: true })
     .click({ button: "right" });

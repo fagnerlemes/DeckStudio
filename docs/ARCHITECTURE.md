@@ -84,3 +84,18 @@ Fontes: https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi
 BrowserSizeEditor altera apenas o retângulo do navegador, com validação de colisão. ResizeObserver atualiza a superfície nativa sem recriar a sessão. Um contêiner CSS de tamanho limita a área 16:9 tanto pela largura quanto pela altura disponível; fill ocupa a área inteira. shortcutSlot é compartilhado pelo botão Adicionar e pela atribuição de posição, evitando destinos diferentes.
 
 O pacote desta versão usa scripts/build-patch-0.4.1.ps1 e packaging/patch-0.4.0-0.4.1.nsi. A base 0.4.0 distribuída já corresponde ao payload NSIS instalado; não requer duas variantes de delta. scripts/test-release-0.4.1.ps1 valida instalação e atualização em cópias isoladas e restaura o registro original.
+
+
+## Evolução 0.4.2
+
+O esquema 6 acrescenta appearance.blur (0..60, padrão 32). A mesma preferência alimenta os filtros das luzes e o backdrop-filter dos quadros/lateral/pesquisa; não aplica filter ao conteúdo. A migração Rust e a prévia TypeScript reduzem somente o retângulo antigo 8 × 4 da música para 6 × 3, conservando x/y e vizinhos. Leitura e restauração de backups chamam a mesma migração nativa; o JSON original continua preservado.
+
+fitLayout em layout.ts é uma ação explícita com prévia em FitLayoutDialog. Recompõe o topo, reserva os 12 atalhos 3 × 3 e o navegador 6 × 6 ao lado, e distribui os widgets inferiores em fileiras de três células de altura. Música e Rede mantêm seis células de largura; Controles e Tarefas recebem a largura livre até doze. Com quatro widgets inferiores, cada um usa seis células. O canvas tem mínimo de treze linhas; layouts maiores determinam a própria extensão. O modo Organizar não chama o encaixe nem troca a geometria.
+
+Settings usa corpo rolável com duas colunas e ações fora da rolagem, voltando a uma coluna abaixo de 850 px. O menu de perfil fica na lateral. SystemActions compartilha o diálogo Bluetooth existente com Controles, mantendo somente desligamento no topo.
+
+Tauri 2.12.5 usa tauri-runtime-wry 2.12.3 via patch local reproduzível em src-tauri/vendor. A mudança restringe o handler Windows ContainsFullScreenElementChanged a WebviewKind::WindowContent. O runtime original chamava SetFullscreen na janela pai também para Child. A WebView2 filha continua usando HTML fullscreen normal, preenchendo seu próprio viewport; não há alteração das APIs do site, dos logins, de capacidades ou comandos IPC. O patch deve ser reavaliado em atualização do Tauri. Fontes e licenças MIT/Apache originais estão incluídos.
+
+Referências oficiais: [ContainsFullScreenElement](https://learn.microsoft.com/en-us/dotnet/api/microsoft.web.webview2.core.corewebview2.containsfullscreenelement?view=webview2-dotnet-1.0.2045.28) e [ICoreWebView2](https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/win32/icorewebview2?view=webview2-1.0.3856.49).
+
+A distribuição usa scripts/build-patch-0.4.2.ps1, packaging/patch-0.4.1-0.4.2.nsi e scripts/test-release-0.4.2.ps1. O delta parte do executável instalado oficial 0.4.1 e produz o payload instalado 0.4.2. Os scripts conservam as versões anteriores e verificam preservação da instalação e configuração do usuário.

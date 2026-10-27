@@ -63,6 +63,7 @@ export type Config = {
     gap: number;
     background?: string;
     glow?: number;
+    blur?: number;
   };
   monitor: string | null;
   fullscreen: boolean;
@@ -108,10 +109,16 @@ export function initialConfig(): Config {
     newProfile("Games", "gamepad"),
   ];
   return {
-    schemaVersion: 5,
+    schemaVersion: 6,
     activeProfileId: profiles[0].id,
     profiles,
-    appearance: { tileSize: 172, gap: 16, background: "#385bff", glow: 80 },
+    appearance: {
+      tileSize: 172,
+      gap: 16,
+      background: "#385bff",
+      glow: 80,
+      blur: 32,
+    },
     monitor: null,
     fullscreen: false,
     lifecycle: {
@@ -122,13 +129,14 @@ export function initialConfig(): Config {
   };
 }
 export function migrateConfig(config: Config): Config {
-  if (![1, 2, 3, 4, 5].includes(config.schemaVersion))
+  if (![1, 2, 3, 4, 5, 6].includes(config.schemaVersion))
     throw new Error(
       "Configuração de uma versão mais recente. Seus dados foram preservados.",
     );
   return {
     ...config,
-    schemaVersion: 5,
+    schemaVersion: 6,
+    appearance: { ...config.appearance, blur: config.appearance.blur ?? 32 },
     lifecycle: config.lifecycle || {
       closeBehavior: "ask",
       autostart: false,
@@ -138,6 +146,17 @@ export function migrateConfig(config: Config): Config {
       ...p,
       pages: p.pages.map((pg) => ({
         ...pg,
+        layout: Object.fromEntries(
+          Object.entries(pg.layout || {}).map(([key, rect]) => [
+            key,
+            config.schemaVersion < 6 &&
+            rect.w === 8 &&
+            rect.h === 4 &&
+            pg.widgets?.some((w) => w.id === key && w.kind === "media")
+              ? { ...rect, w: 6, h: 3 }
+              : rect,
+          ]),
+        ),
         widgets: (pg.widgets || []).map((w) => ({
           ...w,
           mediaMode: w.mediaMode || "native",

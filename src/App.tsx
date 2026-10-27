@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   Check,
-  ChevronDown,
   Copy,
   Edit3,
   Grip,
   Layers3,
+  LayoutGrid,
   Maximize2,
   Minimize2,
   Monitor,
@@ -32,6 +32,7 @@ import { Icon } from "./components/Icon";
 import Dialog from "./components/Dialog";
 import ButtonEditor from "./components/ButtonEditor";
 import Settings from "./components/Settings";
+import FitLayoutDialog from "./components/FitLayoutDialog";
 import { WidgetPicker } from "./components/Widgets";
 import { ClosePrompt, SystemActions } from "./components/SystemActions";
 import { useDevices } from "./devices";
@@ -43,6 +44,7 @@ type Modal =
   | { type: "button"; button?: DeckButton }
   | { type: "settings" }
   | { type: "widgets" }
+  | { type: "fit" }
   | { type: "name"; entity: "profile" | "page"; rename?: boolean }
   | {
       type: "delete";
@@ -352,6 +354,7 @@ export default function App() {
         {
           "--ambient": config.appearance.background || "#385bff",
           "--glow": (config.appearance.glow ?? 80) / 100,
+          "--background-blur": `${config.appearance.blur ?? 32}px`,
         } as CSSProperties
       }
     >
@@ -378,23 +381,37 @@ export default function App() {
           </div>
           <nav aria-label="Perfis">
             {config.profiles.map((p) => (
-              <button
+              <div
+                className={`profile-row ${p.id === profile.id ? "selected" : ""}`}
                 key={p.id}
-                disabled={busy}
-                className={`profile-button ${p.id === profile.id ? "active" : ""}`}
-                aria-current={p.id === profile.id ? "page" : undefined}
-                onClick={() => {
-                  setQuery("");
-                  setEditMode(false);
-                  void commit({ ...config, activeProfileId: p.id });
-                }}
               >
-                <Icon name={p.icon} />
-                <span>{p.name}</span>
-                <small>
-                  {p.pages.reduce((n, p) => n + p.buttons.length, 0)}
-                </small>
-              </button>
+                <button
+                  disabled={busy}
+                  className={`profile-button ${p.id === profile.id ? "active" : ""}`}
+                  aria-current={p.id === profile.id ? "page" : undefined}
+                  onClick={() => {
+                    setQuery("");
+                    setEditMode(false);
+                    void commit({ ...config, activeProfileId: p.id });
+                  }}
+                >
+                  <Icon name={p.icon} />
+                  <span>{p.name}</span>
+                  <small>
+                    {p.pages.reduce((n, p) => n + p.buttons.length, 0)}
+                  </small>
+                </button>
+                {p.id === profile.id && (
+                  <button
+                    className="icon-button profile-options"
+                    aria-label="Opções do perfil"
+                    title={`Opções de ${p.name}`}
+                    onClick={(e) => context(e, undefined, "profile")}
+                  >
+                    <MoreHorizontal size={20} />
+                  </button>
+                )}
+              </div>
             ))}
           </nav>
           <div className="sidebar-bottom">
@@ -410,7 +427,7 @@ export default function App() {
               <span>Configurações</span>
             </button>
             <div className="signature">
-              By Fagner Lemes <span>v0.4.1</span>
+              By Fagner Lemes <span>v0.4.2</span>
             </div>
           </div>
         </aside>
@@ -467,56 +484,7 @@ export default function App() {
             </div>
           )}
           <main className="dashboard">
-            <section className="dashboard-heading">
-              <div>
-                <div className="title-line">
-                  <h1>{profile.name}</h1>
-                  <button
-                    className="icon-button"
-                    aria-label="Opções do perfil"
-                    onClick={(e) => context(e, undefined, "profile")}
-                  >
-                    <ChevronDown size={21} />
-                  </button>
-                </div>
-                <p>
-                  {page.buttons.length
-                    ? "Suas ferramentas, a um clique de distância."
-                    : "Seu próximo comando começa aqui."}
-                </p>
-              </div>
-              <div className="heading-actions">
-                <button
-                  className="secondary widget-add-button"
-                  disabled={busy || page.widgets.length >= 12}
-                  onClick={() => openModal({ type: "widgets" })}
-                >
-                  <Plus size={17} />
-                  Adicionar widget
-                </button>
-                <button
-                  className={`secondary ${editMode ? "editing" : ""}`}
-                  aria-pressed={editMode}
-                  onClick={() => setEditMode(!editMode)}
-                >
-                  {editMode ? <Check size={17} /> : <Grip size={17} />}
-                  <span>{editMode ? "Concluir" : "Organizar"}</span>
-                </button>
-                <button
-                  className="primary"
-                  disabled={busy || page.buttons.length >= 12}
-                  title={
-                    page.buttons.length >= 12
-                      ? "As 12 posições estão ocupadas. Adicione outra página."
-                      : undefined
-                  }
-                  onClick={() => openModal({ type: "button" })}
-                >
-                  <Plus size={18} />
-                  Adicionar botão
-                </button>
-              </div>
-            </section>
+            <h1 className="sr-only">{profile.name}</h1>
             <div className="pagebar">
               <div className="page-tabs" role="tablist" aria-label="Páginas">
                 {profile.pages.map((p) => (
@@ -547,6 +515,50 @@ export default function App() {
                   onClick={() => openName("page")}
                 >
                   <Plus size={16} />
+                </button>
+              </div>
+              <div className="heading-actions">
+                <button
+                  className="secondary"
+                  aria-label="Ajustar espaços"
+                  title="Encaixar os quadros e aproveitar a área livre"
+                  disabled={busy}
+                  onClick={() => openModal({ type: "fit" })}
+                >
+                  <LayoutGrid size={17} />
+                  <span>Ajustar espaços</span>
+                </button>
+                <button
+                  className="secondary widget-add-button"
+                  aria-label="Adicionar widget"
+                  disabled={busy || page.widgets.length >= 12}
+                  onClick={() => openModal({ type: "widgets" })}
+                >
+                  <Plus size={17} />
+                  <span>Adicionar widget</span>
+                </button>
+                <button
+                  className={`secondary ${editMode ? "editing" : ""}`}
+                  aria-pressed={editMode}
+                  aria-label={editMode ? "Concluir" : "Organizar"}
+                  onClick={() => setEditMode(!editMode)}
+                >
+                  {editMode ? <Check size={17} /> : <Grip size={17} />}
+                  <span>{editMode ? "Concluir" : "Organizar"}</span>
+                </button>
+                <button
+                  className="primary"
+                  disabled={busy || page.buttons.length >= 12}
+                  aria-label="Adicionar botão"
+                  title={
+                    page.buttons.length >= 12
+                      ? "As 12 posições estão ocupadas. Adicione outra página."
+                      : undefined
+                  }
+                  onClick={() => openModal({ type: "button" })}
+                >
+                  <Plus size={18} />
+                  <span>Adicionar botão</span>
                 </button>
               </div>
               <button
@@ -723,6 +735,19 @@ export default function App() {
                     : [...p.buttons, button],
                 })),
                 "Botão salvo",
+              )
+            }
+          />
+        )}
+        {modal?.type === "fit" && (
+          <FitLayoutDialog
+            page={page}
+            busy={busy}
+            close={closeModal}
+            save={(next) =>
+              commit(
+                pageConfig(() => next),
+                "Espaços ajustados",
               )
             }
           />

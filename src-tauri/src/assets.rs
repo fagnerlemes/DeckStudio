@@ -192,7 +192,7 @@ fn validate_backup(bytes: &[u8]) -> Result<Backup, String> {
     if bytes.len() > 34 * 1024 * 1024 {
         return Err("Backup excede 34 MB.".into());
     }
-    let mut value: serde_json::Value =
+    let value: serde_json::Value =
         serde_json::from_slice(bytes).map_err(|_| "Arquivo de backup inválido.")?;
     if value["format"] != "deck-studio-backup" || value["version"] != 1 {
         return Err("Este arquivo não é um backup compatível do Deck Studio.".into());
@@ -200,12 +200,12 @@ fn validate_backup(bytes: &[u8]) -> Result<Backup, String> {
     let version = value["config"]["schemaVersion"]
         .as_u64()
         .ok_or("Backup sem versão.")?;
-    if !(1..=5).contains(&version) {
+    if !(1..=6).contains(&version) {
         return Err("Backup criado por uma versão incompatível.".into());
     }
-    value["config"]["schemaVersion"] = 5.into();
-    let backup: Backup =
+    let mut backup: Backup =
         serde_json::from_value(value).map_err(|e| format!("Backup inválido: {e}"))?;
+    crate::model::upgrade(&mut backup.config);
     crate::model::validate(&backup.config)?;
     Ok(backup)
 }

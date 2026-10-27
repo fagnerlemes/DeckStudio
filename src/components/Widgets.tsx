@@ -24,11 +24,11 @@ import {
   VolumeX,
   Mic,
   MicOff,
-  Monitor,
   Globe,
 } from "lucide-react";
 import BrowserWidget from "./BrowserWidget";
 import Dialog from "./Dialog";
+import { SystemActions } from "./SystemActions";
 import { desktop } from "../api";
 import { devices, sourceName, type DeviceState } from "../devices";
 import { id, newWidget, type Widget, type WidgetKind } from "../model";
@@ -521,13 +521,7 @@ function Controls({ state }: { state: DeviceState }) {
             {state.audio?.micMuted ? "Ativar microfone" : "Silenciar microfone"}
           </span>
         </button>
-        <button
-          disabled={!desktop || busy}
-          onClick={() => void act(() => devices.settings("display"))}
-        >
-          <Monitor />
-          <span>Configurar tela</span>
-        </button>
+        <SystemActions mode="bluetooth" state={state} />
       </div>
       <label className="volume-label">
         Volume do sistema{" "}
