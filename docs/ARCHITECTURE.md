@@ -103,3 +103,9 @@ A distribuição usa scripts/build-patch-0.4.2.ps1, packaging/patch-0.4.1-0.4.2.
 ## Tema inicial e widgets únicos (0.4.3)
 
 `initialConfig()` aplica `starterPage()` somente quando `load_config` retorna ausência de configuração. O modelo inclui imagens PNG em data URLs, posições explícitas e widgets vazios de dados pessoais. Migração e novos perfis não executam o seed. O catálogo recebe os tipos presentes; `addWidget` valida a inclusão no estado da interface e `validate_widget_additions` valida a transição de configuração na IPC antes de alterar o autostart. A leitura/restauração permanece compatível com duplicatas legadas, sem apagá-las. A validação permite manter/reduzir contagens legadas, mas não aumentá-las. Não há mudança de schema. Novos navegadores usam 9 × 6; posições explícitas preservam tamanhos anteriores.
+
+## Material de vidro e abertura 16:9 (0.4.4)
+
+`material.css`, importado depois dos estilos existentes, concentra o acabamento aprovado. Atalhos e prévia recebem `--glass-color` da cor salva; widgets usam a cor do catálogo. Pseudoelementos desenham bordas e reflexos sem hit testing, alterações no fluxo ou filtros sobre texto. A paisagem do relógio continua independente. Arcos CSS estáticos seguem as preferências existentes; sem recursos remotos, animação contínua ou novas dependências.
+
+`display::reference_size` usa múltiplos inteiros 16 × 9, limitados a 3840 × 2160 e à área útil do monitor menos a margem. `Monitor::work_area` considera a posição da barra de tarefas. A seleção de monitor, recuperação e tela cheia reutilizam o fluxo existente. A preferência por tela cheia não é sobrescrita. Schema permanece 6.

@@ -9,3 +9,4 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
   </React.StrictMode>,
 );
 import "./canvas.css";
+import "./material.css";

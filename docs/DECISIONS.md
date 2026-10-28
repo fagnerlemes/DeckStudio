@@ -39,3 +39,9 @@ Fontes oficiais consultadas em 26/10/2026:
 ## 19. Tema inicial apenas sem dados e bloqueio por página (0.4.3)
 
 O layout solicitado é um padrão de primeira instalação, não uma migração que sobrescreve personalizações. Os ícones do subconjunto Simple Icons/CC0 são incorporados em PNG e seguem no backup; sem dependência de rede na abertura. Tipos de widget são únicos por página para novas inclusões. Duplicatas legadas continuam acessíveis, porque rejeitar toda configuração antiga perderia a possibilidade de editar/remover cópias. O navegador padrão passa a 9 × 6 sem redimensionar instâncias existentes. Ajustar espaços explicita o novo tamanho na prévia e exige a aplicação já prevista no fluxo.
+
+## 20. Vidro aprovado e referência do novo monitor (0.4.4)
+
+O componente CSS aprovado é a referência para atalhos e widgets, com a cor individual existente. Bordas e reflexos são decoração sem eventos de ponteiro; seu desenho não altera células nem produz reorganização automática. Manter controles de cor, intensidade e desfoque evita perder a personalização. Os arcos do fundo são CSS local estático, sem imagens adicionais ou serviços.
+
+O usuário substituiu a referência de monitor por um anúncio UPERFECT 4K 16:9. A abertura em modo janela usa essa proporção, cabendo no monitor atual para avaliar os espaços; não trava o redimensionamento nem substitui a preferência por tela cheia. A comprovação de toque no hardware novo fica para quando estiver disponível.

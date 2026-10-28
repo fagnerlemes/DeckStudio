@@ -1,6 +1,6 @@
-# Deck Studio 0.4.3
+# Deck Studio 0.4.4
 
-Veja [novidades, atualização por patch e backup](docs/RELEASE-0.4.3.md).
+Veja [novidades, atualização por patch e backup](docs/RELEASE-0.4.4.md).
 
 
 Painel desktop para transformar um monitor Windows em uma central pessoal de aplicativos, arquivos, pastas e sites. Interface em português, desenvolvida para mouse, com tema azul escuro inspirado nas referências fornecidas pelo usuário.
@@ -17,6 +17,8 @@ Painel desktop para transformar um monitor Windows em uma central pessoal de apl
 - Widgets opcionais por página: CPU, GPU, RAM, relógio/calendário, música, controles rápidos, tarefas, navegador e Rede com download/upload juntos.
 - **12 atalhos quadrados em 6 × 2**. O navegador novo usa **9 × 6 células**, com área de vídeo em **16:9**; em Ajustar espaços, fica abaixo das duas fileiras de atalhos, ao lado dos demais widgets. Composição completa verificada de 1280 × 800 a 2560 × 1600; janelas muito pequenas e páginas mais densas usam rolagem; Organizar mantém a mesma composição.
 - Barra de título integrada, lateral arredondada, sete modelos de fundo com cor, iluminação e desfoque ajustáveis, superfícies com desfoque e maior contraste na pesquisa e nos botões. Ícones e textos permanecem nítidos.
+- Vidro com reflexo diagonal, bordas luminosas e cor individual em todos os atalhos e widgets. O fundo usa arcos e halos, ajustáveis pelas mesmas preferências.
+- A janela abre em **16:9**, referência do novo monitor UPERFECT, reduzida para caber na área útil do monitor atual. A seleção de monitor e a preferência por tela cheia continuam funcionando. Layout inicial verificado de 1280 × 720 a 3840 × 2160, sem rolagem.
 - Desligamento no topo; volume, silenciar áudio, silenciar microfone e Bluetooth no widget de controles.
 - Fechamento com pergunta, opção de lembrar bandeja/encerrar e reversão nas configurações. Inicialização opcional com o Windows, inclusive minimizada na bandeja.
 
@@ -24,7 +26,7 @@ Na primeira abertura sem dados salvos, Design recebe o tema inicial com seis sit
 
 ## Uso
 
-1. Feche a versão anterior pela bandeja e instale `Deck Studio_0.4.3_x64-setup.exe`, ou execute a versão sem instalador entregue em `output/0.4.3`.
+1. Feche a versão anterior pela bandeja e aplique o patch 0.4.3 → 0.4.4, instale `Deck Studio_0.4.4_x64-setup.exe`, ou execute a versão sem instalador entregue em `output/0.4.4`.
 2. Em **Configurações**, selecione o monitor e, se desejar, marque **Abrir em tela cheia**.
 3. Use **Adicionar botão** (ou clique direito na grade), escolha a ação e o destino, personalize e salve.
 4. Clique no botão para abrir. Use **Organizar** para arrastar ou editar com um clique.
@@ -115,4 +117,4 @@ Veja [arquitetura](docs/ARCHITECTURE.md), [decisões](docs/DECISIONS.md), [valid
 
 
 
-Procedimento para reproduzir o pacote 0.4.3: `npm run package`, `scripts/test-release-0.4.3.ps1 -StageOnly` (com o instalador oficial 0.4.2 arquivado), `scripts/build-patch-0.4.3.ps1`, `scripts/test-release-0.4.3.ps1`. Consulte [validação 0.4.3](docs/VALIDATION-0.4.3.md). O staging conserva em output o executável exatamente como instalado pelo NSIS, porque o Tauri restaura o marcador UNK no binário de target depois de empacotar.
+Procedimento para reproduzir o pacote 0.4.4: `npm run package`, `scripts/test-release-0.4.4.ps1 -StageOnly` (com o instalador oficial 0.4.3 arquivado), `scripts/build-patch-0.4.4.ps1`, `scripts/test-release-0.4.4.ps1`. Consulte [validação 0.4.4](docs/VALIDATION-0.4.4.md). O staging conserva em output o executável exatamente como instalado pelo NSIS, porque o Tauri restaura o marcador UNK no binário de target depois de empacotar.

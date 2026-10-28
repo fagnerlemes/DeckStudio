@@ -1,0 +1,212 @@
+/* Approved glass material. Decoration never participates in layout or hit testing. */
+.deck-canvas .deck-tile,
+.deck-tile.preview-tile {
+  --glass-color: var(--tile-color);
+}
+.deck-canvas .widget-card {
+  --glass-color: var(--widget-color);
+}
+.deck-canvas .deck-tile,
+.deck-tile.preview-tile,
+.deck-canvas .widget-card {
+  position: relative;
+  isolation: isolate;
+  border-radius: 26px;
+  border: 1px solid color-mix(in srgb, var(--glass-color) 48%, #dceeff66);
+  color: #f2f7ff;
+  background:
+    linear-gradient(133deg, #d1e6ff20 0%, #a3c9ff08 35.8%, transparent 36.3%),
+    radial-gradient(
+      ellipse at 0% 100%,
+      color-mix(in srgb, var(--glass-color) 22%, transparent),
+      transparent 66%
+    ),
+    radial-gradient(
+      ellipse at 100% 0%,
+      color-mix(in srgb, var(--glass-color) 15%, transparent),
+      transparent 59%
+    ),
+    linear-gradient(
+      150deg,
+      color-mix(in srgb, var(--glass-color) 24%, #0b1730f0),
+      color-mix(in srgb, var(--glass-color) 7%, #060e25f5) 58%,
+      color-mix(in srgb, var(--glass-color) 20%, #0b2048f0)
+    );
+  box-shadow:
+    inset 0 2px 3px #d0e8ff61,
+    inset 2px 2px 14px color-mix(in srgb, var(--glass-color) 56%, transparent),
+    inset -2px -4px 18px color-mix(in srgb, var(--glass-color) 58%, transparent),
+    0 1px 2px #9bbfff40,
+    0 10px 20px #01061570,
+    0 0 18px color-mix(in srgb, var(--glass-color) 12%, transparent);
+  backdrop-filter: blur(var(--background-blur, 32px)) saturate(135%);
+}
+.deck-canvas .deck-tile::before,
+.deck-tile.preview-tile::before,
+.deck-canvas .widget-card::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    #e7f9ffed 0%,
+    color-mix(in srgb, var(--glass-color) 65%, #dcfaff) 16%,
+    #4b77fc20 37%,
+    #3347a118 55%,
+    color-mix(in srgb, var(--glass-color) 65%, #9d7cfa80) 72%,
+    #a7eaffbf 90%,
+    #e6fcfff0 100%
+  );
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+.deck-canvas .deck-tile::after,
+.deck-tile.preview-tile::after,
+.deck-canvas .widget-card::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 2px;
+  border-radius: 23px;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 80% 10% at 45% 1%,
+      color-mix(in srgb, var(--glass-color) 55%, #c7edffb0),
+      transparent 77%
+    ),
+    radial-gradient(
+      ellipse 12% 75% at 1% 59%,
+      color-mix(in srgb, var(--glass-color) 58%, transparent),
+      transparent 80%
+    ),
+    radial-gradient(
+      ellipse 92% 14% at 72% 101%,
+      color-mix(in srgb, var(--glass-color) 60%, #b7eaffc0),
+      transparent 75%
+    ),
+    radial-gradient(
+      ellipse 12% 68% at 101% 72%,
+      color-mix(in srgb, var(--glass-color) 60%, #8464ff30),
+      transparent 75%
+    );
+  box-shadow:
+    inset 0 0 1px #e4f5ffb3,
+    inset 0 0 14px color-mix(in srgb, var(--glass-color) 20%, transparent);
+}
+.deck-canvas .deck-tile > *,
+.deck-tile.preview-tile > * {
+  position: relative;
+  z-index: 1;
+}
+.deck-canvas .widget-card::after {
+  z-index: -1;
+  opacity: 0.72;
+}
+.deck-canvas .deck-tile > .repair-target {
+  position: absolute;
+}
+.deck-canvas .tile-icon,
+.deck-tile.preview-tile .tile-icon {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: #f2f7ff;
+  filter: drop-shadow(0 3px 5px #0006);
+}
+.deck-canvas .deck-tile strong,
+.deck-tile.preview-tile strong {
+  color: #f6faff;
+  text-shadow: 0 2px 6px #0008;
+}
+.deck-canvas .widget-calendar .clock-face {
+  border-radius: 25px 0 0 25px;
+}
+/* Keep the landscape visible, with the same glass rim over both halves. */
+.deck-canvas .widget-calendar::after {
+  z-index: 2;
+  opacity: 0.7;
+}
+.deck-canvas .quick-controls button {
+  background: linear-gradient(140deg, #c6e5ff14, #08122275);
+  box-shadow:
+    inset 0 1px 2px #d4edff40,
+    inset 0 -2px 6px #508cff18;
+}
+.deck-canvas .deck-tile {
+  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .deck-canvas:not(.is-editing) .deck-tile:hover,
+  .deck-tile.preview-tile:hover {
+    box-shadow:
+      inset 0 2px 3px #e7f6ff80,
+      inset 2px 2px 20px color-mix(in srgb, var(--glass-color) 68%, transparent),
+      inset -2px -4px 22px
+        color-mix(in srgb, var(--glass-color) 72%, transparent),
+      0 1px 2px #b8d7ff88,
+      0 10px 20px #01061570,
+      0 0 22px color-mix(in srgb, var(--glass-color) 24%, transparent);
+  }
+}
+.deck-canvas:not(.is-editing) .deck-tile:active {
+  transform: scale(0.975);
+}
+.deck-canvas .deck-tile:focus-visible {
+  outline: 3px solid #e5faff;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .deck-canvas .deck-tile {
+    transition: none;
+  }
+  .deck-canvas:not(.is-editing) .deck-tile:active {
+    transform: none;
+  }
+}
+
+/* Luminous arcs with a dark center, shared by the canvas and theme swatches. */
+.canvas-layout,
+.theme-preset > span {
+  --light-color: var(--ambient, #385bff);
+  --light-core: color-mix(in srgb, var(--light-color) 50%, #bcf5ff);
+  --light-ribbons:
+    radial-gradient(
+      ellipse 49% 83% at 5% 92%,
+      transparent 44%,
+      color-mix(in srgb, var(--light-color) 24%, transparent) 49%,
+      var(--light-color) 54%,
+      var(--light-core) 57%,
+      color-mix(in srgb, var(--light-color) 65%, transparent) 61%,
+      transparent 71%
+    ),
+    radial-gradient(
+      ellipse 41% 66% at 98% 2%,
+      transparent 43%,
+      color-mix(in srgb, var(--light-color) 45%, transparent) 51%,
+      var(--light-core) 55%,
+      var(--light-color) 59%,
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 24% 23% at 56% 110%,
+      color-mix(in srgb, var(--light-color) 80%, transparent),
+      transparent 85%
+    );
+  background: #050813;
+}
+.canvas-layout::before {
+  background: var(--light-ribbons);
+  opacity: var(--glow);
+  filter: blur(var(--background-blur));
+}
+.theme-preset > span {
+  --light-color: var(--theme-color);
+  background: var(--light-ribbons), #050813;
+}
