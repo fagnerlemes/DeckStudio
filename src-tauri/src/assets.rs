@@ -200,7 +200,7 @@ fn validate_backup(bytes: &[u8]) -> Result<Backup, String> {
     let version = value["config"]["schemaVersion"]
         .as_u64()
         .ok_or("Backup sem versão.")?;
-    if !(1..=6).contains(&version) {
+    if !(1..=7).contains(&version) {
         return Err("Backup criado por uma versão incompatível.".into());
     }
     let mut backup: Backup =

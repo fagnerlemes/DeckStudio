@@ -10,3 +10,5 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
 );
 import "./canvas.css";
 import "./material.css";
+
+import "./resize.css";

@@ -17,14 +17,14 @@ fn read(path: &Path) -> Result<Config, String> {
     let bytes = fs::read(path).map_err(|e| e.to_string())?;
     let value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
     let version = value.get("schemaVersion").and_then(|v| v.as_u64());
-    if !matches!(version, Some(1..=6)) {
+    if !matches!(version, Some(1..=7)) {
         return Err("VERSAO: configuração de outra versão; dados preservados.".into());
     }
     let mut config: Config = serde_json::from_value(value).map_err(|e| e.to_string())?;
     upgrade(&mut config);
     validate(&config)?;
     // Keep original bytes of each prior schema, independent of the rotating backup.
-    if version != Some(6) {
+    if version != Some(7) {
         let backup = path.with_file_name(format!("config.v{}.backup.json", version.unwrap()));
         if !backup.exists() {
             atomic_write(&backup, &bytes)?;
@@ -116,6 +116,31 @@ pub(crate) fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), String> {
 mod tests {
     use super::*;
     #[test]
+    fn v6_layout_is_preserved_and_sensor_drive_roundtrips() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut old = serde_json::to_value(crate::model::sample()).unwrap();
+        old["schemaVersion"] = 6.into();
+        let bytes = serde_json::to_vec(&old).unwrap();
+        fs::write(dir.path().join("config.json"), &bytes).unwrap();
+        let upgraded = Store::open(dir.path().into()).unwrap().config.unwrap();
+        assert_eq!(upgraded.schema_version, 7);
+        assert_eq!(
+            fs::read(dir.path().join("config.v6.backup.json")).unwrap(),
+            bytes
+        );
+        let mut new = serde_json::to_value(upgraded).unwrap();
+        assert_eq!(new["profiles"], old["profiles"]);
+        new["profiles"][0]["pages"][0]["widgets"] = serde_json::json!([{"id":"disk-widget","kind":"storage","placement":"bottom","tasks":[],"source":null,"drive":"D:\\"}]);
+        let config: Config = serde_json::from_value(new.clone()).unwrap();
+        validate(&config).unwrap();
+        assert_eq!(
+            serde_json::to_value(config).unwrap()["profiles"][0]["pages"][0]["widgets"][0]["drive"],
+            "D:\\"
+        );
+        new["profiles"][0]["pages"][0]["widgets"][0]["drive"] = "C:\\Windows".into();
+        assert!(validate(&serde_json::from_value(new).unwrap()).is_err());
+    }
+    #[test]
     fn migrates_v1_without_losing_profiles_and_keeps_original() {
         let dir = tempfile::tempdir().unwrap();
         let mut old = serde_json::to_value(crate::model::sample()).unwrap();
@@ -129,7 +154,7 @@ mod tests {
         fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let mut store = Store::open(dir.path().into()).unwrap();
         let config = store.config.clone().unwrap();
-        assert_eq!(config.schema_version, 6);
+        assert_eq!(config.schema_version, 7);
         assert_eq!(config.profiles[0].name, "Design");
         assert_eq!(
             config.lifecycle.close_behavior,
@@ -147,7 +172,7 @@ mod tests {
                 .config
                 .unwrap()
                 .schema_version,
-            6
+            7
         );
     }
     #[test]
@@ -170,7 +195,7 @@ mod tests {
         fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let mut store = Store::open(dir.path().into()).unwrap();
         let config = store.config.clone().unwrap();
-        assert_eq!(config.schema_version, 6);
+        assert_eq!(config.schema_version, 7);
         assert_eq!(config.appearance.blur, 32);
         let layout = &config.profiles[0].pages[0].layout;
         assert_eq!(

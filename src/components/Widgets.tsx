@@ -1,6 +1,8 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   CircuitBoard,
+  Thermometer,
+  HardDrive,
   Network,
   ArrowDown,
   ArrowUp,
@@ -36,6 +38,24 @@ import { id, newWidget, type Widget, type WidgetKind } from "../model";
 import "./widgets.css";
 
 export const widgetCatalog = {
+  cputemp: {
+    name: "Temp. CPU",
+    detail: "Temperatura pelo leitor integrado",
+    icon: Thermometer,
+    color: "#ffb879",
+  },
+  gputemp: {
+    name: "Temp. GPU",
+    detail: "Temperatura pelo driver NVIDIA ou leitor integrado",
+    icon: Thermometer,
+    color: "#d6a0ff",
+  },
+  storage: {
+    name: "Armazenamento",
+    detail: "Espaço total, usado e livre da unidade escolhida",
+    icon: HardDrive,
+    color: "#88d6b8",
+  },
   network: {
     name: "Rede",
     detail: "Velocidade de download e upload em tempo real",
@@ -322,11 +342,23 @@ function Media({
     [error, setError] = useState("");
   const [options, setOptions] = useState(false);
   const sessions = state.media.sessions;
+  const automaticSource = useRef<string | null>(null);
   const session = widget.source
     ? sessions.find((s) => s.id === widget.source)
-    : sessions.find((s) => /youtube|music/i.test(s.id)) ||
+    : sessions.find((s) => s.id === automaticSource.current) ||
+      sessions.find((s) => /youtube|music/i.test(s.id)) ||
       sessions.find((s) => s.id === state.media.current) ||
       sessions[0];
+  useEffect(() => {
+    if (!widget.source && session) automaticSource.current = session.id;
+    setError("");
+  }, [
+    widget.source,
+    session?.id,
+    session?.title,
+    session?.playing,
+    state.media.current,
+  ]);
   const act = async (action: "toggle" | "previous" | "next") => {
     if (!session || busy) return;
     setBusy(true);
@@ -397,7 +429,7 @@ function Media({
           </select>
           <label
             className="media-mode"
-            title="Usa as teclas multimídia do Windows. Disponível quando este player é a sessão de mídia ativa."
+            title="Usa teclas multimídia quando este player é a sessão ativa; nos outros casos, tenta o controle direto do aplicativo."
           >
             <input
               type="checkbox"
@@ -413,8 +445,8 @@ function Media({
           </label>
           <p className="widget-intro">
             Use a compatibilidade se o player não responder aos controles
-            nativos. Nesse modo, o player selecionado precisa ser a sessão de
-            mídia ativa do Windows.
+            nativos. Quando outro vídeo estiver ativo, o Deck tenta o controle
+            direto do player selecionado, sem enviar teclas para o outro vídeo.
           </p>
           <button className="button primary" onClick={() => setOptions(false)}>
             Concluir
@@ -502,6 +534,8 @@ function Controls({ state }: { state: DeviceState }) {
     <div className="controls-widget">
       <div className="quick-controls">
         <button
+          aria-label={state.audio?.muted ? "Ativar áudio" : "Silenciar áudio"}
+          title={state.audio?.muted ? "Ativar áudio" : "Silenciar áudio"}
           aria-pressed={state.audio?.muted ?? false}
           disabled={busy || state.audio?.muted == null}
           onClick={() =>
@@ -514,6 +548,12 @@ function Controls({ state }: { state: DeviceState }) {
           <span>{state.audio?.muted ? "Ativar áudio" : "Silenciar áudio"}</span>
         </button>
         <button
+          aria-label={
+            state.audio?.micMuted ? "Ativar microfone" : "Silenciar microfone"
+          }
+          title={
+            state.audio?.micMuted ? "Ativar microfone" : "Silenciar microfone"
+          }
           aria-pressed={state.audio?.micMuted ?? false}
           disabled={busy || state.audio?.micMuted == null}
           onClick={() =>
@@ -737,9 +777,166 @@ export function WidgetCard({
         <Controls state={state} />
       ) : widget.kind === "tasks" ? (
         <Tasks widget={widget} change={change} busy={busy} />
+      ) : widget.kind === "cputemp" || widget.kind === "gputemp" ? (
+        <TemperatureWidget kind={widget.kind} state={state} />
+      ) : widget.kind === "storage" ? (
+        <StorageWidget
+          widget={widget}
+          state={state}
+          change={change}
+          busy={busy}
+        />
       ) : (
         <Metric kind={widget.kind} state={state} />
       )}
     </article>
+  );
+}
+
+function TemperatureWidget({
+  kind,
+  state,
+}: {
+  kind: "cputemp" | "gputemp";
+  state: DeviceState;
+}) {
+  const [installError, setInstallError] = useState("");
+  const [authorizing, setAuthorizing] = useState(false);
+  useEffect(() => {
+    setAuthorizing(false);
+  }, [state.hardware?.sampledAt]);
+  const fresh = state.hardware && Date.now() - state.hardware.sampledAt < 15000;
+  const value = fresh
+    ? state.hardware?.[kind === "cputemp" ? "cpuTemperature" : "gpuTemperature"]
+    : null;
+  return (
+    <div className="temperature-widget">
+      <div className="metric-value">
+        {value ? Math.round(value.celsius) : "—"}
+        {value && <span>°C</span>}
+      </div>
+      <div
+        className="sensor-detail"
+        title={value ? `${value.sensor} · ${value.source}` : undefined}
+      >
+        {value
+          ? value.sensor
+          : !desktop
+            ? "Leitura no aplicativo Windows"
+            : state.errors.hardware
+              ? "Não foi possível atualizar o sensor."
+              : kind === "cputemp"
+                ? state.hardware?.driverInstalled
+                  ? "A leitura pode exigir autorização de administrador."
+                  : "Ative o driver do leitor integrado para ler a CPU."
+                : "Sensor indisponível no driver ou leitor integrado."}
+      </div>
+      {value && <p className="sensor-note">{value.source}</p>}
+      {!value && desktop && state.hardware?.driverInstalled && (
+        <button
+          className="sensor-setup"
+          disabled={authorizing}
+          title="Autoriza somente o leitor de sensores nesta sessão. A interface continua sem privilégios de administrador."
+          onClick={() => {
+            setAuthorizing(true);
+            setInstallError("");
+            void devices.authorizeSensors().catch((e) => {
+              setAuthorizing(false);
+              setInstallError(String(e));
+            });
+          }}
+        >
+          {authorizing ? "Aguardando autorização…" : "Autorizar leitura"}
+        </button>
+      )}
+      {!value && state.hardware?.sensorStatus && (
+        <small className="sensor-note">{state.hardware.sensorStatus}</small>
+      )}
+      {!value && desktop && !state.hardware?.driverInstalled && (
+        <button
+          className="sensor-setup"
+          onClick={() => {
+            setInstallError("");
+            void devices
+              .installSensorDriver()
+              .catch((e) => setInstallError(String(e)));
+          }}
+        >
+          Ativar sensores
+        </button>
+      )}
+      {installError && <small role="alert">{installError}</small>}
+    </div>
+  );
+}
+const capacity = (bytes: number) => {
+  const tb = bytes >= 1024 ** 4;
+  return `${(bytes / 1024 ** (tb ? 4 : 3)).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} ${tb ? "TiB" : "GiB"}`;
+};
+function StorageWidget({
+  widget,
+  state,
+  change,
+  busy,
+}: {
+  widget: Widget;
+  state: DeviceState;
+  change: (w: Widget) => Promise<boolean>;
+  busy: boolean;
+}) {
+  const fresh = state.hardware && Date.now() - state.hardware.sampledAt < 15000;
+  const drives = fresh ? state.hardware?.drives || [] : [];
+  const selected = widget.drive
+    ? drives.find((d) => d.id === widget.drive)
+    : drives.find((d) => d.id === "C:\\") || drives[0];
+  const used = selected ? selected.totalBytes - selected.freeBytes : 0;
+  return (
+    <div className="storage-widget">
+      <select
+        className="drive-select"
+        aria-label="Unidade de armazenamento"
+        value={widget.drive || ""}
+        disabled={busy}
+        onChange={(e) =>
+          void change({ ...widget, drive: e.target.value || null })
+        }
+      >
+        <option value="">
+          Automático{selected && !widget.drive ? ` · ${selected.id}` : ""}
+        </option>
+        {drives.map((d) => (
+          <option key={d.id} value={d.id}>
+            {d.id} {d.name}
+          </option>
+        ))}
+        {widget.drive && !drives.some((d) => d.id === widget.drive) && (
+          <option value={widget.drive}>{widget.drive} · indisponível</option>
+        )}
+      </select>
+      {selected ? (
+        <>
+          <div className="storage-value">
+            {capacity(selected.freeBytes)} <small>livres</small>
+          </div>
+          <progress
+            aria-label="Espaço utilizado"
+            value={used}
+            max={selected.totalBytes}
+          />
+          <div className="storage-details">
+            <span>{capacity(used)} usados</span>
+            <span>{capacity(selected.totalBytes)} no total</span>
+          </div>
+        </>
+      ) : (
+        <p className="sensor-detail">
+          {!desktop
+            ? "Unidades disponíveis no aplicativo Windows."
+            : widget.drive
+              ? "Unidade desconectada ou indisponível."
+              : "Aguardando as unidades locais…"}
+        </p>
+      )}
+    </div>
   );
 }

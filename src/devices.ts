@@ -18,6 +18,15 @@ export type AudioState = {
   muted: boolean | null;
   micMuted: boolean | null;
 };
+export type Temperature = { celsius: number; source: string; sensor: string };
+export type Hardware = {
+  cpuTemperature: Temperature | null;
+  driverInstalled: boolean;
+  sensorStatus: string;
+  gpuTemperature: Temperature | null;
+  drives: { id: string; name: string; totalBytes: number; freeBytes: number }[];
+  sampledAt: number;
+};
 export type Radio = {
   name: string;
   state: "on" | "off" | "disabled" | "unknown";
@@ -43,6 +52,9 @@ async function native<T>(
   return invoke<T>(command, args);
 }
 export const devices = {
+  authorizeSensors: () => native<void>("authorize_sensor_access"),
+  installSensorDriver: () => native<boolean>("install_sensor_driver"),
+  hardware: () => native<Hardware>("hardware_snapshot"),
   audio: () => native<AudioState>("audio_snapshot"),
   audioControl: (action: "volume" | "mute" | "microphone", value: number) =>
     native<void>("audio_control", { action, value }),
@@ -63,6 +75,7 @@ export const devices = {
     native<void>("close_panel", { behavior }),
 };
 export function useDevices(widgets: Widget[]) {
+  const [hardware, setHardware] = useState<Hardware | null>(null);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [audio, setAudio] = useState<AudioState | null>(null);
   const [radios, setRadios] = useState<Radio[]>([]);
@@ -74,17 +87,17 @@ export function useDevices(widgets: Widget[]) {
   const [revision, setRevision] = useState(0);
   const refresh = useCallback(() => setRevision((n) => n + 1), []);
   const kinds = [...new Set(widgets.map((w) => w.kind))].sort().join(",");
-  const inFlight = useRef(false);
+  const inFlight = useRef(new Set<string>());
   useEffect(() => {
     if (!desktop) return;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
     async function poll() {
-      if (inFlight.current) {
+      if (inFlight.current.has("display")) {
         timer = setTimeout(poll, 500);
         return;
       }
-      inFlight.current = true;
+      inFlight.current.add("display");
       try {
         const state = await native<{ visible: boolean }>("display_state");
         if (stopped || !state.visible) return;
@@ -93,6 +106,8 @@ export function useDevices(widgets: Widget[]) {
           get: () => Promise<T>,
           set: (data: T) => void,
         ) => {
+          if (inFlight.current.has(key)) return;
+          inFlight.current.add(key);
           try {
             const result = await get();
             if (!stopped) {
@@ -105,9 +120,14 @@ export function useDevices(widgets: Widget[]) {
                 ...e,
                 [key]: String(error).replace(/^Error: /, ""),
               }));
+          } finally {
+            inFlight.current.delete(key);
           }
         };
-        await Promise.allSettled([
+        void Promise.allSettled([
+          ...(/cputemp|gputemp|storage/.test(kinds)
+            ? [read("hardware", devices.hardware, setHardware)]
+            : []),
           read("bluetooth", devices.bluetooth, setRadios),
           ...(/cpu|gpu|ram|network/.test(kinds)
             ? [read("metrics", devices.metrics, setMetrics)]
@@ -129,7 +149,7 @@ export function useDevices(widgets: Widget[]) {
             bluetooth: String(error),
           }));
       } finally {
-        inFlight.current = false;
+        inFlight.current.delete("display");
         if (!stopped) timer = setTimeout(poll, 2500);
       }
     }
@@ -139,7 +159,7 @@ export function useDevices(widgets: Widget[]) {
       clearTimeout(timer);
     };
   }, [kinds, revision]);
-  return { metrics, audio, radios, media, errors, refresh };
+  return { metrics, hardware, audio, radios, media, errors, refresh };
 }
 export type DeviceState = ReturnType<typeof useDevices>;
 export const sourceName = (source: string) =>

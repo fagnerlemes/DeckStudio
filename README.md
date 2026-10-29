@@ -1,6 +1,6 @@
-# Deck Studio 0.4.4
+# Deck Studio 0.5.0
 
-Veja [novidades, atualização por patch e backup](docs/RELEASE-0.4.4.md).
+Veja [novidades, sensores e atualização por patch](docs/RELEASE-0.5.0.md), [validação](docs/VALIDATION-0.5.0.md) e [possibilidades futuras](docs/XENEON-IDEAS.md).
 
 
 Painel desktop para transformar um monitor Windows em uma central pessoal de aplicativos, arquivos, pastas e sites. Interface em português, desenvolvida para mouse, com tema azul escuro inspirado nas referências fornecidas pelo usuário.
@@ -14,10 +14,11 @@ Painel desktop para transformar um monitor Windows em uma central pessoal de apl
 - Seleção de monitor, tela cheia (F11), saída por Esc e recuperação no monitor principal após mudança de topologia.
 - Dados em `%LOCALAPPDATA%\com.fagnerlemes.deckstudio`, fora da instalação, com gravação atômica e backup anterior.
 - Instância única e instalador Windows `.exe` NSIS por usuário.
-- Widgets opcionais por página: CPU, GPU, RAM, relógio/calendário, música, controles rápidos, tarefas, navegador e Rede com download/upload juntos.
+- Widgets opcionais por página: CPU, GPU, RAM, relógio/calendário, música, controles rápidos, tarefas, navegador, Rede, temperaturas de CPU/GPU e armazenamento com seleção de unidade.
+- Redimensionamento dos widgets pelas bordas/cantos em Organizar, com encaixe em células livres e limites por conteúdo. Rede pode ser vertical; controles compactos mantêm ícones, dicas e volume.
 - **12 atalhos quadrados em 6 × 2**. O navegador novo usa **9 × 6 células**, com área de vídeo em **16:9**; em Ajustar espaços, fica abaixo das duas fileiras de atalhos, ao lado dos demais widgets. Composição completa verificada de 1280 × 800 a 2560 × 1600; janelas muito pequenas e páginas mais densas usam rolagem; Organizar mantém a mesma composição.
 - Barra de título integrada, lateral arredondada, sete modelos de fundo com cor, iluminação e desfoque ajustáveis, superfícies com desfoque e maior contraste na pesquisa e nos botões. Ícones e textos permanecem nítidos.
-- Vidro com reflexo diagonal, bordas luminosas e cor individual em todos os atalhos e widgets. O fundo usa arcos e halos, ajustáveis pelas mesmas preferências.
+- Vidro translúcido com reflexo diagonal, bordas luminosas e cor individual em todos os atalhos e widgets; o fundo interage com a superfície. Arcos e halos são ajustáveis pelas mesmas preferências.
 - A janela abre em **16:9**, referência do novo monitor UPERFECT, reduzida para caber na área útil do monitor atual. A seleção de monitor e a preferência por tela cheia continuam funcionando. Layout inicial verificado de 1280 × 720 a 3840 × 2160, sem rolagem.
 - Desligamento no topo; volume, silenciar áudio, silenciar microfone e Bluetooth no widget de controles.
 - Fechamento com pergunta, opção de lembrar bandeja/encerrar e reversão nas configurações. Inicialização opcional com o Windows, inclusive minimizada na bandeja.
@@ -26,7 +27,7 @@ Na primeira abertura sem dados salvos, Design recebe o tema inicial com seis sit
 
 ## Uso
 
-1. Feche a versão anterior pela bandeja e aplique o patch 0.4.3 → 0.4.4, instale `Deck Studio_0.4.4_x64-setup.exe`, ou execute a versão sem instalador entregue em `output/0.4.4`.
+1. Feche a versão anterior pela bandeja e aplique o patch **0.4.4 → 0.5.0**, instale `Deck Studio_0.5.0_x64-setup.exe`, ou extraia todo o ZIP sem instalador em `output/0.5.0`. Mantenha a pasta `sensors-0.5.0` ao lado do executável.
 2. Em **Configurações**, selecione o monitor e, se desejar, marque **Abrir em tela cheia**.
 3. Use **Adicionar botão** (ou clique direito na grade), escolha a ação e o destino, personalize e salve.
 4. Clique no botão para abrir. Use **Organizar** para arrastar ou editar com um clique.
@@ -39,6 +40,8 @@ Os documentos abrem pelo aplicativo padrão do Windows. Se um caminho desaparece
 Use **Adicionar widget** para escolher cada elemento. Tipos já presentes ficam marcados e desabilitados; remover o widget libera sua inclusão novamente. O bloqueio vale por página. Para a composição da referência, adicione CPU, GPU, RAM e Relógio e calendário na faixa superior; Música, Controles rápidos e Tarefas na inferior. Os widgets não consomem as 12 posições de atalhos. Para mais atalhos, crie outra página. Páginas antigas com mais de 12 continuam acessíveis.
 
 Em **Organizar**, arraste qualquer bloco para um espaço livre da grade invisível. Blocos do mesmo tamanho podem trocar de lugar. O modo mantém a geometria do painel; Alt + setas também permite mover um bloco em foco. Clique em um widget para suas opções; remover Tarefas remove também a lista daquele widget. Relógio e calendário usam a hora local; tarefas ficam salvas por página.
+
+Arraste as bordas de um **widget** para alterar seu tamanho; atalhos não são redimensionados. O encaixe ocorre na metade da célula e para antes de outro bloco. Esc cancela; Alt + Shift + setas redimensiona pelo teclado. Cada tipo tem um mínimo para manter suas informações legíveis.
 
 Em **Opções do navegador → Ajustar tamanho do quadro**, o formato Compacto libera espaço para Rede logo abaixo. Essa composição acomoda os 12 atalhos e nove widgets. O formato Horizontal do navegador tem quatro células de altura; para aumentar a largura, libere o espaço necessário com Organizar. O aplicativo preserva as posições dos outros blocos.
 
@@ -62,7 +65,13 @@ Sites e vídeos precisam de internet. Alguns logins, conteúdo protegido e polí
 
 CPU e RAM são leituras reais do Windows. GPU mostra o motor gráfico mais ocupado, agregado por dispositivo/motor, e depende dos contadores do driver. Leituras indisponíveis aparecem como traço. A coleta de desempenho pausa com o painel oculto ou minimizado.
 
-Abra o YouTube Music e inicie uma música para publicar a sessão no Windows. O widget mostra faixa, artista e progresso e oferece anterior, reproduzir/pausar e próxima. Novos widgets usam **Compatibilidade · teclas de mídia**, validada com o YouTube Music instalado neste computador. **Opções de música** permite escolher a sessão ou desmarcar a compatibilidade para usar o transporte nativo. A compatibilidade só atua quando a sessão escolhida é a ativa do Windows. Não há login ou automação da página web.
+Abra o YouTube Music e inicie uma música para publicar a sessão no Windows. O widget mostra faixa, artista e progresso e oferece anterior, reproduzir/pausar e próxima. **Opções de música** permite fixar o player. A compatibilidade usa teclas multimídia somente se ele for a sessão ativa; quando o vídeo do mini navegador toma essa posição, tenta acionar os controles acessíveis da PWA selecionada ou o transporte nativo. Pausa/retomada simultânea com vídeo foi validada neste computador. A integração não lê login ou cookies, e depende dos controles disponíveis no player.
+
+## Temperaturas e armazenamento
+
+Adicione **Temp. CPU**, **Temp. GPU** ou **Armazenamento** pelo catálogo. O leitor integrado dispensa TURZX, HWiNFO e o aplicativo gráfico Libre Hardware Monitor. Para CPU, use **Ativar sensores** para instalar o driver PawnIO oficial incluído, uma vez em cada PC que ainda não o tenha. Se necessário, use **Autorizar leitura** para elevar apenas o leitor durante a sessão. A interface permanece sem elevação. Não há instalação automática do driver.
+
+GPU NVIDIA tenta primeiro o driver NVML; outros sensores usam o leitor integrado e dependem de suporte do hardware. Ausência de leitura aparece como traço. Armazenamento mostra espaço livre/usado/total dos volumes locais/removíveis, salva a unidade escolhida e informa quando estiver desconectada. Veja os [limites e instruções completos](docs/RELEASE-0.5.0.md).
 
 O Bluetooth depende do adaptador e da permissão do Windows. O desligamento sempre abre uma confirmação nativa e não força o fechamento de programas. O microfone controlado é o padrão de comunicação; o volume é o da saída padrão.
 
@@ -70,7 +79,7 @@ O Bluetooth depende do adaptador e da permissão do Windows. O desligamento semp
 
 Em **Configurações → Ao fechar a janela**, escolha Perguntar sempre, Minimizar para a bandeja ou Encerrar. Essa opção reverte a escolha lembrada. A bandeja permite **Abrir Deck Studio** ou **Encerrar**. **Iniciar com o Windows** registra apenas este usuário; **Iniciar na bandeja** vale para essa inicialização automática. Abrir manualmente mostra o painel.
 
-A atualização preserva o identificador e a pasta de dados. A migração para o esquema 6 preserva o arquivo original em `config.v<origem>.backup.json`; o backup normal continua em `config.backup.json`. Últimos endereços ficam em `browser-sessions.json` e dados do navegador em `browser-data` na mesma pasta local.
+A atualização preserva o identificador e a pasta de dados. A migração para o esquema 7 preserva o arquivo original em `config.v<origem>.backup.json`; o backup normal continua em `config.backup.json`. Últimos endereços ficam em `browser-sessions.json` e dados do navegador em `browser-data` na mesma pasta local.
 
 ## Ambiente de desenvolvimento
 
@@ -78,9 +87,11 @@ A atualização preserva o identificador e a pasta de dados. A migração para o
 - Node.js 24 LTS e npm.
 - Rust estável MSVC (`rustup`, `cargo`).
 - Visual Studio 2022 Build Tools, workload Desktop development with C++ / VCTools e Windows SDK.
+- SDK .NET 10 para compilar o leitor `net472`; no computador de uso, basta o .NET Framework do Windows. Dependências de sensores estão fixadas em `sensor-reader/packages.lock.json`.
 
 ```powershell
 npm ci
+./scripts/prepare-sensors.ps1 -Dotnet dotnet
 npm run desktop
 ```
 
@@ -111,10 +122,10 @@ Configurações e caminhos de aplicativos são locais ao usuário. Transferir o 
 
 ## Ainda fora desta versão
 
-Atalhos personalizados de teclado para outros aplicativos, gerenciamento de foco externo, macros, PowerShell, temperaturas, perfis automáticos, capas de álbuns e acesso pelo celular. A única emissão externa de teclas implementada é o conjunto fixo de três teclas multimídia no modo de compatibilidade.
+Atalhos personalizados de teclado para outros aplicativos, gerenciamento de foco externo, macros, PowerShell, perfis automáticos, capas de álbuns e acesso pelo celular. A única emissão externa de teclas implementada é o conjunto fixo de três teclas multimídia no modo de compatibilidade; a PWA YouTube Music também tem controle direcionado via acessibilidade.
 
 Veja [arquitetura](docs/ARCHITECTURE.md), [decisões](docs/DECISIONS.md), [validação 0.3.0](docs/VALIDATION-0.3.0.md), [validação 0.2.0](docs/VALIDATION-0.2.0.md) e [validação original 0.1.0](docs/VALIDATION.md).
 
 
 
-Procedimento para reproduzir o pacote 0.4.4: `npm run package`, `scripts/test-release-0.4.4.ps1 -StageOnly` (com o instalador oficial 0.4.3 arquivado), `scripts/build-patch-0.4.4.ps1`, `scripts/test-release-0.4.4.ps1`. Consulte [validação 0.4.4](docs/VALIDATION-0.4.4.md). O staging conserva em output o executável exatamente como instalado pelo NSIS, porque o Tauri restaura o marcador UNK no binário de target depois de empacotar.
+Procedimento para reproduzir o pacote 0.5.0: `scripts/prepare-sensors.ps1`, `npm run package`, `scripts/test-release-0.5.0.ps1 -StageOnly` (com o instalador oficial 0.4.4 arquivado), `scripts/build-patch-0.5.0.ps1`, `scripts/test-release-0.5.0.ps1`. O staging conserva em output o executável exatamente como instalado pelo NSIS, porque o Tauri restaura o marcador UNK no binário de target depois de empacotar. Fontes/licenças dos componentes acompanham a entrega em `sources/` e `third-party/`; o SDK de compilação não é distribuído com o aplicativo.

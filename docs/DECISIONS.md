@@ -45,3 +45,15 @@ O layout solicitado é um padrão de primeira instalação, não uma migração 
 O componente CSS aprovado é a referência para atalhos e widgets, com a cor individual existente. Bordas e reflexos são decoração sem eventos de ponteiro; seu desenho não altera células nem produz reorganização automática. Manter controles de cor, intensidade e desfoque evita perder a personalização. Os arcos do fundo são CSS local estático, sem imagens adicionais ou serviços.
 
 O usuário substituiu a referência de monitor por um anúncio UPERFECT 4K 16:9. A abertura em modo janela usa essa proporção, cabendo no monitor atual para avaliar os espaços; não trava o redimensionamento nem substitui a preferência por tela cheia. A comprovação de toque no hardware novo fica para quando estiver disponível.
+
+## 21. Redimensionamento somente em espaço livre (0.5.0)
+
+Widgets podem mudar de tamanho pelas bordas; atalhos permanecem 3 × 3. Meia célula é o limiar de encaixe. A colisão limita o gesto, sem rearranjar outros blocos. Mínimos por tipo protegem a legibilidade; a revisão visual elevou o mínimo de armazenamento para 4 × 4. Consultas CSS por contêiner adaptam Rede, calendário, música e controles, sem inferir a forma apenas pela largura da janela.
+
+## 22. Leitor integrado independente do TURZX
+
+Windows não oferece uma temperatura de CPU universal e confiável pela mesma API de uso de CPU. Integrar LibreHardwareMonitorLib em um helper próprio torna o recurso transportável para outros PCs suportados. PawnIO é instalado explicitamente, uma vez por computador, quando necessário. Elevar só o leitor sob pedido evita executar toda a interface ou o navegador com privilégios. Não se cria serviço permanente do Deck. GPU NVIDIA tenta primeiro NVML, sem exigir PawnIO para essa rota. Falta de suporte resulta em leitura indisponível, nunca estimativa. Fontes: [Libre Hardware Monitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), [PawnIO](https://github.com/namazso/PawnIO), [NVML](https://developer.nvidia.com/management-library-nvml).
+
+## 23. Não deixar o vídeo tomar o comando da música
+
+Teclas multimídia globais seguem a sessão ativa do Windows, que pode ser a WebView do vídeo. A PWA instalada neste computador também aceita SMTC sem efetivar alguns comandos. A rota direcionada usa identidade exata da janela e UI Automation, só no YouTube Music reconhecido, confirmando o resultado. Não se intercepta teclado global nem se desativa a mídia dos sites. A dependência dos controles acessíveis PT/EN fica documentada; outras versões/idiomas exigem validação.

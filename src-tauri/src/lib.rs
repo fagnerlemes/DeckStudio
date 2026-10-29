@@ -2,8 +2,10 @@ mod actions;
 mod assets;
 mod browser;
 mod display;
+mod hardware;
 mod lifecycle;
 mod media;
+mod media_target;
 mod metrics;
 mod model;
 mod network;
@@ -211,6 +213,7 @@ pub fn run() {
             }
             display::watch(app.handle().clone());
             metrics::start(app.handle().clone());
+            hardware::start(app.handle().clone());
             media::start(app.handle());
             Ok(())
         })
@@ -236,6 +239,9 @@ pub fn run() {
                 assets::restore_backup,
                 lifecycle::close_panel,
                 metrics::metrics_snapshot,
+                hardware::hardware_snapshot,
+                hardware::install_sensor_driver,
+                hardware::authorize_sensor_access,
                 media::media_snapshot,
                 media::media_control,
                 system::audio_snapshot,

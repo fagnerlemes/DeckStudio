@@ -1,0 +1,334 @@
+/* Each card responds to its own logical size, independently of window scaling. */
+.widget-item {
+  container-type: size;
+  container-name: widget;
+}
+.resize-edge {
+  position: absolute;
+  z-index: 5;
+  touch-action: none;
+}
+.resize-n,
+.resize-s {
+  left: 14px;
+  right: 14px;
+  height: 12px;
+  cursor: ns-resize;
+}
+.resize-e,
+.resize-w {
+  top: 14px;
+  bottom: 14px;
+  width: 12px;
+  cursor: ew-resize;
+}
+.resize-n {
+  top: -3px;
+}
+.resize-s {
+  bottom: -3px;
+}
+.resize-e {
+  right: -3px;
+}
+.resize-w {
+  left: -3px;
+}
+.resize-ne,
+.resize-nw,
+.resize-se,
+.resize-sw {
+  width: 22px;
+  height: 22px;
+}
+.resize-ne,
+.resize-nw {
+  top: 0;
+}
+.resize-se,
+.resize-sw {
+  bottom: 0;
+}
+.resize-ne,
+.resize-se {
+  right: 0;
+}
+.resize-nw,
+.resize-sw {
+  left: 0;
+}
+.resize-ne,
+.resize-sw {
+  cursor: nesw-resize;
+}
+.resize-nw,
+.resize-se {
+  cursor: nwse-resize;
+}
+.widget-item:has(.resize-edge:hover) > .widget-card,
+.widget-item.is-resizing > .widget-card {
+  outline: 2px solid #c5edff;
+  outline-offset: 2px;
+}
+.resize-feedback {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  pointer-events: none;
+  background: #0a1939;
+  color: #eaf4ff;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px #0008;
+}
+.resize-feedback.blocked {
+  background: #593b13;
+}
+.deck-canvas.is-editing .browser-surface {
+  background: #0b14253b;
+}
+.deck-canvas .widget-card .widget-header h2 {
+  min-width: 0;
+}
+.deck-canvas .network-rates {
+  min-height: 0;
+  flex: 1;
+}
+.deck-canvas .temperature-widget,
+.deck-canvas .storage-widget {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  gap: 8px;
+}
+.deck-canvas .temperature-widget .metric-value {
+  margin: auto 0;
+}
+.sensor-detail {
+  font-size: 13px;
+  color: #ccdaed;
+  line-height: 1.4;
+  overflow: auto;
+}
+.sensor-note {
+  font-size: 12px;
+  color: #b8d5f3;
+  margin: 0;
+}
+.drive-select {
+  width: 100%;
+  min-width: 0;
+  font-size: 14px;
+  padding: 7px;
+  border: 1px solid #afcfff55;
+  border-radius: 8px;
+  background: #08152c90;
+  color: #f3f6ff;
+}
+.storage-widget progress {
+  width: 100%;
+  height: 9px;
+  accent-color: var(--widget-color);
+}
+.storage-value {
+  font-size: 26px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  margin-top: auto;
+}
+.storage-details {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #d5e3f7;
+}
+@container widget (width < 348px) {
+  .deck-canvas .widget-card:not(.widget-calendar):not(.widget-browser) {
+    padding: 13px;
+  }
+  .deck-canvas .widget-header {
+    margin-bottom: 8px;
+  }
+  .deck-canvas .widget-header h2 {
+    font-size: 17px;
+    gap: 8px;
+  }
+  .deck-canvas .widget-icon {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    border-radius: 9px;
+  }
+  .deck-canvas .widget-icon svg {
+    width: 21px;
+    height: 21px;
+  }
+  .deck-canvas .metric-value {
+    font-size: 52px;
+  }
+  .deck-canvas .metric-description {
+    font-size: 13px;
+  }
+  .deck-canvas .network-rates {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    gap: 12px;
+  }
+  .deck-canvas .network-rates > div {
+    width: 100%;
+    flex: none;
+    padding: 0;
+    border: 0;
+  }
+  .deck-canvas .network-rates > div + div {
+    border-top: 1px solid #c1e7ff33;
+    padding-top: 12px;
+  }
+  .deck-canvas .network-rates strong {
+    font-size: 23px;
+    white-space: nowrap;
+  }
+  .deck-canvas .quick-controls span {
+    display: none;
+  }
+  .deck-canvas .quick-controls {
+    gap: 5px;
+  }
+  .deck-canvas .quick-controls button {
+    padding: 5px;
+    min-width: 0;
+    min-height: 34px;
+  }
+  .deck-canvas .quick-controls button svg {
+    width: 21px;
+    height: 21px;
+    flex: none;
+  }
+  .deck-canvas .controls-widget .widget-footnote {
+    display: none;
+  }
+  .deck-canvas .volume-label {
+    font-size: 12px;
+    margin-bottom: 0;
+  }
+  .deck-canvas .widget-controls .widget-header h2 {
+    font-size: 15px;
+  }
+  .deck-canvas .widget-controls .widget-icon {
+    display: none;
+  }
+  .deck-canvas .tasks-summary {
+    font-size: 13px;
+  }
+  .deck-canvas .task-form input {
+    font-size: 13px;
+  }
+  .deck-canvas .task-row span {
+    font-size: 14px;
+  }
+}
+@container widget (width < 288px) {
+  .deck-canvas .now-playing {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .deck-canvas .now-playing > div:last-child {
+    width: 100%;
+  }
+  .deck-canvas .now-playing strong {
+    font-size: 18px;
+  }
+  .deck-canvas .playback-controls {
+    gap: 4px;
+  }
+  .deck-canvas .widget-cputemp .widget-header h2,
+  .deck-canvas .widget-gputemp .widget-header h2 {
+    font-size: 15px;
+  }
+  .deck-canvas .storage-value {
+    font-size: 21px;
+  }
+}
+@container widget (width < 198px) {
+  .deck-canvas .widget-cputemp .widget-icon,
+  .deck-canvas .widget-gputemp .widget-icon {
+    display: none;
+  }
+}
+@container widget (width < 528px) {
+  .deck-canvas .clock-calendar {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(150px, 1fr) minmax(200px, 1.2fr);
+    gap: 0;
+  }
+  .deck-canvas .widget-calendar .clock-face {
+    border-radius: 25px 25px 0 0;
+    border-right: 0;
+    padding: 12px;
+  }
+  .deck-canvas .clock-face time {
+    font-size: 64px;
+  }
+  .deck-canvas .clock-face > span {
+    font-size: 15px;
+  }
+  .deck-canvas .clock-face strong {
+    font-size: 17px;
+  }
+  .deck-canvas .calendar {
+    padding: 12px;
+  }
+}
+@container widget (height < 180px) {
+  .deck-canvas .widget-header {
+    min-height: 26px;
+  }
+  .deck-canvas .widget-header {
+    margin-bottom: 5px;
+  }
+  .deck-canvas .metric-value {
+    font-size: 44px;
+  }
+  .deck-canvas .metric-description {
+    font-size: 12px;
+  }
+  .deck-canvas .widget-card .sparkline {
+    min-height: 14px;
+    margin: 2px 0;
+  }
+  .deck-canvas .widget-card .widget-header h2 {
+    font-size: 16px;
+  }
+  .deck-canvas .widget-icon {
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+  }
+  .deck-canvas .widget-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+  .deck-canvas .temperature-widget {
+    gap: 4px;
+  }
+  .deck-canvas .sensor-detail {
+    font-size: 12px;
+  }
+}
+
+.sensor-setup {
+  padding: 7px 9px;
+  font-size: 13px;
+  border: 1px solid #b6d8ff66;
+  border-radius: 9px;
+  background: #15335980;
+  color: #e8f6ff;
+}

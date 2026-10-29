@@ -11,6 +11,9 @@ export type DeckButton = {
   iconSource?: string | null;
 };
 export type WidgetKind =
+  | "cputemp"
+  | "gputemp"
+  | "storage"
   | "network"
   | "cpu"
   | "gpu"
@@ -27,6 +30,7 @@ export type Widget = {
   placement: "top" | "bottom";
   tasks: Task[];
   source: string | null;
+  drive?: string | null;
   mediaMode: "native" | "keys";
   browser: {
     homeUrl: string;
@@ -111,7 +115,7 @@ export function initialConfig(): Config {
   ];
   profiles[0].pages[0] = starterPage(profiles[0].pages[0]);
   return {
-    schemaVersion: 6,
+    schemaVersion: 7,
     activeProfileId: profiles[0].id,
     profiles,
     appearance: {
@@ -131,13 +135,13 @@ export function initialConfig(): Config {
   };
 }
 export function migrateConfig(config: Config): Config {
-  if (![1, 2, 3, 4, 5, 6].includes(config.schemaVersion))
+  if (![1, 2, 3, 4, 5, 6, 7].includes(config.schemaVersion))
     throw new Error(
       "Configuração de uma versão mais recente. Seus dados foram preservados.",
     );
   return {
     ...config,
-    schemaVersion: 6,
+    schemaVersion: 7,
     appearance: { ...config.appearance, blur: config.appearance.blur ?? 32 },
     lifecycle: config.lifecycle || {
       closeBehavior: "ask",

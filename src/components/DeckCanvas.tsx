@@ -13,6 +13,10 @@ import {
   shortcutSlot,
   moveItem,
   resolveLayout,
+  resizeEdges,
+  resizeFromEdge,
+  resizeWidget,
+  type ResizeEdge,
 } from "../layout";
 import { api, desktop } from "../api";
 
@@ -24,6 +28,9 @@ type Drag = {
   target: GridRect;
   moved: boolean;
   valid: boolean;
+  edge?: ResizeEdge;
+  scale: number;
+  rows: number;
 };
 export default function DeckCanvas({
   page,
@@ -94,7 +101,7 @@ export default function DeckCanvas({
       window.removeEventListener("focus", check);
     };
   }, [page.id, page.buttons]);
-  function start(e: React.PointerEvent, id: string) {
+  function start(e: React.PointerEvent, id: string, edge?: ResizeEdge) {
     if (!editing || busy || e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
@@ -107,6 +114,9 @@ export default function DeckCanvas({
       target: layout[id],
       moved: false,
       valid: true,
+      edge,
+      scale,
+      rows,
     };
     dragRef.current = next;
     setDrag(next);
@@ -116,6 +126,28 @@ export default function DeckCanvas({
     if (!d) return;
     const dx = e.clientX - d.startX,
       dy = e.clientY - d.startY;
+    if (d.edge) {
+      const widget = page.widgets.find((w) => w.id === d.id);
+      if (!widget) return;
+      const resized = resizeFromEdge(
+        layout,
+        d.id,
+        widget.kind,
+        d.edge,
+        dx / (CELL * d.scale),
+        dy / (CELL * d.scale),
+        d.rows,
+      );
+      const next = {
+        ...d,
+        target: resized.rect,
+        moved: d.moved || Math.hypot(dx, dy) > 3,
+        valid: !resized.blocked,
+      };
+      dragRef.current = next;
+      setDrag(next);
+      return;
+    }
     const target = {
       ...d.from,
       x: Math.max(
@@ -143,6 +175,21 @@ export default function DeckCanvas({
     e.stopPropagation();
     dragRef.current = null;
     setDrag(null);
+    if (d.edge) {
+      const widget = page.widgets.find((w) => w.id === d.id);
+      const next =
+        widget && resizeWidget(layout, d.id, widget.kind, d.target, d.rows);
+      if (
+        d.moved &&
+        next &&
+        JSON.stringify(d.from) !== JSON.stringify(d.target)
+      ) {
+        void save({ ...page, layout: next }).then((ok) =>
+          setHint(ok ? "Tamanho salvo." : "Não foi possível salvar o tamanho."),
+        );
+      }
+      return;
+    }
     if (d.moved) {
       const next = moveItem(layout, d.id, d.target.x, d.target.y);
       if (next) {
@@ -166,13 +213,31 @@ export default function DeckCanvas({
     )
       return;
     e.preventDefault();
-    const r = layout[id],
-      next = moveItem(
+    const r = layout[id];
+    const widget = page.widgets.find((w) => w.id === id);
+    if (e.shiftKey && widget) {
+      const next = resizeWidget(
         layout,
         id,
-        r.x + (e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0),
-        r.y + (e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0),
+        widget.kind,
+        {
+          ...r,
+          w:
+            r.w + (e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0),
+          h: r.h + (e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0),
+        },
+        rows,
       );
+      if (next) void save({ ...page, layout: next });
+      else setHint("Limite de tamanho ou espaço ocupado.");
+      return;
+    }
+    const next = moveItem(
+      layout,
+      id,
+      r.x + (e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0),
+      r.y + (e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0),
+    );
     if (next) void save({ ...page, layout: next });
   }
   const style = (r: GridRect) => ({
@@ -185,14 +250,34 @@ export default function DeckCanvas({
     b.name
       .toLocaleLowerCase("pt-BR")
       .includes(query.toLocaleLowerCase("pt-BR"));
-  const itemProps = (id: string) => ({
-    onPointerDown: (e: React.PointerEvent) => start(e, id),
+  const cancelDrag = () => {
+    dragRef.current = null;
+    setDrag(null);
+  };
+  useEffect(() => {
+    cancelDrag();
+  }, [page.id, editing]);
+  useEffect(() => {
+    const cancel = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && dragRef.current) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        cancelDrag();
+      }
+    };
+    window.addEventListener("keydown", cancel, true);
+    window.addEventListener("blur", cancelDrag);
+    return () => {
+      window.removeEventListener("keydown", cancel, true);
+      window.removeEventListener("blur", cancelDrag);
+    };
+  }, []);
+  const itemProps = (id: string, edge?: ResizeEdge) => ({
+    onPointerDown: (e: React.PointerEvent) => start(e, id, edge),
     onPointerMove: motion,
     onPointerUp: finish,
-    onPointerCancel: () => {
-      dragRef.current = null;
-      setDrag(null);
-    },
+    onPointerCancel: cancelDrag,
+    onLostPointerCapture: cancelDrag,
     onKeyDown: (e: React.KeyboardEvent) => keyboard(e, id),
   });
   let addRect: GridRect | undefined;
@@ -220,46 +305,72 @@ export default function DeckCanvas({
               transform: `scale(${scale})`,
             }}
           >
-            {page.widgets.map((widget) => (
-              <div
-                key={widget.id}
-                data-layout-id={widget.id}
-                data-grid-height={layout[widget.id].h}
-                className={`canvas-item ${drag?.id === widget.id && drag.moved ? "is-dragged" : ""}`}
-                style={style(layout[widget.id])}
-              >
-                <WidgetCard
-                  widget={widget}
-                  state={state}
-                  resize={() => setWidgetMenu(widget)}
-                  organizing={editing}
-                  busy={busy}
-                  change={(w) =>
-                    save({
-                      ...page,
-                      widgets: page.widgets.map((old) =>
-                        old.id === w.id ? w : old,
-                      ),
-                    })
-                  }
-                />
-                {editing && (
-                  <button
-                    className="edit-surface"
-                    aria-label={`Organizar ${widgetCatalog[widget.kind].name}`}
-                    {...itemProps(widget.id)}
-                    onClick={(e) => {
-                      if (e.detail === 0) setWidgetMenu(widget);
-                    }}
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setWidgetMenu(widget);
-                    }}
+            {page.widgets.map((widget) => {
+              const resizing = drag?.id === widget.id && !!drag.edge;
+              const rect = resizing ? drag.target : layout[widget.id];
+              return (
+                <div
+                  key={widget.id}
+                  data-layout-id={widget.id}
+                  data-grid-height={rect.h}
+                  data-grid-width={rect.w}
+                  className={`canvas-item widget-item ${resizing ? "is-resizing" : drag?.id === widget.id && drag.moved ? "is-dragged" : ""}`}
+                  style={style(rect)}
+                >
+                  <WidgetCard
+                    widget={widget}
+                    state={state}
+                    resize={() => setWidgetMenu(widget)}
+                    organizing={editing}
+                    busy={busy}
+                    change={(w) =>
+                      save({
+                        ...page,
+                        widgets: page.widgets.map((old) =>
+                          old.id === w.id ? w : old,
+                        ),
+                      })
+                    }
                   />
-                )}
-              </div>
-            ))}
+                  {editing && (
+                    <>
+                      <button
+                        className="edit-surface"
+                        aria-label={`Organizar ${widgetCatalog[widget.kind].name}`}
+                        {...itemProps(widget.id)}
+                        onClick={(e) => {
+                          if (e.detail === 0) setWidgetMenu(widget);
+                        }}
+                        onContextMenu={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setWidgetMenu(widget);
+                        }}
+                      />
+                      {resizeEdges.map((edge) => (
+                        <div
+                          key={edge}
+                          className={`resize-edge resize-${edge}`}
+                          data-edge={edge}
+                          aria-hidden="true"
+                          title="Arraste para redimensionar"
+                          {...itemProps(widget.id, edge)}
+                        />
+                      ))}
+                    </>
+                  )}
+                  {resizing && drag.moved && (
+                    <span
+                      className={`resize-feedback ${drag.valid ? "" : "blocked"}`}
+                      aria-live="polite"
+                    >
+                      {rect.w} × {rect.h}
+                      {!drag.valid && " · Limite ou espaço ocupado"}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
             {page.buttons.map((button) => (
               <div
                 key={button.id}
@@ -309,7 +420,7 @@ export default function DeckCanvas({
                 </button>
               </div>
             )}
-            {drag?.moved && (
+            {drag?.moved && !drag.edge && (
               <div
                 className={`drop-preview ${drag.valid ? "" : "invalid"}`}
                 style={style(drag.target)}
@@ -357,7 +468,10 @@ export default function DeckCanvas({
           <p className="widget-intro">
             Arraste o quadro para qualquer espaço livre. Blocos do mesmo tamanho
             podem trocar de lugar. Para usar os controles internos, conclua a
-            organização.
+            organização. Arraste as bordas ou os cantos para redimensionar. O
+            tamanho encaixa nas células livres; Esc cancela o gesto. Pelo
+            teclado, use Alt + Shift + setas para ajustar o tamanho do widget em
+            foco.
           </p>
           {widgetMenu.kind === "tasks" && (
             <p>Ao remover, as tarefas deste widget também serão excluídas.</p>

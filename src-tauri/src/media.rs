@@ -113,7 +113,9 @@ fn snapshot(
         let Ok(playback) = s.GetPlaybackInfo() else {
             continue;
         };
-        let controls = playback.Controls()?;
+        let Ok(controls) = playback.Controls() else {
+            continue;
+        };
         let properties = s.TryGetMediaPropertiesAsync().and_then(|v| v.join()).ok();
         let timeline = s.GetTimelineProperties().ok();
         let start = timeline
@@ -250,15 +252,20 @@ fn control(
         .and_then(|t| t.Position())
         .map(|p| p.Duration)
         .unwrap_or(0);
-    if mode == MediaMode::Keys {
-        let current = manager
-            .GetCurrentSession()
-            .and_then(|s| s.SourceAppUserModelId())
-            .map_err(|e| e.to_string())?;
-        if current != source {
-            return Err("Este player não é a sessão ativa do Windows. Reproduza nele antes de usar as teclas de mídia.".into());
-        }
+    let current = manager
+        .GetCurrentSession()
+        .ok()
+        .and_then(|s| s.SourceAppUserModelId().ok())
+        .map(|id| id.to_string());
+    // Global keys may target an embedded video. Fall back to this exact session
+    // rather than asking the user to stop the other player. Never dispatch both.
+    let use_keys = use_global_keys(mode, current.as_deref(), &source);
+    if use_keys {
         send_media_key(&action)?;
+    } else if mode == MediaMode::Keys
+        && crate::media_target::control(&source, &action).unwrap_or(false)
+    {
+        // A single targeted UI Automation command was dispatched. Verify below.
     } else {
         let result = match action.as_str() {
             "next" => session.TrySkipNextAsync(),
@@ -331,7 +338,7 @@ fn control(
             }
         }
     }
-    Err(if mode == MediaMode::Native { "O player não confirmou o comando. Ative Compatibilidade · teclas de mídia neste widget e tente novamente." } else { "O player não confirmou a mudança. Verifique a reprodução no aplicativo de música." }.into())
+    Err(if !use_keys { "O player não confirmou o controle direto. Outro vídeo pode estar ativo; não enviamos teclas globais para ele. Tente novamente ou selecione o aplicativo nas opções de música." } else { "O player não confirmou a mudança. Verifique a reprodução no aplicativo de música." }.into())
 }
 fn send_media_key(action: &str) -> Result<(), String> {
     use windows::Win32::UI::Input::KeyboardAndMouse::*;
@@ -365,5 +372,32 @@ fn send_media_key(action: &str) -> Result<(), String> {
         Ok(())
     } else {
         Err("O Windows bloqueou a tecla multimídia.".into())
+    }
+}
+
+fn use_global_keys(mode: MediaMode, current: Option<&str>, selected: &str) -> bool {
+    mode == MediaMode::Keys && current == Some(selected)
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn embedded_video_never_receives_selected_music_keys() {
+        assert!(!use_global_keys(
+            MediaMode::Keys,
+            Some("DeckStudio.Video"),
+            "YouTubeMusic"
+        ));
+        assert!(!use_global_keys(MediaMode::Keys, None, "YouTubeMusic"));
+        assert!(!use_global_keys(
+            MediaMode::Native,
+            Some("YouTubeMusic"),
+            "YouTubeMusic"
+        ));
+        assert!(use_global_keys(
+            MediaMode::Keys,
+            Some("YouTubeMusic"),
+            "YouTubeMusic"
+        ));
     }
 }

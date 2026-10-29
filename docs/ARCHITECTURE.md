@@ -109,3 +109,21 @@ A distribuição usa scripts/build-patch-0.4.2.ps1, packaging/patch-0.4.1-0.4.2.
 `material.css`, importado depois dos estilos existentes, concentra o acabamento aprovado. Atalhos e prévia recebem `--glass-color` da cor salva; widgets usam a cor do catálogo. Pseudoelementos desenham bordas e reflexos sem hit testing, alterações no fluxo ou filtros sobre texto. A paisagem do relógio continua independente. Arcos CSS estáticos seguem as preferências existentes; sem recursos remotos, animação contínua ou novas dependências.
 
 `display::reference_size` usa múltiplos inteiros 16 × 9, limitados a 3840 × 2160 e à área útil do monitor menos a margem. `Monitor::work_area` considera a posição da barra de tarefas. A seleção de monitor, recuperação e tela cheia reutilizam o fluxo existente. A preferência por tela cheia não é sobrescrita. Schema permanece 6.
+
+## Sensores, resize e mídia direcionada (0.5.0)
+
+Schema 7 acrescenta tipos `cputemp`, `gputemp`, `storage` e a unidade opcional do widget. A migração não muda retângulos. A validação nativa da unidade aceita apenas letras de volume no formato `X:\`, sem caminhos ou comandos livres.
+
+`layout.ts` concentra encaixe e colisões. `DeckCanvas` usa captura de ponteiro nas oito áreas invisíveis, prévia durante o arraste e persistência ao soltar. Esc/cancelamento perde apenas a prévia. A borda oposta fica ancorada e uma expansão bloqueada recua até o último retângulo válido; vizinhos não são deslocados. `resize.css`, após `material.css`, usa consultas ao tamanho do contêiner para adaptar o conteúdo à dimensão lógica, independentemente da escala do canvas.
+
+`hardware.rs` coleta somente na página visível, a cada cinco segundos. NVIDIA usa NVML de System32; discos usam APIs Windows de volumes. A biblioteca de sensores roda em `sensors-0.5.0/DeckSensors.exe`, um processo C# net472, com bibliotecas NuGet fixadas. O protocolo stdin/stdout aceita `sample` e `close`; EOF fecha o leitor. Amostras retornam apenas sensores de temperatura. Não há controle de ventoinha/tensão.
+
+Se o usuário pedir autorização, o leitor sem privilégios abre uma segunda instância de si com RunAs. A comunicação usa pipe local com nome aleatório, segredo de 256 bits e ACL do usuário/Administrators. O cliente elevado usa identificação, sem permitir impersonação de administrador pelo servidor. Comandos continuam limitados ao protocolo de sensores. O processo principal e WebViews não são elevados. Na bandeja o leitor autorizado permanece ocioso; encerrar o app fecha os pipes e os sensores. Sem autorização, a interface permanece utilizável e mostra a indisponibilidade.
+
+O instalador oficial PawnIO acompanha os recursos, com SHA-256 e assinatura verificados no empacotamento. Apenas uma ação explícita abre esse instalador. O Deck não instala nem remove silenciosamente o driver compartilhado. A distribuição inclui avisos e fontes de terceiros, inclusive PawnPP e módulos PawnIO correspondentes.
+
+`media_target.rs` procura uma única janela visível com AppUserModelID exatamente igual à sessão YouTube Music selecionada. UI Automation localiza o botão âncora do player, seu toolbar e uma ação de nome reconhecido. Não muda foco nem usa clique/teclas globais nessa rota. Na ausência de alvo inequívoco, usa a rota SMTC existente; teclas globais só são emitidas se a sessão escolhida for a atual. O resultado é confirmado por mudança de estado/metadados, sem repetição automática que pule duas faixas.
+
+`useDevices` separa requisições em curso por canal, permitindo áudio, mídia, sensores e métricas progredirem independentemente. Conteúdo remoto do mini navegador continua sem acesso aos comandos nativos.
+
+O patch 0.4.4 → 0.5.0 aplica delta ao executável e adiciona a pasta versionada de sensores. Também substitui o desinstalador, preservando cópia anterior e revertendo em caso de falha. O teste de release confere todos os recursos e a preservação do registro/dados reais em instalação isolada.

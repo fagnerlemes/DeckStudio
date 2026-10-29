@@ -65,6 +65,8 @@ pub struct Widget {
     pub tasks: Vec<Task>,
     pub source: Option<String>,
     #[serde(default)]
+    pub drive: Option<String>,
+    #[serde(default)]
     pub media_mode: MediaMode,
     #[serde(default)]
     pub browser: BrowserSettings,
@@ -98,6 +100,9 @@ pub enum MediaMode {
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum WidgetKind {
+    Cputemp,
+    Gputemp,
+    Storage,
     Network,
     Cpu,
     Gpu,
@@ -181,7 +186,9 @@ pub fn upgrade(config: &mut Config) {
                 }
             }
         }
-        config.schema_version = 6;
+    }
+    if config.schema_version <= 7 {
+        config.schema_version = 7;
     }
 }
 
@@ -216,7 +223,7 @@ pub fn validate_widget_additions(previous: Option<&Config>, next: &Config) -> Re
     Ok(())
 }
 pub fn validate(config: &Config) -> Result<(), String> {
-    if config.schema_version != 6 {
+    if config.schema_version != 7 {
         return Err("Esta configuração pertence a outra versão. Atualize o Deck Studio; seus dados foram preservados.".into());
     }
     if config.profiles.is_empty() || config.profiles.len() > 30 {
@@ -303,6 +310,12 @@ pub fn validate(config: &Config) -> Result<(), String> {
             }
             for widget in &page.widgets {
                 add_id(&widget.id)?;
+                if let Some(drive) = &widget.drive {
+                    let b = drive.as_bytes();
+                    if b.len() != 3 || !b[0].is_ascii_uppercase() || b[1] != b':' || b[2] != b'\\' {
+                        return Err("Selecione uma unidade local válida.".into());
+                    }
+                }
                 if widget.kind == WidgetKind::Browser {
                     crate::browser::validate_url(&widget.browser.home_url)?;
                     if !widget.browser.zoom.is_finite()
@@ -379,7 +392,7 @@ pub fn validate(config: &Config) -> Result<(), String> {
 #[cfg(test)]
 pub fn sample() -> Config {
     Config {
-        schema_version: 6,
+        schema_version: 7,
         active_profile_id: "p".into(),
         profiles: vec![Profile {
             id: "p".into(),
@@ -414,7 +427,7 @@ mod tests {
         let mut c = sample();
         c.schema_version = 99;
         assert!(validate(&c).is_err());
-        c.schema_version = 6;
+        c.schema_version = 7;
         c.active_profile_id = "missing".into();
         assert!(validate(&c).is_err());
     }

@@ -3,6 +3,85 @@ export const COLS = 24,
   CELL = 60,
   BASE_ROWS = 13;
 export type Layout = Record<string, GridRect>;
+export type ResizeEdge = "n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "nw";
+export const resizeEdges: ResizeEdge[] = [
+  "n",
+  "ne",
+  "e",
+  "se",
+  "s",
+  "sw",
+  "w",
+  "nw",
+];
+
+// Narrow widgets change composition rather than shrinking all of their text.
+export function widgetMinimum(kind: WidgetKind, width: number) {
+  if (kind === "storage") return { w: 4, h: 4 };
+  if (["cputemp", "gputemp"].includes(kind)) return { w: 3, h: 4 };
+  if (kind === "browser") return { w: 6, h: 4 };
+  if (kind === "calendar") return { w: 6, h: width < 9 ? 7 : 4 };
+  if (kind === "network") return { w: 3, h: width < 6 ? 4 : 2 };
+  if (kind === "media") return { w: 3, h: width < 5 ? 5 : 3 };
+  if (kind === "tasks") return { w: 3, h: width < 4 ? 4 : 3 };
+  return { w: 3, h: 3 };
+}
+export function resizeWidget(
+  layout: Layout,
+  id: string,
+  kind: WidgetKind,
+  rect: GridRect,
+  rows = 80,
+): Layout | null {
+  const min = widgetMinimum(kind, rect.w);
+  if (
+    !layout[id] ||
+    !Object.values(rect).every(Number.isInteger) ||
+    rect.w < min.w ||
+    rect.h < min.h ||
+    rect.y + rect.h > rows
+  )
+    return null;
+  const others = Object.fromEntries(
+    Object.entries(layout).filter(([key]) => key !== id),
+  );
+  return free(others, rect) ? { ...layout, [id]: rect } : null;
+}
+export const snapCells = (delta: number) =>
+  Math.sign(delta) * Math.floor(Math.abs(delta) + 0.5);
+/** Keep the opposite edge anchored. Stop at occupied cells; never move neighbours. */
+export function resizeFromEdge(
+  layout: Layout,
+  id: string,
+  kind: WidgetKind,
+  edge: ResizeEdge,
+  dx: number,
+  dy: number,
+  rows: number,
+) {
+  const from = layout[id],
+    sx = snapCells(dx),
+    sy = snapCells(dy);
+  const rectAt = (x: number, y: number): GridRect => ({
+    x: from.x + (edge.includes("w") ? x : 0),
+    y: from.y + (edge.includes("n") ? y : 0),
+    w: from.w + (edge.includes("e") ? x : edge.includes("w") ? -x : 0),
+    h: from.h + (edge.includes("s") ? y : edge.includes("n") ? -y : 0),
+  });
+  const requested = rectAt(sx, sy);
+  if (resizeWidget(layout, id, kind, requested, rows))
+    return { rect: requested, blocked: false };
+  // Walk back from the pointer to the closest legal grid size. Bounded even
+  // when a captured pointer travels far outside the window.
+  const steps = Math.max(Math.abs(sx), Math.abs(sy), 1);
+  for (let i = Math.min(steps - 1, 160); i >= 0; i--) {
+    const factor = i / Math.min(steps, 161);
+    const rect = rectAt(snapCells(sx * factor), snapCells(sy * factor));
+    if (resizeWidget(layout, id, kind, rect, rows))
+      return { rect, blocked: true };
+  }
+  return { rect: from, blocked: true };
+}
 export const overlaps = (a: GridRect, b: GridRect) =>
   a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 export function size(kind: WidgetKind | "button"): Pick<GridRect, "w" | "h"> {
@@ -11,7 +90,12 @@ export function size(kind: WidgetKind | "button"): Pick<GridRect, "w" | "h"> {
   if (kind === "network") return { w: 6, h: 2 };
   if (kind === "media") return { w: 6, h: 3 };
   if (kind === "browser") return { w: 9, h: 6 };
-  return { w: ["cpu", "gpu", "ram"].includes(kind) ? 4 : 8, h: 4 };
+  return {
+    w: ["cpu", "gpu", "ram", "cputemp", "gputemp", "storage"].includes(kind)
+      ? 4
+      : 8,
+    h: 4,
+  };
 }
 export function free(layout: Layout, rect: GridRect) {
   return (

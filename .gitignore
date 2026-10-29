@@ -10,3 +10,8 @@ playwright-report/
 *.tsbuildinfo
 src-tauri/gen/
 releases/**/*.exe
+
+tools/
+sensor-reader/bin/
+sensor-reader/obj/
+src-tauri/sensors/

@@ -28,9 +28,9 @@
     ),
     linear-gradient(
       150deg,
-      color-mix(in srgb, var(--glass-color) 24%, #0b1730f0),
-      color-mix(in srgb, var(--glass-color) 7%, #060e25f5) 58%,
-      color-mix(in srgb, var(--glass-color) 20%, #0b2048f0)
+      color-mix(in srgb, var(--glass-color) 12%, #0b173058),
+      color-mix(in srgb, var(--glass-color) 4%, #060e2570) 58%,
+      color-mix(in srgb, var(--glass-color) 10%, #0b204854)
     );
   box-shadow:
     inset 0 2px 3px #d0e8ff61,
