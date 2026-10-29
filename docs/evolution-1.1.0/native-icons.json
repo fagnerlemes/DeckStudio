@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "version": "1.1.0-alpha.3.1",
+  "directory": "C:\\Users\\Fagner Lemes\\Documents\\ChatGPT\\Eng Reverse\\DeckStudio\\test-results\\native-icons-1793311592072",
+  "checks": [
+    "Live Iconify search normalizes WhatsApp Web, retrieves original color SVG, rasterizes green/transparent PNG, and saves through native validation.",
+    "Native backup includes the PNG and source; reload with the icon service blocked still renders the saved logo. Live Instagram results prioritize the gradient variant."
+  ],
+  "greenPixels": 7608,
+  "requests": [
+    "https://api.iconify.design/search?query=whatsapp&limit=64&prefixes=logos%2Cdevicon%2Cskill-icons%2Cvscode-icons",
+    "https://api.iconify.design/logos/whatsapp-icon.svg?height=128",
+    "https://api.iconify.design/logos/whatsapp.svg?height=128",
+    "https://api.iconify.design/search?query=Instagram&limit=64&prefixes=logos%2Cdevicon%2Cskill-icons%2Cvscode-icons",
+    "https://api.iconify.design/skill-icons/instagram.svg?height=128",
+    "https://api.iconify.design/logos/instagram-icon.svg?height=128",
+    "https://api.iconify.design/logos/instagram.svg?height=128"
+  ]
+}

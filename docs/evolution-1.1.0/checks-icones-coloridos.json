@@ -1,0 +1,14 @@
+{
+  "version": "1.1.0-alpha.3.1",
+  "date": "2026-10-29",
+  "edgeScenarios": 10,
+  "edgeValidation": "tests/icons.spec.ts, tests/customization.spec.ts, tests/editing.spec.ts; all passed",
+  "nativePassed": true,
+  "nativeInputMethod": "Rendered DOM controls with real IPC/files and live Iconify requests; Edge covers mouse and keyboard",
+  "executable": "src-tauri/target/debug/deck-studio.exe",
+  "sha256": "75A4AD9CD35B9334C1DBA0390D6230D8B974E1367E2DBCAD9BE6FB721AD3499E",
+  "officialInstallationChanged": false,
+  "releasePackagesProduced": false,
+  "schemaVersion": 9,
+  "scope": "Colored brand search, PNG persistence, editor regression; no new sensor, media, physical touch or release installer tests"
+}

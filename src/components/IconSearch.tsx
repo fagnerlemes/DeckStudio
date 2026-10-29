@@ -1,16 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Search, LoaderCircle } from "lucide-react";
-const ORIGIN = "https://api.iconify.design";
-const validId = (s: string) => /^[a-z0-9-]+:[a-z0-9-]+$/.test(s);
+import {
+  BRAND_COLLECTIONS,
+  ICON_ORIGIN,
+  searchIconCatalog,
+  validIconId,
+  type IconSearchMode,
+} from "../iconCatalog";
 const cache = new Map<string, string>();
 export async function iconPng(
   id: string,
   signal?: AbortSignal,
 ): Promise<string> {
-  if (!validId(id)) throw Error("Ícone inválido.");
+  if (!validIconId(id)) throw Error("Ícone inválido.");
   if (cache.has(id)) return cache.get(id)!;
   const response = await fetch(
-    `${ORIGIN}/${id.replace(":", "/")}.svg?height=128&color=%23eef5ff`,
+    `${ICON_ORIGIN}/${id.replace(":", "/")}.svg?height=128${BRAND_COLLECTIONS.includes(id.split(":")[0]) ? "" : "&color=%23eef5ff"}`,
     { signal },
   );
   if (!response.ok) throw Error("Ícone indisponível.");
@@ -68,6 +73,8 @@ export async function iconPng(
     h = image.naturalHeight * ratio;
   ctx.drawImage(image, (128 - w) / 2, (128 - h) / 2, w, h);
   const png = canvas.toDataURL("image/png");
+  signal?.throwIfAborted();
+  if (cache.size >= 192) cache.delete(cache.keys().next().value!);
   cache.set(id, png);
   return png;
 }
@@ -84,7 +91,10 @@ function ResultIcon({
     [failed, setFailed] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
-    void iconPng(id, controller.signal)
+    void iconPng(
+      id,
+      AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
+    )
       .then(setPng)
       .catch(() => {
         if (!controller.signal.aborted) setFailed(true);
@@ -100,7 +110,9 @@ function ResultIcon({
       aria-label={`Usar ícone ${id}`}
       onClick={() => pick(png, source)}
     >
-      {png ? <img src={png} alt="" /> : <span>{failed ? "—" : "…"}</span>}
+      <span className="online-icon-art">
+        {png ? <img src={png} alt="" /> : <span>{failed ? "—" : "…"}</span>}
+      </span>
       <small>{id.split(":")[1]}</small>
     </button>
   );
@@ -113,58 +125,89 @@ export default function IconSearch({
   pick: (png: string, source: string) => void;
 }) {
   const [query, setQuery] = useState(name),
+    [mode, setMode] = useState<IconSearchMode>("brands"),
     [icons, setIcons] = useState<string[]>([]),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [searched, setSearched] = useState(false);
+    [searched, setSearched] = useState(false),
+    [resultQuery, setResultQuery] = useState("");
   const [sources, setSources] = useState<Record<string, string>>({});
-  async function search() {
-    if (query.trim().length < 2 || busy) return;
+  const active = useRef<AbortController | null>(null);
+  useEffect(() => () => active.current?.abort(), []);
+  async function search(nextMode = mode) {
+    if (query.trim().length < 2) return;
+    active.current?.abort();
+    const request = new AbortController();
+    active.current = request;
     setBusy(true);
     setError("");
+    setIcons([]);
+    setResultQuery("");
     setSearched(true);
     try {
-      const res = await fetch(
-        `${ORIGIN}/search?query=${encodeURIComponent(query.trim())}&limit=24`,
-        { signal: AbortSignal.timeout(12000) },
+      const result = await searchIconCatalog(
+        query,
+        nextMode,
+        AbortSignal.any([request.signal, AbortSignal.timeout(12000)]),
       );
-      if (!res.ok) throw Error("O catálogo não respondeu.");
-      const data = await res.json();
-      setIcons(
-        Array.isArray(data.icons)
-          ? data.icons
-              .filter((v: unknown) => typeof v === "string" && validId(v))
-              .slice(0, 24)
-          : [],
-      );
-      const next: Record<string, string> = {};
-      for (const [id, info] of Object.entries(data.collections || {})) {
-        const c = info as {
-          name?: string;
-          license?: { title?: string };
-          author?: { name?: string };
-        };
-        next[id] = [c.name, c.author?.name, c.license?.title]
-          .filter(Boolean)
-          .join(" · ")
-          .slice(0, 700);
-      }
-      setSources(next);
+      if (request.signal.aborted) return;
+      setIcons(result.icons);
+      setSources(result.sources);
+      setResultQuery(result.query);
     } catch {
+      if (request.signal.aborted) return;
       setError(
         "Não foi possível buscar. Confira a conexão e tente novamente. Os ícones salvos continuam disponíveis offline.",
       );
     } finally {
-      setBusy(false);
+      if (active.current === request) setBusy(false);
     }
   }
   return (
     <section className="icon-search-panel">
+      <div
+        className="icon-search-filters"
+        role="group"
+        aria-label="Coleções de ícones"
+      >
+        {(
+          [
+            ["brands", "Logos coloridos"],
+            ["all", "Todos os ícones"],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            type="button"
+            key={value}
+            aria-pressed={mode === value}
+            onClick={() => {
+              if (mode === value) return;
+              setMode(value);
+              if (searched && query.trim().length >= 2) void search(value);
+              else {
+                active.current?.abort();
+                active.current = null;
+                setBusy(false);
+                setIcons([]);
+                setSearched(false);
+                setResultQuery("");
+                setError("");
+              }
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <div className="icon-search-bar">
         <Search size={17} />
         <input
           aria-label="Buscar ícones online"
-          placeholder="Ex.: photoshop, pasta, câmera…"
+          placeholder={
+            mode === "brands"
+              ? "Ex.: WhatsApp, Instagram, Photoshop…"
+              : "Ex.: pasta, câmera, música…"
+          }
           maxLength={80}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -185,10 +228,19 @@ export default function IconSearch({
         </button>
       </div>
       <small className="field-hint">
-        Catálogo Iconify · clique em um resultado para usar. A imagem será salva
-        no botão e no backup.
+        {mode === "brands"
+          ? "Logos nas cores do catálogo Iconify."
+          : "Catálogo Iconify, incluindo ícones monocromáticos."}{" "}
+        Clique para usar; a imagem fica salva no botão e no backup.
       </small>
-      <div className="online-icon-grid">
+      <p className="icon-search-status" role="status">
+        {busy
+          ? "Buscando ícones…"
+          : resultQuery && icons.length
+            ? `${icons.length} ${icons.length === 1 ? "resultado" : "resultados"} para “${resultQuery}”`
+            : ""}
+      </p>
+      <div className="online-icon-grid" aria-busy={busy}>
         {icons.map((id) => (
           <ResultIcon
             key={id}
@@ -199,7 +251,11 @@ export default function IconSearch({
         ))}
       </div>
       {searched && !busy && !icons.length && !error && (
-        <p>Nenhum ícone encontrado. Tente outro termo.</p>
+        <p>
+          {mode === "brands"
+            ? "Nenhum logo encontrado nessas coleções. Tente o nome da marca, escolha Todos os ícones ou use uma imagem sua."
+            : "Nenhum ícone encontrado. Tente outro termo."}
+        </p>
       )}
       {error && (
         <p role="alert" className="form-error">

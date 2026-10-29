@@ -577,6 +577,40 @@
   border: 1px solid #ffffff2b;
   border-radius: 12px;
 }
+.icon-search-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.icon-search-filters button {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #92b6e74d;
+  border-radius: 9px;
+  color: #c7d7ec;
+  background: #142238;
+  font-size: 13px;
+}
+.icon-search-filters button[aria-pressed="true"] {
+  background: #284f7d;
+  border-color: #85bfff;
+  color: #fff;
+}
+.icon-search-filters button:focus-visible,
+.online-icon:focus-visible {
+  outline: 2px solid #9bd6ff;
+  outline-offset: 2px;
+}
+.icon-search-status {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #c7d7ec;
+}
+.icon-search-status:empty,
+.online-icon-grid:empty {
+  display: none;
+}
 .online-icon-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -598,9 +632,17 @@
   gap: 6px;
 }
 .online-icon img {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   object-fit: contain;
+}
+.online-icon .online-icon-art {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 9px;
+  background: repeating-conic-gradient(#66768b 0% 25%, #58687d 0% 50%) 50% / 14px 14px;
 }
 .online-icon span {
   font-size: 10px;
@@ -710,7 +752,9 @@
   flex: 1;
 }
 .online-icon small {
-  font-size: 10px;
+  font-size: 12px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
   overflow: hidden;
   max-width: 100%;
   text-overflow: ellipsis;
