@@ -9,6 +9,10 @@ export type DeckButton = {
   color: string;
   image: string | null;
   iconSource?: string | null;
+  application?: {
+    mode: "launch" | "activate" | "toggle";
+    appId: string | null;
+  };
 };
 export type WidgetKind =
   | "cputemp"
@@ -115,7 +119,7 @@ export function initialConfig(): Config {
   ];
   profiles[0].pages[0] = starterPage(profiles[0].pages[0]);
   return {
-    schemaVersion: 7,
+    schemaVersion: 8,
     activeProfileId: profiles[0].id,
     profiles,
     appearance: {
@@ -135,13 +139,13 @@ export function initialConfig(): Config {
   };
 }
 export function migrateConfig(config: Config): Config {
-  if (![1, 2, 3, 4, 5, 6, 7].includes(config.schemaVersion))
+  if (![1, 2, 3, 4, 5, 6, 7, 8].includes(config.schemaVersion))
     throw new Error(
       "Configuração de uma versão mais recente. Seus dados foram preservados.",
     );
-  return {
+  const next: Config = {
     ...config,
-    schemaVersion: 7,
+    schemaVersion: 8,
     appearance: { ...config.appearance, blur: config.appearance.blur ?? 32 },
     lifecycle: config.lifecycle || {
       closeBehavior: "ask",
@@ -152,6 +156,10 @@ export function migrateConfig(config: Config): Config {
       ...p,
       pages: p.pages.map((pg) => ({
         ...pg,
+        buttons: pg.buttons.map((b) => ({
+          ...b,
+          application: b.application || { mode: "launch", appId: null },
+        })),
         layout: Object.fromEntries(
           Object.entries(pg.layout || {}).map(([key, rect]) => [
             key,
@@ -171,6 +179,33 @@ export function migrateConfig(config: Config): Config {
       })),
     })),
   };
+  next.profiles = next.profiles.map((profile) => ({
+    ...profile,
+    pages: profile.pages.map(mergeTemperatureWidgets),
+  }));
+  return next;
+}
+/** Keep a combined widget's position; convert an orphan sensor in place. */
+export function mergeTemperatureWidgets(page: Page): Page {
+  const layout = { ...page.layout };
+  const widgets = [...page.widgets];
+  for (const [oldKind, kind] of [
+    ["cputemp", "cpu"],
+    ["gputemp", "gpu"],
+  ] as const) {
+    let exists = widgets.some((w) => w.kind === kind);
+    for (let i = widgets.length - 1; i >= 0; i--) {
+      if (widgets[i].kind !== oldKind) continue;
+      if (exists) {
+        delete layout[widgets[i].id];
+        widgets.splice(i, 1);
+      } else {
+        widgets[i] = { ...widgets[i], kind, placement: "top" };
+        exists = true;
+      }
+    }
+  }
+  return { ...page, widgets, layout };
 }
 export function newWidget(kind: WidgetKind): Widget {
   return {
@@ -228,6 +263,18 @@ export function reorder<T extends { id: string }>(
 export function validateButton(button: DeckButton): string | null {
   if (!button.name.trim()) return "Dê um nome ao botão.";
   if (!button.target.trim()) return "Escolha o destino deste botão.";
+  if (button.application) {
+    const { mode, appId } = button.application;
+    if (!["launch", "activate", "toggle"].includes(mode))
+      return "Escolha como o aplicativo deve responder ao clique.";
+    if (
+      appId !== null &&
+      (!appId.trim() ||
+        appId.length > 512 ||
+        /[\u0000-\u001f\u007f]/.test(appId))
+    )
+      return "Identifique novamente a janela do aplicativo.";
+  }
   if (button.kind === "url") {
     try {
       const u = new URL(button.target);

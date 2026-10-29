@@ -1,0 +1,29 @@
+{
+  "passed": true,
+  "checks": [
+    "Combined CPU/GPU temperature rows and configured monitor visible in native Windows preview; unavailable readings explicit.",
+    "Closed application launches; immediate duplicate launch is prevented.",
+    "Native foreground tracking: toggle minimizes/restores, activate preserves an already visible window; real indicator follows state.",
+    "Multiple windows require explicit choice; a closed/stale window token is rejected instead of executing another action.",
+    "Exact explicit AppUserModelID distinguishes two web-style windows hosted by the same executable; a mismatched window is refused.",
+    "Running process without a usable window reports background state; no duplicate spawn or fake restoration.",
+    "Legacy always-execute mode remains available and persisted."
+  ],
+  "directory": "C:\\Users\\Fagner Lemes\\Documents\\ChatGPT\\Eng Reverse\\DeckStudio\\test-results\\stage-two-native-1793305821403",
+  "temperatures": {
+    "cpu": null,
+    "gpu": {
+      "celsius": 43,
+      "source": "Driver NVIDIA · NVML",
+      "sensor": "NVIDIA GeForce RTX 4070 Ti"
+    }
+  },
+  "minimize": {
+    "message": "Aplicativo minimizado",
+    "windows": []
+  },
+  "restore": {
+    "message": "Aplicativo trazido à frente",
+    "windows": []
+  }
+}

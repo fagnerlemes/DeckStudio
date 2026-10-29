@@ -17,14 +17,14 @@ fn read(path: &Path) -> Result<Config, String> {
     let bytes = fs::read(path).map_err(|e| e.to_string())?;
     let value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
     let version = value.get("schemaVersion").and_then(|v| v.as_u64());
-    if !matches!(version, Some(1..=7)) {
+    if !matches!(version, Some(1..=8)) {
         return Err("VERSAO: configuração de outra versão; dados preservados.".into());
     }
     let mut config: Config = serde_json::from_value(value).map_err(|e| e.to_string())?;
     upgrade(&mut config);
     validate(&config)?;
     // Keep original bytes of each prior schema, independent of the rotating backup.
-    if version != Some(7) {
+    if version != Some(8) {
         let backup = path.with_file_name(format!("config.v{}.backup.json", version.unwrap()));
         if !backup.exists() {
             atomic_write(&backup, &bytes)?;
@@ -123,7 +123,7 @@ mod tests {
         let bytes = serde_json::to_vec(&old).unwrap();
         fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let upgraded = Store::open(dir.path().into()).unwrap().config.unwrap();
-        assert_eq!(upgraded.schema_version, 7);
+        assert_eq!(upgraded.schema_version, 8);
         assert_eq!(
             fs::read(dir.path().join("config.v6.backup.json")).unwrap(),
             bytes
@@ -154,7 +154,7 @@ mod tests {
         fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let mut store = Store::open(dir.path().into()).unwrap();
         let config = store.config.clone().unwrap();
-        assert_eq!(config.schema_version, 7);
+        assert_eq!(config.schema_version, 8);
         assert_eq!(config.profiles[0].name, "Design");
         assert_eq!(
             config.lifecycle.close_behavior,
@@ -172,7 +172,7 @@ mod tests {
                 .config
                 .unwrap()
                 .schema_version,
-            7
+            8
         );
     }
     #[test]
@@ -195,7 +195,7 @@ mod tests {
         fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let mut store = Store::open(dir.path().into()).unwrap();
         let config = store.config.clone().unwrap();
-        assert_eq!(config.schema_version, 7);
+        assert_eq!(config.schema_version, 8);
         assert_eq!(config.appearance.blur, 32);
         let layout = &config.profiles[0].pages[0].layout;
         assert_eq!(
@@ -274,5 +274,56 @@ mod tests {
         fs::write(dir.path().join("config.json"), text).unwrap();
         assert!(Store::open(dir.path().into()).is_err());
         assert_eq!(fs::read(dir.path().join("config.json")).unwrap(), text);
+    }
+}
+
+#[cfg(test)]
+mod upgrade_eight_tests {
+    use super::*;
+    #[test]
+    fn preserves_v7_bytes_and_combines_sensor_widgets_without_moving_usage() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut old = serde_json::to_value(crate::model::sample()).unwrap();
+        old["schemaVersion"] = 7.into();
+        old["profiles"][0]["pages"][0]["widgets"] = serde_json::json!([
+            {"id":"usage","kind":"cpu","placement":"top","tasks":[]},
+            {"id":"temperature","kind":"cputemp","placement":"bottom","tasks":[]},
+            {"id":"orphan","kind":"gputemp","placement":"bottom","tasks":[]}
+        ]);
+        old["profiles"][0]["pages"][0]["layout"] = serde_json::json!({
+            "usage":{"x":0,"y":0,"w":4,"h":4},
+            "temperature":{"x":4,"y":0,"w":3,"h":4},
+            "orphan":{"x":7,"y":0,"w":3,"h":4}
+        });
+        old["profiles"][0]["pages"][0]["buttons"] = serde_json::json!([{"id":"app","name":"Old app","kind":"application","target":"C:\\Windows\\notepad.exe","icon":"app","color":"#ffffff","image":null}]);
+        let bytes = serde_json::to_vec(&old).unwrap();
+        fs::write(dir.path().join("config.json"), &bytes).unwrap();
+        let mut store = Store::open(dir.path().into()).unwrap();
+        let next = store.config.clone().unwrap();
+        assert_eq!(next.schema_version, 8);
+        let page = &next.profiles[0].pages[0];
+        assert_eq!(page.widgets.len(), 2);
+        assert_eq!(page.widgets[0].kind, crate::model::WidgetKind::Cpu);
+        assert_eq!(page.widgets[1].kind, crate::model::WidgetKind::Gpu);
+        assert_eq!(page.layout["usage"].x, 0);
+        assert_eq!(page.layout["orphan"].x, 7);
+        assert!(!page.layout.contains_key("temperature"));
+        assert_eq!(
+            page.buttons[0].application.mode,
+            crate::model::ApplicationMode::Launch
+        );
+        store.save(next).unwrap();
+        assert_eq!(
+            fs::read(dir.path().join("config.v7.backup.json")).unwrap(),
+            bytes
+        );
+        assert_eq!(
+            Store::open(dir.path().into())
+                .unwrap()
+                .config
+                .unwrap()
+                .schema_version,
+            8
+        );
     }
 }

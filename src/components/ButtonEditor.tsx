@@ -11,7 +11,7 @@ import {
   type ActionKind,
   type DeckButton,
 } from "../model";
-import { api, desktop } from "../api";
+import { api, desktop, type AppWindow as ApplicationWindow } from "../api";
 export default function ButtonEditor({
   initial,
   save,
@@ -36,11 +36,13 @@ export default function ButtonEditor({
           icon: "app",
           color: "#4285ff",
           image: null,
+          application: { mode: "toggle", appId: null },
         },
   );
   const [error, setError] = useState("");
   const [picking, setPicking] = useState(false);
   const [searchIcons, setSearchIcons] = useState(false);
+  const [windows, setWindows] = useState<ApplicationWindow[] | null>(null);
   async function nativeIcon() {
     setPicking(true);
     try {
@@ -55,7 +57,17 @@ export default function ButtonEditor({
     }
   }
   function patch(change: Partial<DeckButton>) {
-    setButton((b) => ({ ...b, ...change }));
+    setButton((b) => ({
+      ...b,
+      ...change,
+      ...(change.target !== undefined &&
+      change.target !== b.target &&
+      !change.application
+        ? {
+            application: { mode: b.application?.mode || "toggle", appId: null },
+          }
+        : {}),
+    }));
     setError("");
   }
   async function browse() {
@@ -191,6 +203,121 @@ export default function ButtonEditor({
                   ? "O site será aberto no seu navegador padrão."
                   : "O Windows abrirá o destino com o aplicativo padrão."}
             </p>
+            {button.kind === "application" && (
+              <section className="application-options">
+                <label>
+                  Ao clicar
+                  <select
+                    aria-label="Comportamento do aplicativo"
+                    value={button.application?.mode || "launch"}
+                    onChange={(e) =>
+                      patch({
+                        application: {
+                          mode: e.target.value as
+                            "launch" | "activate" | "toggle",
+                          appId: button.application?.appId || null,
+                        },
+                      })
+                    }
+                  >
+                    <option value="toggle">
+                      Alternar · abrir, restaurar ou minimizar
+                    </option>
+                    <option value="activate">Abrir ou trazer à frente</option>
+                    <option value="launch">
+                      Sempre executar o arquivo .exe
+                    </option>
+                  </select>
+                </label>
+                <p className="field-hint">
+                  Alternar minimiza o último aplicativo ativo antes do clique no
+                  Deck. Aplicativos sem janela disponível podem exigir abertura
+                  pela bandeja.
+                </p>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={!desktop || picking}
+                  onClick={async () => {
+                    setPicking(true);
+                    try {
+                      setWindows(await api.windows());
+                    } catch (e) {
+                      setError(String(e));
+                    } finally {
+                      setPicking(false);
+                    }
+                  }}
+                >
+                  Identificar por uma janela aberta
+                </button>
+                {windows && (
+                  <label>
+                    Janela do aplicativo
+                    <select
+                      aria-label="Janela do aplicativo"
+                      value=""
+                      onChange={(e) => {
+                        const w = windows.find(
+                          (w) => w.token === e.target.value,
+                        );
+                        if (w) {
+                          patch({
+                            target: w.path,
+                            name: button.name || w.title.slice(0, 60),
+                            application: {
+                              mode: button.application?.mode || "toggle",
+                              appId: w.appId,
+                            },
+                          });
+                          setWindows(null);
+                        }
+                      }}
+                    >
+                      <option value="">
+                        {windows.length
+                          ? "Selecione a janela…"
+                          : "Nenhuma janela identificada"}
+                      </option>
+                      {windows.map((w) => (
+                        <option key={w.token} value={w.token}>
+                          {w.title}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {button.application?.appId && (
+                  <div className="application-binding">
+                    <small>
+                      Identidade vinculada: {button.application.appId}
+                    </small>
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() =>
+                        patch({
+                          application: {
+                            mode: button.application!.mode,
+                            appId: null,
+                          },
+                        })
+                      }
+                    >
+                      Remover vínculo
+                    </button>
+                  </div>
+                )}
+                {button.application?.appId &&
+                  button.application.mode !== "launch" && (
+                    <p className="field-hint">
+                      Se essa janela estiver fechada, abra pelo atalho do
+                      Windows. O Deck não reproduz os argumentos de abertura de
+                      aplicativos web.
+                    </p>
+                  )}
+              </section>
+            )}
             <label>
               Nome do botão
               <input

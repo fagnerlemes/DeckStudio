@@ -138,6 +138,24 @@ pub struct DeckButton {
     pub image: Option<String>,
     #[serde(default, rename = "iconSource")]
     pub icon_source: Option<String>,
+    #[serde(default)]
+    pub application: ApplicationOptions,
+}
+#[derive(Clone, Serialize, Deserialize, Debug, Default)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ApplicationOptions {
+    #[serde(default)]
+    pub mode: ApplicationMode,
+    #[serde(default)]
+    pub app_id: Option<String>,
+}
+#[derive(Clone, Serialize, Deserialize, Debug, Default, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum ApplicationMode {
+    #[default]
+    Launch,
+    Activate,
+    Toggle,
 }
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(rename_all = "lowercase")]
@@ -171,6 +189,29 @@ fn default_blur() -> u32 {
 
 /// Older media cards used 8 x 4 cells. Shrink in place, preserving neighboring positions.
 pub fn upgrade(config: &mut Config) {
+    for profile in &mut config.profiles {
+        for page in &mut profile.pages {
+            for (old, combined) in [
+                (WidgetKind::Cputemp, WidgetKind::Cpu),
+                (WidgetKind::Gputemp, WidgetKind::Gpu),
+            ] {
+                let mut exists = page.widgets.iter().any(|w| w.kind == combined);
+                for i in (0..page.widgets.len()).rev() {
+                    if page.widgets[i].kind != old {
+                        continue;
+                    }
+                    if exists {
+                        page.layout.remove(&page.widgets[i].id);
+                        page.widgets.remove(i);
+                    } else {
+                        page.widgets[i].kind = combined.clone();
+                        page.widgets[i].placement = Placement::Top;
+                        exists = true;
+                    }
+                }
+            }
+        }
+    }
     if config.schema_version < 6 {
         for profile in &mut config.profiles {
             for page in &mut profile.pages {
@@ -187,8 +228,8 @@ pub fn upgrade(config: &mut Config) {
             }
         }
     }
-    if config.schema_version <= 7 {
-        config.schema_version = 7;
+    if config.schema_version <= 8 {
+        config.schema_version = 8;
     }
 }
 
@@ -206,6 +247,9 @@ pub fn validate_widget_additions(previous: Option<&Config>, next: &Config) -> Re
                 .and_then(|c| c.profiles.iter().find(|p| p.id == profile.id))
                 .and_then(|p| p.pages.iter().find(|p| p.id == page.id));
             for widget in &page.widgets {
+                if matches!(widget.kind, WidgetKind::Cputemp | WidgetKind::Gputemp) {
+                    return Err("A temperatura agora faz parte dos widgets CPU e GPU.".into());
+                }
                 let count = page
                     .widgets
                     .iter()
@@ -223,7 +267,7 @@ pub fn validate_widget_additions(previous: Option<&Config>, next: &Config) -> Re
     Ok(())
 }
 pub fn validate(config: &Config) -> Result<(), String> {
-    if config.schema_version != 7 {
+    if config.schema_version != 8 {
         return Err("Esta configuração pertence a outra versão. Atualize o Deck Studio; seus dados foram preservados.".into());
     }
     if config.profiles.is_empty() || config.profiles.len() > 30 {
@@ -346,6 +390,9 @@ pub fn validate(config: &Config) -> Result<(), String> {
                 return Err("Limite de 120 botões por página.".into());
             }
             for button in &page.buttons {
+                if let Some(app_id) = &button.application.app_id {
+                    label(app_id, 512)?;
+                }
                 add_id(&button.id)?;
                 label(&button.name, 60)?;
                 label(&button.icon, 40)?;
@@ -392,7 +439,7 @@ pub fn validate(config: &Config) -> Result<(), String> {
 #[cfg(test)]
 pub fn sample() -> Config {
     Config {
-        schema_version: 7,
+        schema_version: 8,
         active_profile_id: "p".into(),
         profiles: vec![Profile {
             id: "p".into(),
@@ -427,7 +474,7 @@ mod tests {
         let mut c = sample();
         c.schema_version = 99;
         assert!(validate(&c).is_err());
-        c.schema_version = 7;
+        c.schema_version = 8;
         c.active_profile_id = "missing".into();
         assert!(validate(&c).is_err());
     }

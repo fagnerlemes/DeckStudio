@@ -1,0 +1,14 @@
+{
+  "version": "1.1.0-alpha.2",
+  "date": "2026-10-29",
+  "unitTests": 21,
+  "rustTests": 26,
+  "edgeScenarios": 18,
+  "nativePassed": true,
+  "executable": "C:\\Users\\Fagner Lemes\\Documents\\ChatGPT\\Eng Reverse\\DeckStudio\\src-tauri\\target\\debug\\deck-studio.exe",
+  "sha256": "1C2051E065402BEBD81089D968012E2F1CEE002CA85C5EA210B53CA0D11C4445",
+  "officialInstallationChanged": false,
+  "releasePackagesProduced": false,
+  "cpuTemperatureValidated": false,
+  "gpuTemperatureValidated": true
+}

@@ -72,13 +72,13 @@ export const widgetCatalog = {
   },
   cpu: {
     name: "CPU",
-    detail: "Uso do processador e histórico recente",
+    detail: "Uso, temperatura e histórico do processador",
     icon: Cpu,
     color: "#69c8ff",
   },
   gpu: {
     name: "GPU",
-    detail: "Uso do motor gráfico mais ocupado",
+    detail: "Uso gráfico e temperatura disponível",
     icon: CircuitBoard,
     color: "#be96ff",
   },
@@ -133,33 +133,35 @@ export function WidgetPicker({
         widgets em Organizar.
       </p>
       <div className="widget-catalog">
-        {(Object.keys(widgetCatalog) as WidgetKind[]).map((kind) => {
-          const { name, detail, icon: Icon, color } = widgetCatalog[kind];
-          const added = existingKinds.includes(kind);
-          return (
-            <button
-              className={`widget-option${added ? " already-added" : ""}`}
-              key={kind}
-              disabled={busy || added}
-              onClick={async () => {
-                if (await add(newWidget(kind))) close();
-              }}
-            >
-              <span style={{ color }}>
-                <Icon size={24} />
-              </span>
-              <span>
-                <strong>{name}</strong>
-                <small>{added ? "Já adicionado nesta página" : detail}</small>
-              </span>
-              {added ? (
-                <Check size={18} aria-hidden="true" />
-              ) : (
-                <Plus size={18} aria-hidden="true" />
-              )}
-            </button>
-          );
-        })}
+        {(Object.keys(widgetCatalog) as WidgetKind[])
+          .filter((kind) => kind !== "cputemp" && kind !== "gputemp")
+          .map((kind) => {
+            const { name, detail, icon: Icon, color } = widgetCatalog[kind];
+            const added = existingKinds.includes(kind);
+            return (
+              <button
+                className={`widget-option${added ? " already-added" : ""}`}
+                key={kind}
+                disabled={busy || added}
+                onClick={async () => {
+                  if (await add(newWidget(kind))) close();
+                }}
+              >
+                <span style={{ color }}>
+                  <Icon size={24} />
+                </span>
+                <span>
+                  <strong>{name}</strong>
+                  <small>{added ? "Já adicionado nesta página" : detail}</small>
+                </span>
+                {added ? (
+                  <Check size={18} aria-hidden="true" />
+                ) : (
+                  <Plus size={18} aria-hidden="true" />
+                )}
+              </button>
+            );
+          })}
       </div>
       {error && (
         <p role="alert" className="form-error">
@@ -283,6 +285,13 @@ function Metric({
   state: DeviceState;
 }) {
   const [history, setHistory] = useState<number[]>([]);
+  const [sensorOptions, setSensorOptions] = useState(false);
+  const temperature =
+    state.hardware && Date.now() - state.hardware.sampledAt < 15000
+      ? kind === "cpu"
+        ? state.hardware.cpuTemperature
+        : state.hardware.gpuTemperature
+      : null;
   const value = state.metrics?.[kind] ?? null;
   useEffect(() => {
     if (value !== null && state.metrics?.sampledAt)
@@ -294,6 +303,38 @@ function Metric({
         {value === null ? "—" : Math.round(value)}
         {value !== null && <span>%</span>}
       </div>
+      {kind !== "ram" && (
+        <button
+          className="metric-temperature"
+          aria-label={`Temperatura da ${kind.toUpperCase()}`}
+          title={
+            temperature
+              ? `${temperature.sensor} · ${temperature.source}`
+              : "Temperatura indisponível · Ver opções de leitura"
+          }
+          onClick={() => setSensorOptions(true)}
+        >
+          <Thermometer size={18} />
+          {temperature ? (
+            <strong>{Math.round(temperature.celsius)} °C</strong>
+          ) : (
+            <span>
+              — °C <small>Indisponível</small>
+            </span>
+          )}
+        </button>
+      )}
+      {sensorOptions && kind !== "ram" && (
+        <Dialog
+          title={`Temperatura da ${kind.toUpperCase()}`}
+          close={() => setSensorOptions(false)}
+        >
+          <TemperatureWidget
+            kind={kind === "cpu" ? "cputemp" : "gputemp"}
+            state={state}
+          />
+        </Dialog>
+      )}
       <Sparkline
         values={history}
         label={`Histórico de ${kind.toUpperCase()}, até 30 leituras`}

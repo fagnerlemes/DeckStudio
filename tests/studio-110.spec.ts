@@ -104,7 +104,7 @@ test("automatic layout has persistent-session undo, preserves later task edits a
   ).toBeVisible();
 });
 
-test("reference layouts stay aligned at 16:9 with 6/12 shortcuts and the additional temperature card", async ({
+test("reference layouts stay aligned at 16:9 with 6/12 shortcuts and a merged legacy temperature card", async ({
   page,
 }) => {
   await page.goto("/");

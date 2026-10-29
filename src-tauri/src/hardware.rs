@@ -342,8 +342,8 @@ pub fn start(app: tauri::AppHandle) {
             use crate::model::WidgetKind;
             let mut snapshot = Snapshot::default();
             if visible {
-                let cpu = kinds.contains(&WidgetKind::Cputemp);
-                let gpu = kinds.contains(&WidgetKind::Gputemp);
+                let cpu = kinds.contains(&WidgetKind::Cpu);
+                let gpu = kinds.contains(&WidgetKind::Gpu);
                 if gpu {
                     snapshot.gpu_temperature = nvidia();
                 }

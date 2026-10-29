@@ -50,6 +50,7 @@ pub async fn application_icon(path: String) -> Result<String, String> {
         color: "#ffffff".into(),
         image: None,
         icon_source: None,
+        application: Default::default(),
     };
     crate::actions::validate_target(&button, true)?;
     tauri::async_runtime::spawn_blocking(move || extract(&path))
@@ -200,7 +201,7 @@ fn validate_backup(bytes: &[u8]) -> Result<Backup, String> {
     let version = value["config"]["schemaVersion"]
         .as_u64()
         .ok_or("Backup sem versão.")?;
-    if !(1..=7).contains(&version) {
+    if !(1..=8).contains(&version) {
         return Err("Backup criado por uma versão incompatível.".into());
     }
     let mut backup: Backup =

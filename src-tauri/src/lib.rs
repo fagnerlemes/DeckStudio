@@ -1,4 +1,5 @@
 mod actions;
+mod applications;
 mod assets;
 mod browser;
 mod display;
@@ -99,7 +100,11 @@ fn save_config(
     Ok(())
 }
 #[tauri::command]
-async fn execute_action(state: State<'_, AppState>, button_id: String) -> Result<(), String> {
+async fn execute_action(
+    state: State<'_, AppState>,
+    button_id: String,
+    window_token: Option<String>,
+) -> Result<applications::Outcome, String> {
     let button = {
         let guard = state.0.lock().map_err(|e| e.to_string())?;
         let store = guard.as_ref().map_err(Clone::clone)?;
@@ -116,7 +121,7 @@ async fn execute_action(state: State<'_, AppState>, button_id: String) -> Result
             .cloned()
             .ok_or("Botão não encontrado. Salve antes de executar.")?
     };
-    tauri::async_runtime::spawn_blocking(move || actions::execute(&button))
+    tauri::async_runtime::spawn_blocking(move || applications::execute(&button, window_token))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -215,6 +220,7 @@ pub fn run() {
             metrics::start(app.handle().clone());
             hardware::start(app.handle().clone());
             media::start(app.handle());
+            applications::start();
             Ok(())
         })
         .invoke_handler(|invoke: tauri::ipc::Invoke<tauri::Wry>| {
@@ -228,6 +234,8 @@ pub fn run() {
                 load_config,
                 save_config,
                 execute_action,
+                applications::applications_snapshot,
+                applications::application_windows,
                 pick_target,
                 list_monitors,
                 set_display,

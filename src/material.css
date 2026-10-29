@@ -556,11 +556,102 @@
   position: relative;
   min-height: 70px;
   padding: 14px 22px 8px;
-  grid-template-columns: minmax(0, 1fr) minmax(260px, min(51%, 720px)) minmax(
-      0,
+  grid-template-columns: minmax(0, 1fr) minmax(180px, min(42%, 640px)) minmax(
+      300px,
       1fr
     );
   gap: 12px;
+}
+
+/* Click acknowledgement sits outside the clipped glass surface. */
+.deck-canvas .click-glow {
+  position: absolute;
+  inset: 6px;
+  border-radius: 22px;
+  pointer-events: none;
+  opacity: 0;
+  border: 1px solid color-mix(in srgb, var(--tile-color) 45%, white);
+  box-shadow:
+    -9px 0 22px color-mix(in srgb, var(--tile-color) 65%, transparent),
+    9px 0 22px color-mix(in srgb, var(--tile-color) 65%, transparent),
+    0 0 8px color-mix(in srgb, var(--tile-color) 55%, white);
+  z-index: 4;
+}
+.deck-canvas .application-indicator {
+  position: absolute;
+  left: 16px;
+  bottom: 13px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #8893a8;
+  box-shadow: 0 0 0 2px #071222b0;
+}
+.deck-canvas .application-indicator.app-running {
+  background: #42da94;
+}
+.deck-canvas .application-indicator.app-active {
+  background: #78f6bc;
+  box-shadow:
+    0 0 0 2px #071222,
+    0 0 9px #48db9c90;
+}
+.deck-canvas .application-indicator.app-minimized {
+  background: #6abaff;
+}
+.deck-canvas .application-indicator.app-background {
+  background: #eac875;
+}
+.deck-canvas .application-indicator.app-ambiguous {
+  background: #eac875;
+}
+.application-window-list {
+  display: grid;
+  gap: 10px;
+}
+.application-window-list button {
+  display: grid;
+  text-align: left;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.application-options {
+  display: grid;
+  gap: 12px;
+  margin-block: 18px;
+}
+.application-options .field-hint {
+  margin: 0;
+}
+.application-binding {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.application-binding small {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1050px) {
+  .canvas-layout .topbar {
+    grid-template-columns: minmax(120px, 1fr) auto;
+  }
+  .canvas-layout .search {
+    grid-column: 1;
+    width: 100%;
+  }
+  .canvas-layout .topbar-actions {
+    grid-column: 2;
+  }
+}
+@media (max-width: 720px) {
+  .canvas-layout .topbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .canvas-layout .topbar-actions {
+    grid-column: 1;
+    justify-self: end;
+  }
 }
 .canvas-layout .search {
   grid-column: 2;
@@ -583,7 +674,10 @@
   gap: 7px;
 }
 .canvas-layout .monitor-status {
-  display: none;
+  display: flex;
+  white-space: nowrap;
+  font-size: clamp(10px, 0.8vw, 13px);
+  gap: 6px;
 }
 .window-titlebar {
   display: contents;
@@ -763,5 +857,41 @@
   }
   .deck-canvas:not(.is-editing) .deck-tile:active {
     transform: none;
+  }
+}
+
+/* Shared usage + temperature cards, with sensor setup in a focused dialog. */
+.metric-temperature {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  align-self: center;
+  padding: 3px 10px;
+  color: var(--widget-color);
+  background: #07122645;
+  border: 1px solid #c1dfff26;
+  border-radius: 12px;
+  min-height: 30px;
+  font-size: 21px;
+  cursor: pointer;
+}
+.metric-temperature small {
+  color: #a9bdd6;
+  font-size: 11px;
+}
+.metric-temperature strong {
+  font-weight: 600;
+}
+.metric-temperature:focus-visible {
+  outline: 2px solid #b7e4ff;
+  outline-offset: 2px;
+}
+@container (max-width: 175px) {
+  .metric-temperature {
+    padding: 3px 6px;
+    font-size: 17px;
+  }
+  .metric-temperature small {
+    display: none;
   }
 }

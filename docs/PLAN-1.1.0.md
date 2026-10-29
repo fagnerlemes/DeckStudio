@@ -6,7 +6,7 @@ A evolução é viável na arquitetura existente. A 1.1.0 deve reunir o novo vis
 
 O [brief original](evolution-1.1.0/brief-original.txt) e a [referência visual](evolution-1.1.0/referencia-visual.png) ficam no projeto para continuidade em outro computador. A instrução posterior do usuário é seguir de perto o novo visual, e não apenas recolorir os componentes atuais.
 
-**Progresso de implementação, 29/10/2026:** a [etapa 1 executável](evolution-1.1.0/ETAPA-1.md) está disponível como `1.1.0-alpha.1`. Inclui a composição visual inicial, encaixe de itens reais, desfazer ajuste, gráficos de rede e indicador circular de armazenamento. O restante do plano continua pendente; os resultados da auditoria abaixo descrevem a base 1.0.0, não a prévia.
+**Progresso de implementação, 29/10/2026:** a prévia atual é `1.1.0-alpha.2`. A [etapa 1](evolution-1.1.0/ETAPA-1.md) entregou composição inicial, encaixe de itens reais, desfazer ajuste, gráficos de rede e armazenamento circular. A [etapa 2](evolution-1.1.0/ETAPA-2.md) implementa catálogo/alternância de janelas e indicadores; inclui ainda brilho de clique, retorno do monitor no topo e temperatura integrada à CPU/GPU. Os limites da validação estão no relatório de cada etapa. O editor ampliado e o acabamento completo continuam pendentes; a auditoria abaixo descreve a base 1.0.0, não a prévia.
 
 ## Decisões consolidadas
 
@@ -14,6 +14,7 @@ O [brief original](evolution-1.1.0/brief-original.txt) e a [referência visual](
 - **Versão:** 1.1.0, apesar do “v2.0” desenhado na imagem. Pela convenção de versionamento semântico, novos recursos compatíveis incrementam o número do meio; correções posteriores podem ser 1.1.1. Não é necessário publicar versões intermediárias. Para este aplicativo, adotaremos essa convenção considerando seus contratos de dados e comportamento. [SemVer](https://semver.org/lang/pt-BR/)
 - **Tela principal de referência:** a compra mais recente informada pelo usuário é UPERFECT 4K, 16:9, com toque. O trecho do brief sobre 2560 × 1600 sem toque está desatualizado. A compatibilidade 16:10 permanece.
 - **Dados reais:** cores de estado, capas, medições, capacidade de disco e controles precisam corresponder ao estado do Windows ou do player. A arte não autoriza valores fictícios nem controles sem função.
+- **Adicionais confirmados na etapa 2:** brilho lateral de clique com desaparecimento em dois segundos, independente do indicador de execução; monitor configurado no topo; uso e temperatura combinados em CPU e GPU, retirando os widgets exclusivos de temperatura. Leituras ausentes continuam explicitamente indisponíveis.
 - **Compatibilidade:** conservar perfis, imagens, tarefas, posições, logins do navegador e preferências. O modelo visual de seis sites não substitui automaticamente um painel pessoal.
 - **Distribuição:** ao concluir a versão, entregar instalador completo e patch 1.0.0 → 1.1.0, com cópia verificada no Drive. Até essa entrega, permanecem preservadas 1.0.0 e 0.5.0.
 

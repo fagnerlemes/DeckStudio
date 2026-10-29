@@ -101,6 +101,7 @@ mod tests {
             color: "#ffffff".into(),
             image: None,
             icon_source: None,
+            application: Default::default(),
         }
     }
     #[test]

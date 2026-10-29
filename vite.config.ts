@@ -6,7 +6,7 @@ export default defineConfig({
     port: 1420,
     strictPort: true,
     watch: {
-      ignored: ["**/src-tauri/**", "**/test-results/**", "**/output/**"],
+      ignored: ["**/src-tauri/**", "**/test-results/**", "**/output/**", "**/maintenance/**", "**/releases/**"],
     },
   },
   clearScreen: false,

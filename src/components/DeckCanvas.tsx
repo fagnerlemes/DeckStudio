@@ -19,6 +19,9 @@ import {
   type ResizeEdge,
 } from "../layout";
 import { api, desktop } from "../api";
+import { clickFeedback } from "../clickFeedback";
+import { applicationLabels } from "../applications";
+import type { ApplicationState } from "../api";
 
 type Drag = {
   id: string;
@@ -43,6 +46,7 @@ export default function DeckCanvas({
   editButton,
   addButton,
   context,
+  applicationStates,
 }: {
   page: Page;
   editing: boolean;
@@ -54,6 +58,7 @@ export default function DeckCanvas({
   editButton: (b: DeckButton) => void;
   addButton: () => void;
   context: (e: React.MouseEvent, b?: DeckButton) => void;
+  applicationStates: Record<string, ApplicationState>;
 }) {
   const viewport = useRef<HTMLDivElement>(null),
     canvas = useRef<HTMLDivElement>(null);
@@ -383,6 +388,11 @@ export default function DeckCanvas({
               >
                 <button
                   className="deck-tile"
+                  aria-description={
+                    applicationStates[button.id]
+                      ? applicationLabels[applicationStates[button.id].state]
+                      : undefined
+                  }
                   style={{ "--tile-color": button.color } as CSSProperties}
                   title={
                     issues[button.id]
@@ -393,7 +403,10 @@ export default function DeckCanvas({
                     if (editing) {
                       if (e.detail === 0) editButton(button);
                     } else if (issues[button.id]) editButton(button);
-                    else execute(button);
+                    else if (!busy) {
+                      if (e.detail > 0) clickFeedback(e.currentTarget);
+                      execute(button);
+                    }
                   }}
                   onContextMenu={(e) => context(e, button)}
                 >
@@ -405,6 +418,16 @@ export default function DeckCanvas({
                     )}
                   </span>
                   <strong>{button.name}</strong>
+                  {button.kind === "application" &&
+                    applicationStates[button.id] && (
+                      <span
+                        className={`application-indicator app-${applicationStates[button.id].state}`}
+                        aria-hidden="true"
+                        title={
+                          applicationLabels[applicationStates[button.id].state]
+                        }
+                      />
+                    )}
                   {issues[button.id] && (
                     <span className="repair-target">
                       <Wrench size={18} />
@@ -412,6 +435,11 @@ export default function DeckCanvas({
                     </span>
                   )}
                 </button>
+                <span
+                  className="click-glow"
+                  aria-hidden="true"
+                  style={{ "--tile-color": button.color } as CSSProperties}
+                />
               </div>
             ))}
             {addRect && !query && (

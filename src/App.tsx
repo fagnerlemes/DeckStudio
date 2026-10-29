@@ -19,7 +19,8 @@ import {
   Undo2,
 } from "lucide-react";
 import { listen } from "@tauri-apps/api/event";
-import { api, desktop } from "./api";
+import { api, desktop, type AppWindow } from "./api";
+import { useApplications } from "./applications";
 import { APP_VERSION, APP_VERSION_LABEL } from "./version";
 import {
   id,
@@ -74,6 +75,11 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [executing, setExecuting] = useState<string | null>(null);
+  const executionLock = useRef(false);
+  const [windowChoice, setWindowChoice] = useState<{
+    button: DeckButton;
+    windows: AppWindow[];
+  } | null>(null);
   const [boardRevision, setBoardRevision] = useState(0);
   const [layoutUndo, setLayoutUndo] = useState<
     Record<string, { before: Layout; after: Layout }[]>
@@ -91,6 +97,7 @@ export default function App() {
   const profile = config?.profiles.find((p) => p.id === config.activeProfileId);
   const page = profile?.pages.find((p) => p.id === profile.activePageId);
   const deviceState = useDevices(page?.widgets || []);
+  const applicationStates = useApplications(page);
   const previousFit = page && layoutUndo[page.id]?.at(-1);
   const canUndoFit = !!(
     page &&
@@ -185,6 +192,7 @@ export default function App() {
   }, [config?.monitor]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (modal || windowChoice) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && !modal) {
         e.preventDefault();
         search.current?.focus();
@@ -279,20 +287,27 @@ export default function App() {
     setName(rename ? (entity === "profile" ? profile!.name : page!.name) : "");
     openModal({ type: "name", entity, rename });
   }
-  async function execute(button: DeckButton) {
-    if (executing || busy) return;
+  async function execute(button: DeckButton, windowToken?: string) {
+    if (executionLock.current || busy) return;
     if (editMode) {
       openModal({ type: "button", button });
       return;
     }
+    executionLock.current = true;
     setExecuting(button.id);
     try {
-      await api.execute(button.id);
-      notify(`Abrindo ${button.name}`);
+      const result = await api.execute(button.id, windowToken);
+      if (result.windows.length)
+        setWindowChoice({ button, windows: result.windows });
+      else {
+        setWindowChoice(null);
+        notify(result.message);
+      }
     } catch (e) {
       notify(String(e), true);
     } finally {
       setExecuting(null);
+      executionLock.current = false;
     }
   }
   function context(
@@ -653,6 +668,7 @@ export default function App() {
               busy={busy}
               query={query}
               state={deviceState}
+              applicationStates={applicationStates}
               save={(next) => commit(pageConfig(() => next))}
               execute={(b) => void execute(b)}
               editButton={(b) => openModal({ type: "button", button: b })}
@@ -796,6 +812,32 @@ export default function App() {
               </button>
             )}
           </div>
+        )}
+        {windowChoice && (
+          <Dialog
+            title={`Janelas de ${windowChoice.button.name}`}
+            close={() => setWindowChoice(null)}
+          >
+            <p className="field-hint">
+              Escolha a janela que deseja trazer à frente.
+            </p>
+            <div className="application-window-list">
+              {windowChoice.windows.map((w) => (
+                <button
+                  className="secondary"
+                  disabled={!!executing}
+                  key={w.token}
+                  onClick={() => void execute(windowChoice.button, w.token)}
+                >
+                  <strong>{w.title}</strong>
+                  <small>
+                    {w.minimized ? "Minimizada" : "Aberta"}
+                    {w.appId ? ` · ${w.appId}` : ""}
+                  </small>
+                </button>
+              ))}
+            </div>
+          </Dialog>
         )}
         {modal?.type === "button" && (
           <ButtonEditor

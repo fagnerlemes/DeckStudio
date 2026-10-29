@@ -125,7 +125,7 @@ export function useDevices(widgets: Widget[]) {
           }
         };
         void Promise.allSettled([
-          ...(/cputemp|gputemp|storage/.test(kinds)
+          ...(/cpu|gpu|storage/.test(kinds)
             ? [read("hardware", devices.hardware, setHardware)]
             : []),
           read("bluetooth", devices.bluetooth, setRadios),

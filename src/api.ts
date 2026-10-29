@@ -7,6 +7,25 @@ export type Loaded = {
   dataDir: string;
 };
 export type Backup = { format: string; version: number; config: Config };
+export type AppWindow = {
+  token: string;
+  title: string;
+  path: string;
+  appId: string | null;
+  minimized: boolean;
+};
+export type ApplicationState = {
+  buttonId: string;
+  state:
+    | "closed"
+    | "running"
+    | "active"
+    | "minimized"
+    | "background"
+    | "ambiguous"
+    | "unavailable";
+  count: number;
+};
 export const api = {
   checkTargets: (pageId: string): Promise<Record<string, string>> =>
     desktop ? invoke("check_targets", { pageId }) : Promise.resolve({}),
@@ -30,10 +49,20 @@ export const api = {
     if (desktop) await invoke("save_config", { config });
     else localStorage.setItem("deck-studio-preview", JSON.stringify(config));
   },
-  execute: async (buttonId: string): Promise<void> => {
+  applications: (): Promise<ApplicationState[]> =>
+    desktop ? invoke("applications_snapshot") : Promise.resolve([]),
+  windows: (): Promise<AppWindow[]> =>
+    desktop ? invoke("application_windows") : Promise.resolve([]),
+  execute: async (
+    buttonId: string,
+    windowToken?: string,
+  ): Promise<{ message: string; windows: AppWindow[] }> => {
     if (!desktop)
       throw new Error("Abra o aplicativo Windows para executar ações.");
-    await invoke("execute_action", { buttonId });
+    return invoke("execute_action", {
+      buttonId,
+      windowToken: windowToken ?? null,
+    });
   },
   pick: (kind: string): Promise<string | null> =>
     desktop

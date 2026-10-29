@@ -5,9 +5,51 @@ import {
   newWidget,
   reorder,
   validateButton,
+  mergeTemperatureWidgets,
   type DeckButton,
 } from "./model";
 describe("profiles and ordering", () => {
+  it("merges temperatures without moving neighbors and converts orphan sensors", () => {
+    const config = initialConfig();
+    const p = config.profiles[0].pages[0];
+    const cpu = p.widgets.find((w) => w.kind === "cpu")!;
+    const oldLayout = structuredClone(p.layout);
+    p.widgets.push({ ...newWidget("cputemp"), id: "old-cpu" });
+    p.layout!["old-cpu"] = { x: 0, y: 20, w: 3, h: 4 };
+    const merged = mergeTemperatureWidgets(p);
+    expect(merged.widgets.some((w) => w.kind === "cputemp")).toBe(false);
+    expect(merged.layout).toEqual(oldLayout);
+    expect(merged.widgets.find((w) => w.kind === "cpu")?.id).toBe(cpu.id);
+    const orphan = {
+      ...p,
+      buttons: [],
+      widgets: [{ ...newWidget("gputemp"), id: "sensor" }],
+      layout: { sensor: { x: 3, y: 4, w: 3, h: 4 } },
+    };
+    expect(mergeTemperatureWidgets(orphan).widgets[0]).toMatchObject({
+      id: "sensor",
+      kind: "gpu",
+      placement: "top",
+    });
+    expect(mergeTemperatureWidgets(orphan).layout).toEqual(orphan.layout);
+  });
+  it("migrates old app buttons as always execute and preserves selected modes", () => {
+    const c = initialConfig();
+    c.schemaVersion = 7;
+    const b = c.profiles[0].pages[0].buttons[0];
+    b.kind = "application";
+    b.target = "C:\\Windows\\notepad.exe";
+    delete b.application;
+    const migrated = migrateConfig(c);
+    expect(migrated.profiles[0].pages[0].buttons[0].application).toEqual({
+      mode: "launch",
+      appId: null,
+    });
+    b.application = { mode: "toggle", appId: "bound.identity" };
+    expect(
+      migrateConfig(c).profiles[0].pages[0].buttons[0].application,
+    ).toEqual(b.application);
+  });
   it("upgrades saved media size in place, defaults blur and preserves customized sizes", () => {
     const c = initialConfig();
     c.schemaVersion = 5;
@@ -22,7 +64,7 @@ describe("profiles and ordering", () => {
       controls: { x: 15, y: 5, w: 8, h: 4 },
     };
     const next = migrateConfig(c);
-    expect(next.schemaVersion).toBe(7);
+    expect(next.schemaVersion).toBe(8);
     expect(next.appearance.blur).toBe(32);
     expect(next.profiles[0].pages[0].layout).toEqual({
       music: { x: 7, y: 5, w: 6, h: 3 },
