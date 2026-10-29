@@ -1,5 +1,7 @@
 import { useState, type CSSProperties } from "react";
 import { FolderOpen, Upload, X, Search, AppWindow } from "lucide-react";
+import { surfaceStyle, useAppearance } from "../appearance";
+import SurfaceControls from "./SurfaceControls";
 import IconSearch from "./IconSearch";
 import Dialog from "./Dialog";
 import { Icon, icons } from "./Icon";
@@ -25,6 +27,7 @@ export default function ButtonEditor({
   busy: boolean;
   saveError?: string;
 }) {
+  const appearance = useAppearance();
   const [button, setButton] = useState<DeckButton>(
     initial
       ? { ...initial }
@@ -425,12 +428,25 @@ export default function ButtonEditor({
                 ))}
               </div>
             </fieldset>
+            <details className="appearance-details">
+              <summary>Personalizar vidro e bordas</summary>
+              <SurfaceControls
+                value={button.surface}
+                appearance={appearance}
+                change={(surface) => patch({ surface })}
+              />
+            </details>
           </section>
           <aside className="preview">
             <span>Prévia do botão</span>
             <div
               className="deck-tile preview-tile"
-              style={{ "--tile-color": button.color } as CSSProperties}
+              style={
+                {
+                  ...surfaceStyle(button.surface),
+                  "--tile-color": button.color,
+                } as CSSProperties
+              }
             >
               <span className="tile-icon">
                 {button.image ? (

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Check,
   Copy,
@@ -56,6 +56,7 @@ import {
   toggleLock,
   type EditSession,
 } from "./editing";
+import { appearanceStyle, AppearanceContext } from "./appearance";
 import CopyItemDialog from "./components/CopyItemDialog";
 
 type Modal =
@@ -78,6 +79,9 @@ type Menu = {
   scope?: "profile" | "page";
 } | null;
 export default function App() {
+  const [previewAppearance, setPreviewAppearance] = useState<
+    Config["appearance"] | null
+  >(null);
   const [savedConfig, setConfig] = useState<Config | null>(null);
   const [session, setSession] = useState<EditSession | null>(null);
   const sessionRef = useRef<EditSession | null>(null);
@@ -482,767 +486,797 @@ export default function App() {
       </main>
     );
   const menuButton = menu?.button;
+  const appearance = previewAppearance || config.appearance;
   return (
-    <div
-      className={`desktop-root ${desktop && !config.fullscreen ? "with-titlebar" : ""}`}
-      style={
-        {
-          "--ambient": config.appearance.background || "#385bff",
-          "--glow": (config.appearance.glow ?? 80) / 100,
-          "--background-blur": `${config.appearance.blur ?? 32}px`,
-        } as CSSProperties
-      }
-    >
+    <AppearanceContext.Provider value={appearance}>
       <div
-        className={`app-shell canvas-layout ${editMode ? "editing-session" : ""}`}
+        data-theme={appearance.theme || "liquid"}
+        className={`desktop-root ${desktop && !config.fullscreen ? "with-titlebar" : ""}`}
+        style={appearanceStyle(appearance)}
       >
-        <svg
-          className="ambient-ribbons"
-          viewBox="0 0 600 1000"
-          preserveAspectRatio="none"
-          aria-hidden="true"
+        <div
+          className={`app-shell canvas-layout ${editMode ? "editing-session" : ""}`}
         >
-          <defs>
-            <linearGradient id="ribbon-light" x1="0" y1="0" x2="1" y2="1">
-              <stop stopColor="var(--ambient)" stopOpacity=".9" />
-              <stop offset=".48" stopColor="#96dcff" stopOpacity=".36" />
-              <stop offset="1" stopColor="var(--ambient)" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <path
-            d="M-80 340 C90 570 180 420 640 880 L640 1000 C220 560 70 740 -80 540Z"
-            fill="url(#ribbon-light)"
-          />
-          <path
-            d="M-60 420 C160 640 180 420 640 880"
-            fill="none"
-            stroke="#9bd7ff"
-            strokeOpacity=".35"
-          />
-          <path
-            d="M-70 680 C150 380 310 820 660 850 L660 1050 C320 1060 200 600 -70 850Z"
-            fill="url(#ribbon-light)"
-            opacity=".45"
-          />
-          <path
-            d="M-70 680 C150 380 310 820 660 850"
-            fill="none"
-            stroke="var(--ambient)"
-            strokeOpacity=".9"
-          />
-        </svg>
-        <aside className="sidebar">
-          <div className="brand">
-            <span className="brand-mark">
-              <Layers3 size={27} />
-            </span>
-            <div>
-              Deck Studio<small>Seu espaço de comandos</small>
-            </div>
-          </div>
-          <div className="sidebar-heading">
-            <span>Seus perfis</span>
-            <button
-              className="icon-button"
-              aria-label="Adicionar perfil"
-              disabled={editMode || busy}
-              onClick={() => openName("profile")}
-            >
-              <Plus size={18} />
-            </button>
-          </div>
-          <nav aria-label="Perfis">
-            {config.profiles.map((p) => (
-              <div
-                className={`profile-row ${p.id === profile.id ? "selected" : ""}`}
-                key={p.id}
-              >
-                <button
-                  className={`profile-button ${p.id === profile.id ? "active" : ""}`}
-                  aria-current={p.id === profile.id ? "page" : undefined}
-                  disabled={busy || editMode}
-                  onClick={() => {
-                    setQuery("");
-                    void commit({ ...config, activeProfileId: p.id });
-                  }}
-                >
-                  <Icon name={p.icon} />
-                  <span>{p.name}</span>
-                  <small>
-                    {p.pages.reduce((n, p) => n + p.buttons.length, 0)}
-                  </small>
-                </button>
-                {p.id === profile.id && (
-                  <button
-                    className="icon-button profile-options"
-                    aria-label="Opções do perfil"
-                    title={`Opções de ${p.name}`}
-                    onClick={(e) => context(e, undefined, "profile")}
-                  >
-                    <MoreHorizontal size={20} />
-                  </button>
-                )}
-              </div>
-            ))}
-          </nav>
-          <div className="sidebar-bottom">
-            <div className="local-status">
-              <span />
-              Tudo no seu computador<small>Sem conta. Sem assinatura.</small>
-            </div>
-            <button
-              className="profile-button"
-              aria-label="Configurações"
-              onClick={() => openModal({ type: "settings" })}
-              disabled={editMode || busy}
-            >
-              <Settings2 size={20} />
-              <span>Configurações</span>
-            </button>
-            <div className="signature">
-              By Fagner Lemes{" "}
-              <span title={APP_VERSION}>{APP_VERSION_LABEL}</span>
-            </div>
-          </div>
-        </aside>
-        <div className="workspace">
-          <header className="topbar">
-            <WindowDragRegion fullscreen={config.fullscreen} />
-            <label className="search">
-              <Search size={19} />
-              <input
-                ref={search}
-                aria-label="Buscar botões"
-                placeholder="Buscar neste painel…"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-              {query ? (
-                <button
-                  className="icon-button"
-                  aria-label="Limpar busca"
-                  onClick={() => setQuery("")}
-                >
-                  <X size={15} />
-                </button>
-              ) : (
-                <kbd>Ctrl K</kbd>
-              )}
-            </label>
-            <div className="topbar-actions">
-              <SystemActions state={deviceState} />
-              <span className="monitor-status">
-                <Monitor size={16} />
-                {monitorLabel}
+          <div className="ambient-wallpaper" aria-hidden="true" />
+          <svg
+            className="ambient-ribbons"
+            viewBox="0 0 600 1000"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="ribbon-light" x1="0" y1="0" x2="1" y2="1">
+                <stop stopColor="var(--ambient)" stopOpacity=".9" />
+                <stop offset=".48" stopColor="#96dcff" stopOpacity=".36" />
+                <stop offset="1" stopColor="var(--ambient)" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M-80 340 C90 570 180 420 640 880 L640 1000 C220 560 70 740 -80 540Z"
+              fill="url(#ribbon-light)"
+            />
+            <path
+              d="M-60 420 C160 640 180 420 640 880"
+              fill="none"
+              stroke="#9bd7ff"
+              strokeOpacity=".35"
+            />
+            <path
+              d="M-70 680 C150 380 310 820 660 850 L660 1050 C320 1060 200 600 -70 850Z"
+              fill="url(#ribbon-light)"
+              opacity=".45"
+            />
+            <path
+              d="M-70 680 C150 380 310 820 660 850"
+              fill="none"
+              stroke="var(--ambient)"
+              strokeOpacity=".9"
+            />
+          </svg>
+          <aside className="sidebar">
+            <div className="brand">
+              <span className="brand-mark">
+                <Layers3 size={27} />
               </span>
+              <div>
+                Deck Studio<small>Seu espaço de comandos</small>
+              </div>
+            </div>
+            <div className="sidebar-heading">
+              <span>Seus perfis</span>
               <button
                 className="icon-button"
-                disabled={!desktop || busy}
-                title="Tela cheia · F11"
-                aria-label={
-                  config.fullscreen ? "Sair da tela cheia" : "Tela cheia"
-                }
-                onClick={() => void fullscreen(!config.fullscreen)}
+                aria-label="Adicionar perfil"
+                disabled={editMode || busy}
+                onClick={() => openName("profile")}
               >
-                {config.fullscreen ? (
-                  <Minimize2 size={20} />
-                ) : (
-                  <Maximize2 size={20} />
-                )}
+                <Plus size={18} />
               </button>
-              <TitleBar fullscreen={config.fullscreen} />
             </div>
-          </header>
-          {!desktop && (
-            <div className="preview-banner">
-              Prévia da interface · A execução de ações e os monitores funcionam
-              no aplicativo Windows.
-            </div>
-          )}
-          <main className="dashboard">
-            <h1 className="sr-only">{profile.name}</h1>
-            <div className="pagebar">
-              <div className="page-tabs" role="tablist" aria-label="Páginas">
-                {profile.pages.map((p) => (
+            <nav aria-label="Perfis">
+              {config.profiles.map((p) => (
+                <div
+                  className={`profile-row ${p.id === profile.id ? "selected" : ""}`}
+                  key={p.id}
+                >
                   <button
-                    role="tab"
-                    aria-selected={p.id === page.id}
-                    key={p.id}
+                    className={`profile-button ${p.id === profile.id ? "active" : ""}`}
+                    aria-current={p.id === profile.id ? "page" : undefined}
                     disabled={busy || editMode}
-                    className={p.id === page.id ? "selected" : ""}
                     onClick={() => {
                       setQuery("");
-                      void commit({
-                        ...config,
-                        profiles: config.profiles.map((pr) =>
-                          pr.id === profile.id
-                            ? { ...pr, activePageId: p.id }
-                            : pr,
-                        ),
-                      });
+                      void commit({ ...config, activeProfileId: p.id });
                     }}
                   >
-                    {p.name}
+                    <Icon name={p.icon} />
+                    <span>{p.name}</span>
+                    <small>
+                      {p.pages.reduce((n, p) => n + p.buttons.length, 0)}
+                    </small>
                   </button>
-                ))}
+                  {p.id === profile.id && (
+                    <button
+                      className="icon-button profile-options"
+                      aria-label="Opções do perfil"
+                      title={`Opções de ${p.name}`}
+                      onClick={(e) => context(e, undefined, "profile")}
+                    >
+                      <MoreHorizontal size={20} />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </nav>
+            <div className="sidebar-bottom">
+              <div className="local-status">
+                <span />
+                Tudo no seu computador<small>Sem conta. Sem assinatura.</small>
+              </div>
+              <button
+                className="profile-button"
+                aria-label="Configurações"
+                onClick={() => openModal({ type: "settings" })}
+                disabled={editMode || busy}
+              >
+                <Settings2 size={20} />
+                <span>Configurações</span>
+              </button>
+              <div className="signature">
+                By Fagner Lemes{" "}
+                <span title={APP_VERSION}>{APP_VERSION_LABEL}</span>
+              </div>
+            </div>
+          </aside>
+          <div className="workspace">
+            <header className="topbar">
+              <WindowDragRegion fullscreen={config.fullscreen} />
+              <label className="search">
+                <Search size={19} />
+                <input
+                  ref={search}
+                  aria-label="Buscar botões"
+                  placeholder="Buscar neste painel…"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+                {query ? (
+                  <button
+                    className="icon-button"
+                    aria-label="Limpar busca"
+                    onClick={() => setQuery("")}
+                  >
+                    <X size={15} />
+                  </button>
+                ) : (
+                  <kbd>Ctrl K</kbd>
+                )}
+              </label>
+              <div className="topbar-actions">
+                <SystemActions state={deviceState} />
+                <span className="monitor-status">
+                  <Monitor size={16} />
+                  {monitorLabel}
+                </span>
                 <button
                   className="icon-button"
-                  aria-label="Adicionar página"
-                  disabled={editMode || busy}
-                  onClick={() => openName("page")}
+                  disabled={!desktop || busy}
+                  title="Tela cheia · F11"
+                  aria-label={
+                    config.fullscreen ? "Sair da tela cheia" : "Tela cheia"
+                  }
+                  onClick={() => void fullscreen(!config.fullscreen)}
                 >
-                  <Plus size={16} />
+                  {config.fullscreen ? (
+                    <Minimize2 size={20} />
+                  ) : (
+                    <Maximize2 size={20} />
+                  )}
+                </button>
+                <TitleBar fullscreen={config.fullscreen} />
+              </div>
+            </header>
+            {!desktop && (
+              <div className="preview-banner">
+                Prévia da interface · A execução de ações e os monitores
+                funcionam no aplicativo Windows.
+              </div>
+            )}
+            <main className="dashboard">
+              <h1 className="sr-only">{profile.name}</h1>
+              <div className="pagebar">
+                <div className="page-tabs" role="tablist" aria-label="Páginas">
+                  {profile.pages.map((p) => (
+                    <button
+                      role="tab"
+                      aria-selected={p.id === page.id}
+                      key={p.id}
+                      disabled={busy || editMode}
+                      className={p.id === page.id ? "selected" : ""}
+                      onClick={() => {
+                        setQuery("");
+                        void commit({
+                          ...config,
+                          profiles: config.profiles.map((pr) =>
+                            pr.id === profile.id
+                              ? { ...pr, activePageId: p.id }
+                              : pr,
+                          ),
+                        });
+                      }}
+                    >
+                      {p.name}
+                    </button>
+                  ))}
+                  <button
+                    className="icon-button"
+                    aria-label="Adicionar página"
+                    disabled={editMode || busy}
+                    onClick={() => openName("page")}
+                  >
+                    <Plus size={16} />
+                  </button>
+                </div>
+                <div className="heading-actions">
+                  {session && (
+                    <>
+                      <button
+                        className="secondary edit-history"
+                        aria-label="Desfazer edição"
+                        title="Desfazer (Ctrl+Z)"
+                        disabled={busy || !session.past.length}
+                        onClick={() => updateSession(undo(session))}
+                      >
+                        <Undo2 size={18} />
+                      </button>
+                      <button
+                        className="secondary edit-history"
+                        aria-label="Refazer edição"
+                        title="Refazer (Ctrl+Shift+Z)"
+                        disabled={busy || !session.future.length}
+                        onClick={() => updateSession(redo(session))}
+                      >
+                        <Redo2 size={18} />
+                      </button>
+                      <button
+                        className="secondary"
+                        disabled={busy}
+                        onClick={() => void cancelEdit()}
+                      >
+                        Cancelar edição
+                      </button>
+                    </>
+                  )}
+                  {canUndoFit && (
+                    <button
+                      className="secondary undo-layout"
+                      disabled={busy}
+                      title="Restaurar posições e tamanhos anteriores"
+                      aria-label="Desfazer ajuste"
+                      onClick={async () => {
+                        if (!previousFit) return;
+                        if (
+                          await commit(
+                            pageConfig((p) => ({
+                              ...p,
+                              layout: previousFit.before,
+                            })),
+                            "Distribuição anterior restaurada",
+                          )
+                        ) {
+                          setLayoutUndo((h) => ({
+                            ...h,
+                            [page.id]: h[page.id].slice(0, -1),
+                          }));
+                        }
+                      }}
+                    >
+                      <Undo2 size={17} />
+                      <span>Desfazer ajuste</span>
+                    </button>
+                  )}
+                  <button
+                    className="secondary"
+                    aria-label="Ajustar espaços"
+                    title="Encaixar os quadros e aproveitar a área livre"
+                    disabled={busy}
+                    onClick={() => openModal({ type: "fit" })}
+                  >
+                    <LayoutGrid size={17} />
+                    <span>Ajustar espaços</span>
+                  </button>
+                  <button
+                    className="secondary widget-add-button"
+                    aria-label="Adicionar widget"
+                    title="Adicionar widget"
+                    disabled={busy || page.widgets.length >= 12}
+                    onClick={() => openModal({ type: "widgets" })}
+                  >
+                    <Plus size={17} />
+                    <span>Adicionar widget</span>
+                  </button>
+                  <button
+                    className={`secondary ${editMode ? "editing" : ""}`}
+                    aria-pressed={editMode}
+                    aria-label={editMode ? "Concluir" : "Organizar"}
+                    disabled={busy}
+                    onClick={() =>
+                      editMode
+                        ? void conclude()
+                        : (setQuery(""), updateSession(beginEdit(config)))
+                    }
+                  >
+                    {editMode ? <Check size={17} /> : <Grip size={17} />}
+                    <span>{editMode ? "Concluir" : "Organizar"}</span>
+                  </button>
+                  <button
+                    className="primary"
+                    disabled={busy || page.buttons.length >= 12}
+                    aria-label="Adicionar botão"
+                    title={
+                      page.buttons.length >= 12
+                        ? "As 12 posições estão ocupadas. Adicione outra página."
+                        : "Adicionar botão"
+                    }
+                    onClick={() => openModal({ type: "button" })}
+                  >
+                    <Plus size={18} />
+                    <span>Adicionar botão</span>
+                  </button>
+                </div>
+                <button
+                  className="icon-button"
+                  aria-label="Opções da página"
+                  onClick={(e) => context(e, undefined, "page")}
+                >
+                  <MoreHorizontal size={20} />
                 </button>
               </div>
-              <div className="heading-actions">
-                {session && (
-                  <>
-                    <button
-                      className="secondary edit-history"
-                      aria-label="Desfazer edição"
-                      title="Desfazer (Ctrl+Z)"
-                      disabled={busy || !session.past.length}
-                      onClick={() => updateSession(undo(session))}
-                    >
-                      <Undo2 size={18} />
-                    </button>
-                    <button
-                      className="secondary edit-history"
-                      aria-label="Refazer edição"
-                      title="Refazer (Ctrl+Shift+Z)"
-                      disabled={busy || !session.future.length}
-                      onClick={() => updateSession(redo(session))}
-                    >
-                      <Redo2 size={18} />
-                    </button>
-                    <button
-                      className="secondary"
-                      disabled={busy}
-                      onClick={() => void cancelEdit()}
-                    >
-                      Cancelar edição
-                    </button>
-                  </>
-                )}
-                {canUndoFit && (
+              <DeckCanvas
+                key={`${page.id}-${boardRevision}`}
+                page={page}
+                editing={editMode}
+                busy={busy}
+                query={query}
+                state={deviceState}
+                applicationStates={applicationStates}
+                save={(next) => commit(pageConfig(() => next))}
+                execute={(b) => void execute(b)}
+                editButton={(b) => openModal({ type: "button", button: b })}
+                addButton={() => openModal({ type: "button" })}
+                context={context}
+                copyItem={(itemId) => openModal({ type: "copy", itemId })}
+              />
+              {query &&
+                !page.buttons.some((b) =>
+                  b.name.toLowerCase().includes(query.toLowerCase()),
+                ) && (
+                  <div className="no-results">Nenhum botão encontrado</div>
+                )}{" "}
+            </main>
+            <footer className="statusbar">
+              <span>
+                <span className={`status-dot ${busy ? "saving" : ""}`} />
+                {busy
+                  ? "Salvando…"
+                  : editMode
+                    ? dirty
+                      ? "Rascunho não salvo · Concluir para aplicar"
+                      : "Modo de edição · Nenhuma alteração"
+                    : "Alterações salvas neste computador"}
+              </span>
+              <span>
+                {page.buttons.length}{" "}
+                {page.buttons.length === 1 ? "botão" : "botões"}
+                <span className="footer-tip">
+                  {" "}
+                  · Botão direito para mais opções
+                </span>
+              </span>
+            </footer>
+          </div>
+          {menu && (
+            <div
+              ref={menuRef}
+              className="context-menu"
+              role="menu"
+              style={{ left: menu.x, top: menu.y }}
+              onKeyDown={(e) => {
+                if (["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
+                  e.preventDefault();
+                  const els = Array.from(
+                    menuRef.current!.querySelectorAll<HTMLButtonElement>(
+                      "button:not(:disabled)",
+                    ),
+                  );
+                  const i = els.indexOf(
+                    document.activeElement as HTMLButtonElement,
+                  );
+                  els[
+                    e.key === "Home"
+                      ? 0
+                      : e.key === "End"
+                        ? els.length - 1
+                        : (i + (e.key === "ArrowDown" ? 1 : -1) + els.length) %
+                          els.length
+                  ]?.focus();
+                }
+                if (e.key === "Tab") setMenu(null);
+              }}
+            >
+              {menuButton ? (
+                <>
                   <button
-                    className="secondary undo-layout"
-                    disabled={busy}
-                    title="Restaurar posições e tamanhos anteriores"
-                    aria-label="Desfazer ajuste"
-                    onClick={async () => {
-                      if (!previousFit) return;
-                      if (
-                        await commit(
-                          pageConfig((p) => ({
-                            ...p,
-                            layout: previousFit.before,
-                          })),
-                          "Distribuição anterior restaurada",
-                        )
-                      ) {
-                        setLayoutUndo((h) => ({
-                          ...h,
-                          [page.id]: h[page.id].slice(0, -1),
-                        }));
-                      }
+                    role="menuitem"
+                    onClick={() =>
+                      openModal({ type: "button", button: menuButton })
+                    }
+                  >
+                    <Edit3 size={16} />
+                    Editar botão
+                  </button>
+                  <button
+                    role="menuitem"
+                    disabled={busy || page.buttons.length >= 12}
+                    onClick={() => {
+                      setMenu(null);
+                      void commit(
+                        pageConfig((p) => ({
+                          ...p,
+                          buttons: [
+                            ...p.buttons,
+                            {
+                              ...menuButton,
+                              id: id(),
+                              name: `${menuButton.name.slice(0, 51)} (cópia)`,
+                            },
+                          ],
+                        })),
+                        "Botão duplicado",
+                      );
                     }}
                   >
-                    <Undo2 size={17} />
-                    <span>Desfazer ajuste</span>
+                    <Copy size={16} />
+                    Duplicar
                   </button>
-                )}
+                  <button
+                    role="menuitem"
+                    className="danger-text"
+                    onClick={() =>
+                      openModal({
+                        type: "delete",
+                        entity: "button",
+                        button: menuButton,
+                      })
+                    }
+                  >
+                    <Trash2 size={16} />
+                    Excluir botão
+                  </button>
+                  <button
+                    role="menuitem"
+                    onClick={() => {
+                      setMenu(null);
+                      void commit(
+                        pageConfig((p) => toggleLock(p, menuButton.id)),
+                        "Bloqueio atualizado",
+                      );
+                    }}
+                  >
+                    {page.locked?.includes(menuButton.id) ? (
+                      <LockKeyholeOpen size={16} />
+                    ) : (
+                      <LockKeyhole size={16} />
+                    )}
+                    {page.locked?.includes(menuButton.id)
+                      ? "Desbloquear posição e tamanho"
+                      : "Bloquear posição e tamanho"}
+                  </button>
+                  <button
+                    role="menuitem"
+                    onClick={() =>
+                      openModal({ type: "copy", itemId: menuButton.id })
+                    }
+                  >
+                    <Copy size={16} />
+                    Copiar para outra página
+                  </button>
+                </>
+              ) : menu.scope ? (
+                <>
+                  <button
+                    role="menuitem"
+                    disabled={editMode}
+                    onClick={() => openName(menu.scope!, true)}
+                  >
+                    <Edit3 size={16} />
+                    Renomear {menu.scope === "profile" ? "perfil" : "página"}
+                  </button>
+                  <button
+                    role="menuitem"
+                    className="danger-text"
+                    disabled={
+                      editMode ||
+                      (menu.scope === "profile"
+                        ? config.profiles.length <= 1
+                        : profile.pages.length <= 1)
+                    }
+                    onClick={() =>
+                      openModal({ type: "delete", entity: menu.scope! })
+                    }
+                  >
+                    <Trash2 size={16} />
+                    Excluir {menu.scope === "profile" ? "perfil" : "página"}
+                  </button>
+                </>
+              ) : (
+                <button
+                  role="menuitem"
+                  disabled={busy || page.buttons.length >= 12}
+                  onClick={() => openModal({ type: "button" })}
+                >
+                  <Plus size={16} />
+                  Adicionar botão
+                </button>
+              )}
+            </div>
+          )}
+          {windowChoice && (
+            <Dialog
+              title={`Janelas de ${windowChoice.button.name}`}
+              close={() => setWindowChoice(null)}
+            >
+              <p className="field-hint">
+                Escolha a janela que deseja trazer à frente.
+              </p>
+              <div className="application-window-list">
+                {windowChoice.windows.map((w) => (
+                  <button
+                    className="secondary"
+                    disabled={!!executing}
+                    key={w.token}
+                    onClick={() => void execute(windowChoice.button, w.token)}
+                  >
+                    <strong>{w.title}</strong>
+                    <small>
+                      {w.minimized ? "Minimizada" : "Aberta"}
+                      {w.appId ? ` · ${w.appId}` : ""}
+                    </small>
+                  </button>
+                ))}
+              </div>
+            </Dialog>
+          )}
+          {modal?.type === "copy" && (
+            <CopyItemDialog
+              config={config}
+              page={page}
+              itemId={modal.itemId}
+              busy={busy}
+              close={closeModal}
+              save={(next) => commit(next, "Elemento copiado")}
+            />
+          )}
+          {modal?.type === "button" && (
+            <ButtonEditor
+              initial={modal.button}
+              busy={busy}
+              saveError={notice?.error ? notice.text : undefined}
+              close={closeModal}
+              save={(button) =>
+                commit(
+                  pageConfig((p) => ({
+                    ...p,
+                    buttons: modal.button
+                      ? p.buttons.map((b) => (b.id === button.id ? button : b))
+                      : [...p.buttons, button],
+                  })),
+                  "Botão salvo",
+                )
+              }
+            />
+          )}
+          {modal?.type === "fit" && (
+            <FitLayoutDialog
+              page={page}
+              busy={busy}
+              editing={editMode}
+              close={closeModal}
+              save={async (next) => {
+                const before = resolveLayout(page),
+                  after = resolveLayout(next);
+                if (JSON.stringify(before) === JSON.stringify(after)) {
+                  notify("O painel já está nessa distribuição");
+                  return true;
+                }
+                const saved = await commit(
+                  pageConfig(() => next),
+                  "Espaços ajustados · Você pode desfazer no topo do painel",
+                );
+                if (saved && !editMode) {
+                  setLayoutUndo((h) => ({
+                    ...h,
+                    [page.id]: [
+                      ...(canUndoFit ? h[page.id] : []),
+                      { before, after },
+                    ].slice(-10),
+                  }));
+                }
+                return saved;
+              }}
+            />
+          )}
+          {modal?.type === "widgets" && (
+            <WidgetPicker
+              existingKinds={page.widgets.map((w) => w.kind)}
+              busy={busy}
+              error={notice?.error ? notice.text : undefined}
+              close={closeModal}
+              add={async (widget) => {
+                try {
+                  return await commit(
+                    pageConfig((p) => addWidget(p, widget)),
+                    "Widget adicionado",
+                  );
+                } catch (error) {
+                  notify(String(error), true);
+                  return false;
+                }
+              }}
+            />
+          )}
+          {closing && editMode && (
+            <Dialog title="Edição em andamento" close={() => setClosing(false)}>
+              <p>
+                Conclua a edição para salvar o rascunho ou descarte as mudanças
+                antes de fechar.
+              </p>
+              <footer className="dialog-footer">
                 <button
                   className="secondary"
-                  aria-label="Ajustar espaços"
-                  title="Encaixar os quadros e aproveitar a área livre"
                   disabled={busy}
-                  onClick={() => openModal({ type: "fit" })}
+                  onClick={() => setClosing(false)}
                 >
-                  <LayoutGrid size={17} />
-                  <span>Ajustar espaços</span>
+                  Continuar editando
                 </button>
                 <button
-                  className="secondary widget-add-button"
-                  aria-label="Adicionar widget"
-                  title="Adicionar widget"
-                  disabled={busy || page.widgets.length >= 12}
-                  onClick={() => openModal({ type: "widgets" })}
-                >
-                  <Plus size={17} />
-                  <span>Adicionar widget</span>
-                </button>
-                <button
-                  className={`secondary ${editMode ? "editing" : ""}`}
-                  aria-pressed={editMode}
-                  aria-label={editMode ? "Concluir" : "Organizar"}
+                  className="secondary"
                   disabled={busy}
-                  onClick={() =>
-                    editMode
-                      ? void conclude()
-                      : (setQuery(""), updateSession(beginEdit(config)))
-                  }
+                  onClick={() => void cancelEdit()}
                 >
-                  {editMode ? <Check size={17} /> : <Grip size={17} />}
-                  <span>{editMode ? "Concluir" : "Organizar"}</span>
+                  Descartar e continuar
                 </button>
                 <button
                   className="primary"
-                  disabled={busy || page.buttons.length >= 12}
-                  aria-label="Adicionar botão"
-                  title={
-                    page.buttons.length >= 12
-                      ? "As 12 posições estão ocupadas. Adicione outra página."
-                      : "Adicionar botão"
-                  }
-                  onClick={() => openModal({ type: "button" })}
+                  disabled={busy}
+                  onClick={() => void conclude()}
                 >
-                  <Plus size={18} />
-                  <span>Adicionar botão</span>
+                  Salvar e continuar
                 </button>
-              </div>
-              <button
-                className="icon-button"
-                aria-label="Opções da página"
-                onClick={(e) => context(e, undefined, "page")}
-              >
-                <MoreHorizontal size={20} />
-              </button>
-            </div>
-            <DeckCanvas
-              key={`${page.id}-${boardRevision}`}
-              page={page}
-              editing={editMode}
+              </footer>
+            </Dialog>
+          )}
+          {closing && !editMode && (
+            <ClosePrompt
+              config={config}
+              save={(next) => commit(next)}
               busy={busy}
-              query={query}
-              state={deviceState}
-              applicationStates={applicationStates}
-              save={(next) => commit(pageConfig(() => next))}
-              execute={(b) => void execute(b)}
-              editButton={(b) => openModal({ type: "button", button: b })}
-              addButton={() => openModal({ type: "button" })}
-              context={context}
-              copyItem={(itemId) => openModal({ type: "copy", itemId })}
+              error={notice?.error ? notice.text : undefined}
+              close={() => setClosing(false)}
             />
-            {query &&
-              !page.buttons.some((b) =>
-                b.name.toLowerCase().includes(query.toLowerCase()),
-              ) && (
-                <div className="no-results">Nenhum botão encontrado</div>
-              )}{" "}
-          </main>
-          <footer className="statusbar">
-            <span>
-              <span className={`status-dot ${busy ? "saving" : ""}`} />
-              {busy
-                ? "Salvando…"
-                : editMode
-                  ? dirty
-                    ? "Rascunho não salvo · Concluir para aplicar"
-                    : "Modo de edição · Nenhuma alteração"
-                  : "Alterações salvas neste computador"}
-            </span>
-            <span>
-              {page.buttons.length}{" "}
-              {page.buttons.length === 1 ? "botão" : "botões"}
-              <span className="footer-tip">
-                {" "}
-                · Botão direito para mais opções
-              </span>
-            </span>
-          </footer>
-        </div>
-        {menu && (
-          <div
-            ref={menuRef}
-            className="context-menu"
-            role="menu"
-            style={{ left: menu.x, top: menu.y }}
-            onKeyDown={(e) => {
-              if (["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
-                e.preventDefault();
-                const els = Array.from(
-                  menuRef.current!.querySelectorAll<HTMLButtonElement>(
-                    "button:not(:disabled)",
-                  ),
-                );
-                const i = els.indexOf(
-                  document.activeElement as HTMLButtonElement,
-                );
-                els[
-                  e.key === "Home"
-                    ? 0
-                    : e.key === "End"
-                      ? els.length - 1
-                      : (i + (e.key === "ArrowDown" ? 1 : -1) + els.length) %
-                        els.length
-                ]?.focus();
+          )}
+          {modal?.type === "settings" && (
+            <Settings
+              preview={setPreviewAppearance}
+              restored={(next) => {
+                setConfig(next);
+                setBoardRevision((value) => value + 1);
+                updateSession(null);
+                setQuery("");
+              }}
+              config={config}
+              dataDir={dataDir}
+              busy={busy}
+              saveError={notice?.error ? notice.text : undefined}
+              close={closeModal}
+              save={(next) =>
+                commit(
+                  next,
+                  "Configurações salvas",
+                  next.monitor !== config.monitor ||
+                    next.fullscreen !== config.fullscreen,
+                )
               }
-              if (e.key === "Tab") setMenu(null);
-            }}
-          >
-            {menuButton ? (
-              <>
-                <button
-                  role="menuitem"
-                  onClick={() =>
-                    openModal({ type: "button", button: menuButton })
-                  }
-                >
-                  <Edit3 size={16} />
-                  Editar botão
-                </button>
-                <button
-                  role="menuitem"
-                  disabled={busy || page.buttons.length >= 12}
-                  onClick={() => {
-                    setMenu(null);
-                    void commit(
-                      pageConfig((p) => ({
-                        ...p,
-                        buttons: [
-                          ...p.buttons,
-                          {
-                            ...menuButton,
-                            id: id(),
-                            name: `${menuButton.name.slice(0, 51)} (cópia)`,
-                          },
-                        ],
-                      })),
-                      "Botão duplicado",
-                    );
-                  }}
-                >
-                  <Copy size={16} />
-                  Duplicar
-                </button>
-                <button
-                  role="menuitem"
-                  className="danger-text"
-                  onClick={() =>
-                    openModal({
-                      type: "delete",
-                      entity: "button",
-                      button: menuButton,
-                    })
-                  }
-                >
-                  <Trash2 size={16} />
-                  Excluir botão
-                </button>
-                <button
-                  role="menuitem"
-                  onClick={() => {
-                    setMenu(null);
-                    void commit(
-                      pageConfig((p) => toggleLock(p, menuButton.id)),
-                      "Bloqueio atualizado",
-                    );
-                  }}
-                >
-                  {page.locked?.includes(menuButton.id) ? (
-                    <LockKeyholeOpen size={16} />
-                  ) : (
-                    <LockKeyhole size={16} />
-                  )}
-                  {page.locked?.includes(menuButton.id)
-                    ? "Desbloquear posição e tamanho"
-                    : "Bloquear posição e tamanho"}
-                </button>
-                <button
-                  role="menuitem"
-                  onClick={() =>
-                    openModal({ type: "copy", itemId: menuButton.id })
-                  }
-                >
-                  <Copy size={16} />
-                  Copiar para outra página
-                </button>
-              </>
-            ) : menu.scope ? (
-              <>
-                <button
-                  role="menuitem"
-                  disabled={editMode}
-                  onClick={() => openName(menu.scope!, true)}
-                >
-                  <Edit3 size={16} />
-                  Renomear {menu.scope === "profile" ? "perfil" : "página"}
-                </button>
-                <button
-                  role="menuitem"
-                  className="danger-text"
-                  disabled={
-                    editMode ||
-                    (menu.scope === "profile"
-                      ? config.profiles.length <= 1
-                      : profile.pages.length <= 1)
-                  }
-                  onClick={() =>
-                    openModal({ type: "delete", entity: menu.scope! })
-                  }
-                >
-                  <Trash2 size={16} />
-                  Excluir {menu.scope === "profile" ? "perfil" : "página"}
-                </button>
-              </>
-            ) : (
-              <button
-                role="menuitem"
-                disabled={busy || page.buttons.length >= 12}
-                onClick={() => openModal({ type: "button" })}
-              >
-                <Plus size={16} />
-                Adicionar botão
-              </button>
-            )}
-          </div>
-        )}
-        {windowChoice && (
-          <Dialog
-            title={`Janelas de ${windowChoice.button.name}`}
-            close={() => setWindowChoice(null)}
-          >
-            <p className="field-hint">
-              Escolha a janela que deseja trazer à frente.
-            </p>
-            <div className="application-window-list">
-              {windowChoice.windows.map((w) => (
-                <button
-                  className="secondary"
-                  disabled={!!executing}
-                  key={w.token}
-                  onClick={() => void execute(windowChoice.button, w.token)}
-                >
-                  <strong>{w.title}</strong>
-                  <small>
-                    {w.minimized ? "Minimizada" : "Aberta"}
-                    {w.appId ? ` · ${w.appId}` : ""}
-                  </small>
-                </button>
-              ))}
-            </div>
-          </Dialog>
-        )}
-        {modal?.type === "copy" && (
-          <CopyItemDialog
-            config={config}
-            page={page}
-            itemId={modal.itemId}
-            busy={busy}
-            close={closeModal}
-            save={(next) => commit(next, "Elemento copiado")}
-          />
-        )}
-        {modal?.type === "button" && (
-          <ButtonEditor
-            initial={modal.button}
-            busy={busy}
-            saveError={notice?.error ? notice.text : undefined}
-            close={closeModal}
-            save={(button) =>
-              commit(
-                pageConfig((p) => ({
-                  ...p,
-                  buttons: modal.button
-                    ? p.buttons.map((b) => (b.id === button.id ? button : b))
-                    : [...p.buttons, button],
-                })),
-                "Botão salvo",
-              )
-            }
-          />
-        )}
-        {modal?.type === "fit" && (
-          <FitLayoutDialog
-            page={page}
-            busy={busy}
-            editing={editMode}
-            close={closeModal}
-            save={async (next) => {
-              const before = resolveLayout(page),
-                after = resolveLayout(next);
-              if (JSON.stringify(before) === JSON.stringify(after)) {
-                notify("O painel já está nessa distribuição");
-                return true;
-              }
-              const saved = await commit(
-                pageConfig(() => next),
-                "Espaços ajustados · Você pode desfazer no topo do painel",
-              );
-              if (saved && !editMode) {
-                setLayoutUndo((h) => ({
-                  ...h,
-                  [page.id]: [
-                    ...(canUndoFit ? h[page.id] : []),
-                    { before, after },
-                  ].slice(-10),
-                }));
-              }
-              return saved;
-            }}
-          />
-        )}
-        {modal?.type === "widgets" && (
-          <WidgetPicker
-            existingKinds={page.widgets.map((w) => w.kind)}
-            busy={busy}
-            error={notice?.error ? notice.text : undefined}
-            close={closeModal}
-            add={async (widget) => {
-              try {
-                return await commit(
-                  pageConfig((p) => addWidget(p, widget)),
-                  "Widget adicionado",
-                );
-              } catch (error) {
-                notify(String(error), true);
-                return false;
-              }
-            }}
-          />
-        )}
-        {closing && editMode && (
-          <Dialog title="Edição em andamento" close={() => setClosing(false)}>
-            <p>
-              Conclua a edição para salvar o rascunho ou descarte as mudanças
-              antes de fechar.
-            </p>
-            <footer className="dialog-footer">
-              <button
-                className="secondary"
-                disabled={busy}
-                onClick={() => setClosing(false)}
-              >
-                Continuar editando
-              </button>
-              <button
-                className="secondary"
-                disabled={busy}
-                onClick={() => void cancelEdit()}
-              >
-                Descartar e continuar
-              </button>
-              <button
-                className="primary"
-                disabled={busy}
-                onClick={() => void conclude()}
-              >
-                Salvar e continuar
-              </button>
-            </footer>
-          </Dialog>
-        )}
-        {closing && !editMode && (
-          <ClosePrompt
-            config={config}
-            save={(next) => commit(next)}
-            busy={busy}
-            error={notice?.error ? notice.text : undefined}
-            close={() => setClosing(false)}
-          />
-        )}
-        {modal?.type === "settings" && (
-          <Settings
-            restored={(next) => {
-              setConfig(next);
-              setBoardRevision((value) => value + 1);
-              updateSession(null);
-              setQuery("");
-            }}
-            config={config}
-            dataDir={dataDir}
-            busy={busy}
-            saveError={notice?.error ? notice.text : undefined}
-            close={closeModal}
-            save={(next) =>
-              commit(
-                next,
-                "Configurações salvas",
-                next.monitor !== config.monitor ||
-                  next.fullscreen !== config.fullscreen,
-              )
-            }
-          />
-        )}
-        {modal?.type === "name" && (
-          <Dialog
-            title={`${modal.rename ? "Renomear" : "Criar"} ${modal.entity === "profile" ? "perfil" : "página"}`}
-            close={() => !busy && closeModal()}
-          >
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (!name.trim()) return;
-                let next = config;
-                if (modal.entity === "profile") {
-                  if (modal.rename)
+            />
+          )}
+          {modal?.type === "name" && (
+            <Dialog
+              title={`${modal.rename ? "Renomear" : "Criar"} ${modal.entity === "profile" ? "perfil" : "página"}`}
+              close={() => !busy && closeModal()}
+            >
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!name.trim()) return;
+                  let next = config;
+                  if (modal.entity === "profile") {
+                    if (modal.rename)
+                      next = {
+                        ...config,
+                        profiles: config.profiles.map((p) =>
+                          p.id === profile.id ? { ...p, name: name.trim() } : p,
+                        ),
+                      };
+                    else {
+                      const p = newProfile(name);
+                      next = {
+                        ...config,
+                        profiles: [...config.profiles, p],
+                        activeProfileId: p.id,
+                      };
+                    }
+                  } else {
+                    const pageId = id();
                     next = {
                       ...config,
                       profiles: config.profiles.map((p) =>
-                        p.id === profile.id ? { ...p, name: name.trim() } : p,
+                        p.id === profile.id
+                          ? {
+                              ...p,
+                              activePageId: modal.rename
+                                ? p.activePageId
+                                : pageId,
+                              pages: modal.rename
+                                ? p.pages.map((pg) =>
+                                    pg.id === page.id
+                                      ? { ...pg, name: name.trim() }
+                                      : pg,
+                                  )
+                                : [
+                                    ...p.pages,
+                                    {
+                                      id: pageId,
+                                      name: name.trim(),
+                                      buttons: [],
+                                      widgets: [],
+                                    },
+                                  ],
+                            }
+                          : p,
                       ),
                     };
-                  else {
-                    const p = newProfile(name);
-                    next = {
-                      ...config,
-                      profiles: [...config.profiles, p],
-                      activeProfileId: p.id,
-                    };
                   }
-                } else {
-                  const pageId = id();
-                  next = {
-                    ...config,
-                    profiles: config.profiles.map((p) =>
-                      p.id === profile.id
-                        ? {
-                            ...p,
-                            activePageId: modal.rename
-                              ? p.activePageId
-                              : pageId,
-                            pages: modal.rename
-                              ? p.pages.map((pg) =>
-                                  pg.id === page.id
-                                    ? { ...pg, name: name.trim() }
-                                    : pg,
-                                )
-                              : [
-                                  ...p.pages,
-                                  {
-                                    id: pageId,
-                                    name: name.trim(),
-                                    buttons: [],
-                                    widgets: [],
-                                  },
-                                ],
-                          }
-                        : p,
-                    ),
-                  };
-                }
-                if (await commit(next, "Salvo")) {
-                  setQuery("");
-                  closeModal();
-                }
-              }}
+                  if (await commit(next, "Salvo")) {
+                    setQuery("");
+                    closeModal();
+                  }
+                }}
+              >
+                <label>
+                  Nome
+                  <input
+                    autoFocus
+                    required
+                    maxLength={60}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder={
+                      modal.entity === "profile"
+                        ? "Ex.: Edição de vídeo"
+                        : "Ex.: Projetos"
+                    }
+                  />
+                </label>
+                {notice?.error && (
+                  <p role="alert" className="form-error">
+                    {notice.text}
+                  </p>
+                )}
+                <footer className="dialog-footer">
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={busy}
+                    onClick={closeModal}
+                  >
+                    Cancelar
+                  </button>
+                  <button className="primary" disabled={busy || !name.trim()}>
+                    Salvar
+                  </button>
+                </footer>
+              </form>
+            </Dialog>
+          )}
+          {modal?.type === "delete" && (
+            <Dialog
+              title={`Excluir ${modal.entity === "button" ? "botão" : modal.entity === "profile" ? "perfil" : "página"}?`}
+              close={() => !busy && closeModal()}
             >
-              <label>
-                Nome
-                <input
-                  autoFocus
-                  required
-                  maxLength={60}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder={
-                    modal.entity === "profile"
-                      ? "Ex.: Edição de vídeo"
-                      : "Ex.: Projetos"
-                  }
-                />
-              </label>
+              <p className="delete-description">
+                {modal.entity === "button"
+                  ? `O botão “${modal.button?.name}” será removido do painel. O arquivo ou aplicativo original será mantido.`
+                  : `“${modal.entity === "profile" ? profile.name : page.name}” e todos os seus botões serão removidos do Deck Studio.`}
+              </p>
               {notice?.error && (
                 <p role="alert" className="form-error">
                   {notice.text}
@@ -1250,70 +1284,40 @@ export default function App() {
               )}
               <footer className="dialog-footer">
                 <button
-                  type="button"
                   className="secondary"
                   disabled={busy}
                   onClick={closeModal}
                 >
                   Cancelar
                 </button>
-                <button className="primary" disabled={busy || !name.trim()}>
-                  Salvar
+                <button
+                  className="danger"
+                  disabled={busy}
+                  onClick={() => void deleteEntity()}
+                >
+                  Excluir
                 </button>
               </footer>
-            </form>
-          </Dialog>
-        )}
-        {modal?.type === "delete" && (
-          <Dialog
-            title={`Excluir ${modal.entity === "button" ? "botão" : modal.entity === "profile" ? "perfil" : "página"}?`}
-            close={() => !busy && closeModal()}
-          >
-            <p className="delete-description">
-              {modal.entity === "button"
-                ? `O botão “${modal.button?.name}” será removido do painel. O arquivo ou aplicativo original será mantido.`
-                : `“${modal.entity === "profile" ? profile.name : page.name}” e todos os seus botões serão removidos do Deck Studio.`}
-            </p>
-            {notice?.error && (
-              <p role="alert" className="form-error">
-                {notice.text}
-              </p>
-            )}
-            <footer className="dialog-footer">
-              <button
-                className="secondary"
-                disabled={busy}
-                onClick={closeModal}
-              >
-                Cancelar
-              </button>
-              <button
-                className="danger"
-                disabled={busy}
-                onClick={() => void deleteEntity()}
-              >
-                Excluir
-              </button>
-            </footer>
-          </Dialog>
-        )}
-        {notice && (
-          <div
-            className={`toast ${notice.error ? "error" : ""}`}
-            role={notice.error ? "alert" : "status"}
-          >
-            {notice.error ? <AlertCircle size={19} /> : <Check size={19} />}
-            <span>{notice.text}</span>
-            <button
-              className="icon-button"
-              aria-label="Fechar aviso"
-              onClick={() => setNotice(null)}
+            </Dialog>
+          )}
+          {notice && (
+            <div
+              className={`toast ${notice.error ? "error" : ""}`}
+              role={notice.error ? "alert" : "status"}
             >
-              <X size={17} />
-            </button>
-          </div>
-        )}
+              {notice.error ? <AlertCircle size={19} /> : <Check size={19} />}
+              <span>{notice.text}</span>
+              <button
+                className="icon-button"
+                aria-label="Fechar aviso"
+                onClick={() => setNotice(null)}
+              >
+                <X size={17} />
+              </button>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+    </AppearanceContext.Provider>
   );
 }

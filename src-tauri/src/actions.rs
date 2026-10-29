@@ -93,6 +93,7 @@ mod tests {
     use super::*;
     fn button(target: &str, kind: ActionKind) -> DeckButton {
         DeckButton {
+            surface: Default::default(),
             id: "a".into(),
             name: "A".into(),
             kind,

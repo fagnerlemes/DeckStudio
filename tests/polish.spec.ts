@@ -77,7 +77,7 @@ test("sidebar profile options, centered search, compact music and two-column blu
   const saved = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("deck-studio-preview")!),
   );
-  expect(saved.schemaVersion).toBe(9);
+  expect(saved.schemaVersion).toBe(10);
   expect(saved.profiles[0].pages[0].layout.media).toEqual({
     x: 0,
     y: 10,

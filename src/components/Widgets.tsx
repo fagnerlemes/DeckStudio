@@ -30,6 +30,7 @@ import {
   Globe,
   MoreHorizontal,
 } from "lucide-react";
+import { surfaceStyle } from "../appearance";
 import BrowserWidget from "./BrowserWidget";
 import Sparkline from "./Sparkline";
 import Dialog from "./Dialog";
@@ -803,7 +804,12 @@ export function WidgetCard({
   return (
     <article
       className={`widget-card widget-${widget.kind}`}
-      style={{ "--widget-color": color } as CSSProperties}
+      style={
+        {
+          ...surfaceStyle(widget.surface),
+          "--widget-color": widget.surface?.color || color,
+        } as CSSProperties
+      }
       aria-label={name}
     >
       <header className="widget-header">

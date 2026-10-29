@@ -61,6 +61,8 @@ pub enum CloseBehavior {
 #[derive(Clone, Serialize, Deserialize, Debug)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Widget {
+    #[serde(default)]
+    pub surface: Surface,
     pub id: String,
     pub kind: WidgetKind,
     pub placement: Placement,
@@ -131,6 +133,8 @@ pub struct Task {
 #[derive(Clone, Serialize, Deserialize, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct DeckButton {
+    #[serde(default)]
+    pub surface: Surface,
     pub id: String,
     pub name: String,
     pub kind: ActionKind,
@@ -170,6 +174,14 @@ pub enum ActionKind {
 #[derive(Clone, Serialize, Deserialize, Debug)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Appearance {
+    #[serde(default)]
+    pub theme: Theme,
+    #[serde(default = "default_accent")]
+    pub accent: String,
+    #[serde(default)]
+    pub surface: Surface,
+    #[serde(default)]
+    pub background_image: Option<String>,
     pub tile_size: u32,
     pub gap: u32,
     #[serde(default = "default_background")]
@@ -181,6 +193,52 @@ pub struct Appearance {
 }
 fn default_background() -> String {
     "#385bff".into()
+}
+fn default_accent() -> String {
+    "#258cff".into()
+}
+#[derive(Clone, Serialize, Deserialize, Debug, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum Theme {
+    #[default]
+    Liquid,
+    Minimal,
+    Neon,
+}
+#[derive(Clone, Serialize, Deserialize, Debug, Default)]
+#[serde(deny_unknown_fields)]
+pub struct Surface {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub opacity: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub blur: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub radius: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shadow: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reflection: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub glow: Option<u32>,
+}
+fn valid_color(value: &str) -> bool {
+    value.len() == 7 && value.starts_with('#') && value[1..].chars().all(|c| c.is_ascii_hexdigit())
+}
+fn validate_surface(s: &Surface) -> Result<(), String> {
+    if s.color.as_deref().is_some_and(|c| !valid_color(c))
+        || s.opacity.is_some_and(|v| !(10..=95).contains(&v))
+        || s.blur.is_some_and(|v| v > 40)
+        || s.radius.is_some_and(|v| !(8..=36).contains(&v))
+        || [s.shadow, s.reflection, s.glow]
+            .into_iter()
+            .flatten()
+            .any(|v| v > 100)
+    {
+        return Err("Aparência fora dos limites permitidos.".into());
+    }
+    Ok(())
 }
 fn default_glow() -> u32 {
     80
@@ -230,8 +288,8 @@ pub fn upgrade(config: &mut Config) {
             }
         }
     }
-    if config.schema_version <= 9 {
-        config.schema_version = 9;
+    if config.schema_version <= 10 {
+        config.schema_version = 10;
     }
 }
 
@@ -269,7 +327,7 @@ pub fn validate_widget_additions(previous: Option<&Config>, next: &Config) -> Re
     Ok(())
 }
 pub fn validate(config: &Config) -> Result<(), String> {
-    if config.schema_version != 9 {
+    if config.schema_version != 10 {
         return Err("Esta configuração pertence a outra versão. Atualize o Deck Studio; seus dados foram preservados.".into());
     }
     if config.profiles.is_empty() || config.profiles.len() > 30 {
@@ -292,6 +350,25 @@ pub fn validate(config: &Config) -> Result<(), String> {
             .all(|c| c.is_ascii_hexdigit())
     {
         return Err("Cor, intensidade ou desfoque do fundo inválido.".into());
+    }
+    validate_surface(&config.appearance.surface)?;
+    if !valid_color(&config.appearance.accent) {
+        return Err("Cor principal inválida.".into());
+    }
+    if let Some(image) = &config.appearance.background_image {
+        use base64::Engine;
+        let raw = image
+            .strip_prefix("data:image/webp;base64,")
+            .or_else(|| image.strip_prefix("data:image/png;base64,"))
+            .or_else(|| image.strip_prefix("data:image/jpeg;base64,"));
+        if image.len() > 4_000_000
+            || raw.is_none()
+            || base64::engine::general_purpose::STANDARD
+                .decode(raw.unwrap_or(""))
+                .is_err()
+        {
+            return Err("Imagem de fundo inválida ou muito grande.".into());
+        }
     }
     let mut ids = HashSet::new();
     let mut add_id = |id: &str| -> Result<(), String> {
@@ -362,6 +439,7 @@ pub fn validate(config: &Config) -> Result<(), String> {
             }
             for widget in &page.widgets {
                 add_id(&widget.id)?;
+                validate_surface(&widget.surface)?;
                 if let Some(drive) = &widget.drive {
                     let b = drive.as_bytes();
                     if b.len() != 3 || !b[0].is_ascii_uppercase() || b[1] != b':' || b[2] != b'\\' {
@@ -398,6 +476,7 @@ pub fn validate(config: &Config) -> Result<(), String> {
                 return Err("Limite de 120 botões por página.".into());
             }
             for button in &page.buttons {
+                validate_surface(&button.surface)?;
                 if let Some(app_id) = &button.application.app_id {
                     label(app_id, 512)?;
                 }
@@ -447,7 +526,7 @@ pub fn validate(config: &Config) -> Result<(), String> {
 #[cfg(test)]
 pub fn sample() -> Config {
     Config {
-        schema_version: 9,
+        schema_version: 10,
         active_profile_id: "p".into(),
         profiles: vec![Profile {
             id: "p".into(),
@@ -464,6 +543,10 @@ pub fn sample() -> Config {
             active_page_id: "page".into(),
         }],
         appearance: Appearance {
+            theme: Theme::default(),
+            accent: default_accent(),
+            surface: Surface::default(),
+            background_image: None,
             tile_size: 172,
             gap: 16,
             background: default_background(),
@@ -477,13 +560,32 @@ pub fn sample() -> Config {
 }
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn surface_limits_and_unknown_fields_are_rejected() {
+        let mut c = super::sample();
+        c.appearance.surface.opacity = Some(9);
+        assert!(super::validate(&c).is_err());
+        c.appearance.surface.opacity = Some(32);
+        c.appearance.surface.blur = Some(0);
+        assert!(super::validate(&c).is_ok());
+        c.appearance.surface.color = Some("url(https://example.com)".into());
+        assert!(super::validate(&c).is_err());
+        assert!(
+            serde_json::from_value::<super::Surface>(serde_json::json!({"css":"color:red"}))
+                .is_err()
+        );
+        let mut value = serde_json::to_value(super::sample()).unwrap();
+        value["profiles"][0]["pages"][0]["widgets"] = serde_json::json!([{"id":"cpu","kind":"cpu","placement":"top","tasks":[],"surface":{"blur":41}}]);
+        let invalid: super::Config = serde_json::from_value(value).unwrap();
+        assert!(super::validate(&invalid).is_err());
+    }
     use super::*;
     #[test]
     fn rejects_new_schema_and_invalid_selection() {
         let mut c = sample();
         c.schema_version = 99;
         assert!(validate(&c).is_err());
-        c.schema_version = 9;
+        c.schema_version = 10;
         c.active_profile_id = "missing".into();
         assert!(validate(&c).is_err());
     }

@@ -42,6 +42,7 @@ pub async fn check_targets(
 #[tauri::command]
 pub async fn application_icon(path: String) -> Result<String, String> {
     let button = DeckButton {
+        surface: Default::default(),
         id: "icon".into(),
         name: "Ícone".into(),
         kind: ActionKind::Application,
@@ -201,7 +202,7 @@ fn validate_backup(bytes: &[u8]) -> Result<Backup, String> {
     let version = value["config"]["schemaVersion"]
         .as_u64()
         .ok_or("Backup sem versão.")?;
-    if !(1..=9).contains(&version) {
+    if !(1..=10).contains(&version) {
         return Err("Backup criado por uma versão incompatível.".into());
     }
     let mut backup: Backup =

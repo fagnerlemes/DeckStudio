@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "version": "1.1.0-alpha.4",
+  "checks": [
+    "Theme preview changes the rendered Windows interface without persisting; cancel restores Liquid Glass.",
+    "Global/local material and wallpaper pass real native validation, save/reload and export/read/restore backup; layout stays identical.",
+    "Captured three real WebView2 themes using the same layout. No official installation or user data changed."
+  ],
+  "directory": "C:\\Users\\Fagner Lemes\\Documents\\ChatGPT\\Eng Reverse\\DeckStudio\\test-results\\stage-four-native-1793316910831",
+  "viewport": {
+    "width": 2288,
+    "height": 1287,
+    "scale": 1
+  }
+}

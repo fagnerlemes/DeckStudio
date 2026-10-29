@@ -711,7 +711,7 @@ h1 {
   font-size: 10px;
   color: #839cbe;
 }
-.image-upload .upload-label {
+.upload-label {
   display: flex;
   gap: 6px;
   align-items: center;

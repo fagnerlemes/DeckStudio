@@ -1,9 +1,9 @@
-/* Studio 1.1 visual system. The canvas owns geometry; this file owns materials. */
+/* Studio materials. Geometry and hit testing belong to canvas.css/resize.css. */
 :root {
-  --studio-ink: #eff7ff;
-  --studio-muted: #b1c6e4;
-  --studio-blue: #1675ff;
-  --studio-radius: 22px;
+  --studio-ink: #f2f7ff;
+  --studio-muted: #bfd0e5;
+  --studio-blue: var(--accent);
+  --studio-radius: var(--surface-radius, 22px);
 }
 .deck-canvas .deck-tile,
 .deck-tile.preview-tile {
@@ -12,47 +12,54 @@
 .deck-canvas .widget-card {
   --glass-color: var(--widget-color);
 }
-.deck-canvas .widget-media {
-  --glass-color: #85b7f7;
-}
-.deck-canvas .widget-tasks {
-  --glass-color: #9ebae8;
-}
-.deck-canvas .widget-storage {
-  --glass-color: #6fd6ff;
-}
 .deck-canvas .deck-tile,
 .deck-tile.preview-tile,
-.deck-canvas .widget-card {
+.deck-canvas .widget-card,
+.surface-sample {
   position: relative;
   isolation: isolate;
-  border-radius: var(--studio-radius);
-  border: 1px solid color-mix(in srgb, var(--glass-color) 65%, #ccedff60);
+  border-radius: var(--surface-radius);
+  border: 1px solid color-mix(in srgb, var(--glass-color) 60%, #d5eaff70);
   color: var(--studio-ink);
   background:
-    linear-gradient(140deg, #cde8ff12, transparent 42%),
-    radial-gradient(
-      ellipse at 5% 0%,
-      color-mix(in srgb, var(--glass-color) 19%, transparent),
-      transparent 68%
-    ),
     linear-gradient(
-      150deg,
-      #091525a3,
-      #050b19ad 65%,
-      color-mix(in srgb, var(--glass-color) 10%, #07112290)
-    );
+      145deg,
+      rgb(220 239 255 / calc(var(--surface-reflection) * 0.14)),
+      transparent 42%
+    ),
+    radial-gradient(
+      ellipse at 0% 0%,
+      color-mix(in srgb, var(--glass-color) 15%, transparent),
+      transparent 75%
+    ),
+    rgb(5 13 28 / var(--surface-opacity));
   box-shadow:
-    inset 0 1px 2px #deefff6b,
-    inset 0 0 7px color-mix(in srgb, var(--glass-color) 42%, transparent),
-    inset 0 -3px 12px color-mix(in srgb, var(--glass-color) 35%, transparent),
-    0 2px 6px #0006,
-    0 0 12px color-mix(in srgb, var(--glass-color) 13%, transparent);
-  backdrop-filter: blur(var(--background-blur, 32px)) saturate(145%);
+    inset 0 1px 2px rgb(225 246 255 / calc(var(--surface-reflection) * 0.8)),
+    inset 0 0 7px
+      color-mix(
+        in srgb,
+        var(--glass-color) calc(var(--surface-glow) * 65%),
+        transparent
+      ),
+    inset 0 -3px 14px
+      color-mix(
+        in srgb,
+        var(--glass-color) calc(var(--surface-glow) * 55%),
+        transparent
+      ),
+    0 6px 18px rgb(0 0 0 / calc(var(--surface-shadow) * 0.65)),
+    0 0 16px
+      color-mix(
+        in srgb,
+        var(--glass-color) calc(var(--surface-glow) * 30%),
+        transparent
+      );
+  backdrop-filter: blur(var(--surface-blur)) saturate(135%);
 }
 .deck-canvas .deck-tile::before,
 .deck-tile.preview-tile::before,
-.deck-canvas .widget-card::before {
+.deck-canvas .widget-card::before,
+.surface-sample::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -60,12 +67,13 @@
   padding: 1px;
   pointer-events: none;
   z-index: 2;
+  opacity: calc(0.2 + var(--surface-reflection) * 0.8);
   background: linear-gradient(
     130deg,
-    #e4f8ffb5,
+    #e4f8ffdc,
     transparent 38%,
-    color-mix(in srgb, var(--glass-color) 70%, transparent) 76%,
-    #d5f4ff8a
+    var(--glass-color) 76%,
+    #d5f4ffb0
   );
   mask:
     linear-gradient(#fff 0 0) content-box,
@@ -74,28 +82,29 @@
 }
 .deck-canvas .deck-tile::after,
 .deck-tile.preview-tile::after,
-.deck-canvas .widget-card::after {
+.deck-canvas .widget-card::after,
+.surface-sample::after {
   content: "";
   position: absolute;
   inset: 1px;
   border-radius: inherit;
   pointer-events: none;
   z-index: -1;
+  opacity: var(--surface-reflection);
   background:
     radial-gradient(
-      ellipse 90% 8% at 30% 0%,
-      color-mix(in srgb, var(--glass-color) 65%, #efffff80),
+      ellipse 80% 6% at 24% 0%,
+      color-mix(in srgb, var(--glass-color) 55%, white),
       transparent 90%
     ),
     radial-gradient(
-      ellipse 85% 11% at 70% 102%,
-      color-mix(in srgb, var(--glass-color) 75%, #a3dcff70),
+      ellipse 80% 9% at 76% 102%,
+      var(--glass-color),
       transparent 90%
     ),
-    linear-gradient(135deg, #bddbff0a 24%, transparent 24.4%);
+    linear-gradient(135deg, #bddbff0d 24%, transparent 24.4%);
 }
 .deck-canvas .deck-tile {
-  --studio-radius: 22px;
   transition: transform 120ms ease-out;
 }
 .deck-canvas .tile-icon,
@@ -191,7 +200,8 @@
   gap: 0;
 }
 .deck-canvas .widget-calendar .clock-face {
-  border-radius: 21px 0 0 21px;
+  border-radius: calc(var(--surface-radius) - 1px) 0 0
+    calc(var(--surface-radius) - 1px);
   padding: 16px;
 }
 .deck-canvas .clock-face time {
@@ -418,7 +428,7 @@
   place-content: center;
 }
 .deck-canvas .task-row input:checked {
-  background: #2697ff;
+  background: var(--accent);
   border-color: #8cd2ff;
 }
 .deck-canvas .task-row input:checked::after {
@@ -463,7 +473,13 @@
   background: #050c19;
 }
 .canvas-layout::before {
-  background: var(--light-ribbons);
+  background:
+    var(--light-ribbons),
+    radial-gradient(
+      ellipse 40% 24% at 80% 55%,
+      color-mix(in srgb, var(--ambient) 40%, transparent),
+      transparent 86%
+    );
   opacity: var(--glow);
   filter: blur(var(--background-blur));
 }
@@ -485,10 +501,12 @@
   width: clamp(220px, 18.6vw, 326px);
   margin: 14px 0 14px 10px;
   padding: 26px 16px 17px;
-  border-radius: 24px;
-  background: linear-gradient(145deg, #b5d1ff14, #0b17283d 44%, #0b1c394d);
+  border-radius: calc(var(--surface-radius) + 2px);
+  background:
+    linear-gradient(145deg, #b5d1ff12, transparent 44%),
+    rgb(5 13 28 / calc(var(--surface-opacity) * 0.85));
   border-color: #92bdfa55;
-  backdrop-filter: blur(var(--background-blur));
+  backdrop-filter: blur(var(--surface-blur));
 }
 .canvas-layout .brand {
   gap: 12px;
@@ -526,12 +544,26 @@
   font-size: 15px;
 }
 .canvas-layout .profile-button.active {
-  background: linear-gradient(115deg, #0472eee0, #183b66a0);
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--accent) 88%, transparent),
+    color-mix(in srgb, var(--accent) 28%, #10264480)
+  );
   border-color: #85cbff;
   box-shadow:
-    inset 0 1px 4px #8bd2ff99,
-    inset 0 -2px 6px #368eff8c,
-    0 0 13px #1c85ff55;
+    inset 0 1px 4px rgb(139 210 255 / calc(var(--surface-reflection) * 0.8)),
+    inset 0 -2px 6px
+      color-mix(
+        in srgb,
+        var(--accent) calc(var(--surface-glow) * 60%),
+        transparent
+      ),
+    0 0 13px
+      color-mix(
+        in srgb,
+        var(--accent) calc(var(--surface-glow) * 55%),
+        transparent
+      );
 }
 .canvas-layout .profile-options {
   top: 16px;
@@ -704,7 +736,11 @@
   z-index: 1;
   height: 48px;
   border-radius: 16px;
-  background: linear-gradient(110deg, #172c47c0, #16428590);
+  background: linear-gradient(
+    110deg,
+    #172c4780,
+    color-mix(in srgb, var(--accent) 22%, #081c3990)
+  );
   border-color: #8fbdf388;
   box-shadow:
     inset 0 1px 2px #bfe4ff24,
@@ -775,11 +811,19 @@
     inset 0 -2px 7px #559bf724;
 }
 .canvas-layout .primary {
-  background: linear-gradient(#3298ff, #0055fb);
-  border-color: #79bfff;
+  background: linear-gradient(
+    color-mix(in srgb, var(--accent) 70%, #70cfff),
+    color-mix(in srgb, var(--accent) 86%, #0422a4)
+  );
+  border-color: color-mix(in srgb, var(--accent) 50%, #c1eaff);
   box-shadow:
-    inset 0 2px 5px #a2d9ff80,
-    0 0 15px #005eff44;
+    inset 0 2px 5px rgb(162 217 255 / var(--surface-reflection)),
+    0 0 15px
+      color-mix(
+        in srgb,
+        var(--accent) calc(var(--surface-glow) * 40%),
+        transparent
+      );
 }
 .canvas-layout .statusbar {
   padding: 4px 24px;
@@ -792,10 +836,8 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .deck-canvas:not(.is-editing) .deck-tile:hover {
-    box-shadow:
-      inset 0 1px 4px #efffff88,
-      inset 0 0 20px color-mix(in srgb, var(--glass-color) 65%, transparent),
-      0 0 18px color-mix(in srgb, var(--glass-color) 25%, transparent);
+    border-color: color-mix(in srgb, var(--glass-color) 60%, white);
+    filter: brightness(1.1);
   }
 }
 .deck-canvas:not(.is-editing) .deck-tile:active {
@@ -930,6 +972,267 @@
 .metric-temperature:focus-visible {
   outline: 2px solid #b7e4ff;
   outline-offset: 2px;
+}
+
+/* Shared controls, overlays and appearance editor. Content stays fully opaque. */
+.ambient-wallpaper {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--wallpaper) center / cover no-repeat;
+  filter: blur(calc(var(--background-blur) * 0.2));
+}
+[data-theme="minimal"] .canvas-layout::before,
+[data-theme="minimal"] .ambient-ribbons {
+  opacity: calc(var(--glow) * 0.35);
+}
+[data-theme="neon"] .canvas-layout::before {
+  filter: blur(calc(var(--background-blur) * 0.7));
+}
+.desktop-root .dialog,
+.desktop-root .context-menu {
+  background:
+    linear-gradient(135deg, #b4d8ff0e, transparent 40%),
+    rgb(8 18 34 / max(0.83, var(--surface-opacity)));
+  backdrop-filter: blur(var(--surface-blur));
+  border: 1px solid #a2c6f365;
+  border-radius: min(var(--surface-radius), 24px);
+  box-shadow:
+    inset 0 1px 1px #d6ecff35,
+    0 16px 60px #0009;
+  color: var(--studio-ink);
+}
+.desktop-root .dialog::backdrop {
+  background: #02081485;
+  backdrop-filter: blur(3px);
+}
+.desktop-root .dialog {
+  font-size: 15px;
+}
+.desktop-root .dialog-heading h2 {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+}
+.desktop-root .dialog legend {
+  font-size: 15px;
+  color: #e6f0ff;
+  font-weight: 600;
+}
+.desktop-root .dialog label {
+  font-size: 14px;
+}
+.desktop-root .dialog :is(.field-hint, .widget-intro) {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.desktop-root
+  .dialog
+  :is(input:not([type="checkbox"]):not([type="range"]), select) {
+  min-height: 42px;
+}
+.desktop-root .context-menu {
+  min-width: 250px;
+  padding: 8px;
+}
+.desktop-root .context-menu > button {
+  font-size: 14px;
+  min-height: 42px;
+  border-radius: 9px;
+}
+.desktop-root
+  :is(.context-menu > button:focus-visible, .context-menu > button:hover) {
+  outline: none;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.desktop-root :is(input[type="range"], input[type="checkbox"]) {
+  accent-color: var(--accent);
+}
+.desktop-root :is(button, input, select, summary):focus-visible {
+  outline-color: color-mix(in srgb, var(--accent) 40%, #d1f2ff);
+}
+.desktop-root .dialog-footer {
+  position: sticky;
+  bottom: -24px;
+  background: #0c1929f5;
+  padding: 18px 0 4px;
+  z-index: 4;
+}
+.desktop-root .settings-dialog {
+  width: min(1120px, calc(100vw - 40px));
+}
+.desktop-root .settings-body {
+  gap: 30px;
+}
+.desktop-root .settings-section {
+  padding-bottom: 26px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #accfff20;
+}
+.material-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin: 18px 0;
+}
+.material-presets > button {
+  padding: 10px;
+  border: 1px solid #c0daff35;
+  border-radius: 13px;
+  background: #13253b70;
+  text-align: left;
+  display: grid;
+  gap: 7px;
+  align-content: start;
+}
+.material-presets strong {
+  font-size: 14px;
+}
+.material-presets small {
+  color: var(--studio-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.material-presets [aria-pressed="true"] {
+  border-color: var(--accent);
+  outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 2px;
+}
+.material-swatch {
+  height: 48px;
+  border-radius: 9px;
+  background: linear-gradient(130deg, #56b6ff55, #11233555, #be79ff30);
+  border: 1px solid #9cdaff80;
+  box-shadow:
+    inset 0 1px 3px #e5ffff80,
+    inset 0 -3px 6px #5eacff40;
+}
+[data-material="minimal"] .material-swatch {
+  background: #101927;
+  box-shadow: none;
+  border-color: #53647b;
+}
+[data-material="neon"] .material-swatch {
+  background: linear-gradient(145deg, #1e3665, #171a34);
+  border-color: #ac86ff;
+  box-shadow:
+    inset 0 0 12px #4f9aff,
+    0 0 8px #b77aff90;
+}
+.surface-controls .surface-sliders {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 20px;
+  margin: 18px 0;
+}
+.surface-sliders label {
+  margin: 0;
+  min-width: 0;
+}
+.surface-sliders label > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.surface-sliders output {
+  float: none;
+  font-size: 12px;
+  color: var(--studio-muted);
+}
+.surface-sliders input {
+  width: 100%;
+  min-height: 26px;
+  margin: 6px 0 0;
+}
+.surface-sliders small {
+  font-size: 11px;
+  color: var(--studio-muted);
+}
+.surface-demo {
+  background:
+    radial-gradient(ellipse at 15% 70%, #399bff, transparent 64%),
+    radial-gradient(ellipse at 90% 10%, #b34ee5, transparent 70%), #091727;
+  padding: 22px;
+  border-radius: 16px;
+  margin-bottom: 22px;
+}
+.surface-sample {
+  min-height: 144px;
+  padding: 18px;
+  display: grid;
+  align-content: center;
+  gap: 10px;
+}
+.surface-sample strong {
+  font-size: 21px;
+}
+.surface-sample span {
+  font-size: 14px;
+}
+.surface-dialog {
+  width: min(660px, calc(100vw - 40px));
+}
+.wallpaper-preview {
+  display: block;
+  width: 100%;
+  max-height: 140px;
+  object-fit: cover;
+  border-radius: 12px;
+  margin-top: 14px;
+}
+.appearance-details {
+  border-top: 1px solid #c0d9ff25;
+  margin-top: 22px;
+  padding-top: 18px;
+}
+.appearance-details summary {
+  cursor: pointer;
+  font-size: 15px;
+  padding: 7px 0;
+}
+.desktop-root .preview {
+  align-self: start;
+  position: sticky;
+  top: 0;
+  background:
+    radial-gradient(ellipse at 0 70%, #198effa0, transparent 70%),
+    radial-gradient(ellipse at 100% 0, #a44ce487, transparent 70%), #0b15254d;
+}
+.deck-tile.preview-tile {
+  aspect-ratio: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .canvas-layout .secondary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 24%, #12243fb0);
+  }
+  .canvas-layout .primary:hover:not(:disabled) {
+    filter: brightness(1.12);
+  }
+}
+@media (max-width: 600px) {
+  .surface-controls .surface-sliders {
+    grid-template-columns: 1fr;
+  }
+  .material-presets {
+    grid-template-columns: 1fr;
+  }
+  .material-presets > button {
+    grid-template-columns: 70px 1fr;
+  }
+  .material-presets .material-swatch {
+    grid-row: span 2;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .desktop-root,
+  .deck-canvas .deck-tile,
+  .deck-tile.preview-tile,
+  .deck-canvas .widget-card,
+  .surface-sample {
+    --surface-opacity: 0.94 !important;
+    --surface-blur: 0px !important;
+  }
 }
 @container (max-width: 175px) {
   .metric-temperature {

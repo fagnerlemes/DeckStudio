@@ -4,4 +4,10 @@
   --text: #edf3ff;
   --muted: #92a6c6;
   --accent: #88c5ff;
+  --surface-opacity: 0.32;
+  --surface-blur: 18px;
+  --surface-radius: 22px;
+  --surface-shadow: 0.4;
+  --surface-reflection: 0.48;
+  --surface-glow: 0.5;
 }

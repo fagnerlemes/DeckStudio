@@ -4,6 +4,8 @@ import { toggleLock } from "../editing";
 import { Icon } from "./Icon";
 import { WidgetCard, widgetCatalog } from "./Widgets";
 import Dialog from "./Dialog";
+import { surfaceStyle } from "../appearance";
+import SurfaceDialog from "./SurfaceDialog";
 import BrowserSizeEditor from "./BrowserSizeEditor";
 import type { Page, DeckButton, GridRect, Widget } from "../model";
 import type { DeviceState } from "../devices";
@@ -70,6 +72,7 @@ export default function DeckCanvas({
   const [drag, setDrag] = useState<Drag | null>(null),
     dragRef = useRef<Drag | null>(null);
   const [issues, setIssues] = useState<Record<string, string>>({});
+  const [appearanceWidget, setAppearanceWidget] = useState<Widget | null>(null);
   const [widgetMenu, setWidgetMenu] = useState<Widget | null>(null);
   const [hint, setHint] = useState("");
   const layout = resolveLayout(page);
@@ -314,6 +317,16 @@ export default function DeckCanvas({
   });
   const options = (key: string) => (
     <div className="item-edit-options">
+      <button
+        className="secondary"
+        type="button"
+        onClick={() => {
+          setAppearanceWidget(page.widgets.find((w) => w.id === key) || null);
+          setWidgetMenu(null);
+        }}
+      >
+        Personalizar aparência
+      </button>
       <label className="browser-check">
         <input
           type="checkbox"
@@ -455,7 +468,12 @@ export default function DeckCanvas({
                       ? applicationLabels[applicationStates[button.id].state]
                       : undefined
                   }
-                  style={{ "--tile-color": button.color } as CSSProperties}
+                  style={
+                    {
+                      ...surfaceStyle(button.surface),
+                      "--tile-color": button.color,
+                    } as CSSProperties
+                  }
                   title={
                     issues[button.id]
                       ? `${issues[button.id]} Clique para corrigir.`
@@ -534,6 +552,23 @@ export default function DeckCanvas({
       <span className="sr-only" role="status">
         {hint}
       </span>
+      {appearanceWidget && (
+        <SurfaceDialog
+          name={widgetCatalog[appearanceWidget.kind].name}
+          initial={appearanceWidget.surface}
+          color={widgetCatalog[appearanceWidget.kind].color}
+          busy={busy}
+          close={() => setAppearanceWidget(null)}
+          save={(surface) =>
+            save({
+              ...page,
+              widgets: page.widgets.map((w) =>
+                w.id === appearanceWidget.id ? { ...w, surface } : w,
+              ),
+            })
+          }
+        />
+      )}
       {widgetMenu?.kind === "browser" && (
         <BrowserSizeEditor
           layout={layout}

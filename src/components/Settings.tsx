@@ -1,5 +1,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { Monitor, RefreshCw } from "lucide-react";
+import { materialThemes, readBackground } from "../appearance";
+import SurfaceControls from "./SurfaceControls";
 import { themes } from "../themes";
 import { APP_VERSION } from "../version";
 import Dialog from "./Dialog";
@@ -13,6 +15,7 @@ export default function Settings({
   busy,
   saveError,
   restored,
+  preview,
 }: {
   config: Config;
   dataDir: string;
@@ -21,8 +24,13 @@ export default function Settings({
   busy: boolean;
   saveError?: string;
   restored: (config: Config) => void;
+  preview: (value: Config["appearance"] | null) => void;
 }) {
   const [draft, setDraft] = useState(config);
+  useEffect(() => {
+    preview(draft.appearance);
+  }, [draft.appearance, preview]);
+  useEffect(() => () => preview(null), [preview]);
   const [monitors, setMonitors] = useState<MonitorInfo[]>([]);
   const [error, setError] = useState("");
   const [working, setWorking] = useState(false);
@@ -61,6 +69,68 @@ export default function Settings({
       >
         <div className="settings-body">
           <div className="settings-column">
+            <section className="settings-section appearance-settings">
+              <h3>Tema e aparência</h3>
+              <p>
+                Veja as mudanças no painel. Aplicar configurações confirma;
+                Cancelar restaura a aparência anterior.
+              </p>
+              <div className="material-presets">
+                {materialThemes.map((theme) => (
+                  <button
+                    key={theme.id}
+                    type="button"
+                    data-material={theme.id}
+                    aria-pressed={
+                      (draft.appearance.theme || "liquid") === theme.id
+                    }
+                    onClick={() =>
+                      setDraft({
+                        ...draft,
+                        appearance: {
+                          ...draft.appearance,
+                          theme: theme.id,
+                          surface: {},
+                        },
+                      })
+                    }
+                  >
+                    <span className="material-swatch" />
+                    <strong>{theme.name}</strong>
+                    <small>{theme.description}</small>
+                  </button>
+                ))}
+              </div>
+              <label className="custom-color">
+                Cor principal
+                <input
+                  aria-label="Cor principal"
+                  type="color"
+                  value={draft.appearance.accent || "#258cff"}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      appearance: {
+                        ...draft.appearance,
+                        accent: e.target.value,
+                      },
+                    })
+                  }
+                />
+              </label>
+              <SurfaceControls
+                global
+                appearance={draft.appearance}
+                value={draft.appearance.surface}
+                change={(surface) =>
+                  setDraft({
+                    ...draft,
+                    appearance: { ...draft.appearance, surface },
+                  })
+                }
+              />
+            </section>
+
             <section className="settings-section">
               <h3>
                 <Monitor size={19} />
@@ -278,8 +348,68 @@ export default function Settings({
                 />
               </label>
               <p className="field-hint">
-                Reduza para destacar as luzes ou aumente para suavizar o fundo e
-                o vidro dos quadros. Textos e ícones permanecem nítidos.
+                Reduza para destacar as luzes ou aumente para suavizar o fundo.
+                O desfoque do vidro é ajustado separadamente.
+              </p>
+            </section>
+            <section className="settings-section">
+              <h3>Imagem de fundo</h3>
+              <p>
+                Use uma imagem sua como fundo. Ela acompanha o backup do painel.
+              </p>
+              <label className="secondary upload-label">
+                Escolher imagem de fundo
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!file) return;
+                    setWorking(true);
+                    try {
+                      const backgroundImage = await readBackground(file);
+                      setDraft((d) => ({
+                        ...d,
+                        appearance: { ...d.appearance, backgroundImage },
+                      }));
+                      setError("");
+                    } catch (e) {
+                      setError(String(e));
+                    } finally {
+                      setWorking(false);
+                    }
+                  }}
+                  disabled={busy || working}
+                />
+              </label>
+              {draft.appearance.backgroundImage && (
+                <>
+                  <img
+                    className="wallpaper-preview"
+                    src={draft.appearance.backgroundImage}
+                    alt="Fundo escolhido"
+                  />
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() =>
+                      setDraft({
+                        ...draft,
+                        appearance: {
+                          ...draft.appearance,
+                          backgroundImage: null,
+                        },
+                      })
+                    }
+                  >
+                    Remover imagem de fundo
+                  </button>
+                </>
+              )}
+              <p className="field-hint">
+                PNG, JPG ou WebP de até 8 MB. A imagem é otimizada e salva neste
+                computador.
               </p>
             </section>
             <section className="settings-section">

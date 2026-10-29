@@ -1,0 +1,18 @@
+{
+  "version": "1.1.0-alpha.4",
+  "date": "2026-10-29",
+  "unitTests": 32,
+  "rustTests": 30,
+  "edgeScenarios": 33,
+  "edgeValidation": "32 passed in full suite; all six appearance scenarios passed after final reduced-transparency change, including one additional touch/keyboard scenario",
+  "nativePassed": true,
+  "nativeInputMethod": "Rendered DOM controls with real IPC and files; Edge covers mouse, keyboard and emulated touch",
+  "executable": "C:\\Users\\Fagner Lemes\\Documents\\ChatGPT\\Eng Reverse\\DeckStudio\\src-tauri\\target\\debug\\deck-studio.exe",
+  "sha256": "7182424729B6630B800EB78DE1A26DC173A2E7A746E499950D74E81DD8EB8124",
+  "officialInstallationChanged": false,
+  "releasePackagesProduced": false,
+  "schemaVersion": 10,
+  "nativeViewport": "2288x1287 at scale 1",
+  "physicalTouchValidated": false,
+  "nativeDpi150and200Validated": false
+}
