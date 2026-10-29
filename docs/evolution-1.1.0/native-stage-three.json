@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "version": "1.1.0-alpha.3",
+  "checks": [
+    "Native close configured to exit is intercepted while editing; undo/redo/cancel preserve the original file byte for byte.",
+    "Conclude writes lock, packed layout and a newly identified copy through Rust; reload preserves them, destination copy is unlocked.",
+    "Native validation refuses unknown lock IDs without changing saved configuration.",
+    "Discard from native close guard does not write the draft and proceeds to the regular close choice."
+  ],
+  "directory": "C:\\Users\\Fagner Lemes\\Documents\\ChatGPT\\Eng Reverse\\DeckStudio\\test-results\\stage-three-native-1793309286724",
+  "viewport": {
+    "width": 2288,
+    "height": 1287,
+    "scale": 1
+  }
+}

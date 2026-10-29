@@ -246,6 +246,7 @@ pub fn run() {
                 assets::read_backup,
                 assets::restore_backup,
                 lifecycle::close_panel,
+                lifecycle::set_editing_active,
                 metrics::metrics_snapshot,
                 hardware::hardware_snapshot,
                 hardware::install_sensor_driver,

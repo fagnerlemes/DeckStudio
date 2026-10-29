@@ -3,6 +3,7 @@ import { fitLayout, type Layout } from "./layout";
 
 /** Opt-in composition. Never runs when loading an existing saved layout. */
 export function referenceLayout(page: Page): Layout {
+  if (page.locked?.length) return fitLayout(page);
   if (![6, 12].includes(page.buttons.length)) return fitLayout(page);
   // Legacy pages may have repeated widgets. A template has only one slot per kind.
   if (new Set(page.widgets.map((w) => w.kind)).size !== page.widgets.length)

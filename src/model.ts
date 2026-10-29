@@ -54,6 +54,7 @@ export type Page = {
   buttons: DeckButton[];
   widgets: Widget[];
   layout?: Record<string, GridRect>;
+  locked?: string[];
 };
 export type GridRect = { x: number; y: number; w: number; h: number };
 export type Profile = {
@@ -119,7 +120,7 @@ export function initialConfig(): Config {
   ];
   profiles[0].pages[0] = starterPage(profiles[0].pages[0]);
   return {
-    schemaVersion: 8,
+    schemaVersion: 9,
     activeProfileId: profiles[0].id,
     profiles,
     appearance: {
@@ -139,13 +140,13 @@ export function initialConfig(): Config {
   };
 }
 export function migrateConfig(config: Config): Config {
-  if (![1, 2, 3, 4, 5, 6, 7, 8].includes(config.schemaVersion))
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9].includes(config.schemaVersion))
     throw new Error(
       "Configuração de uma versão mais recente. Seus dados foram preservados.",
     );
   const next: Config = {
     ...config,
-    schemaVersion: 8,
+    schemaVersion: 9,
     appearance: { ...config.appearance, blur: config.appearance.blur ?? 32 },
     lifecycle: config.lifecycle || {
       closeBehavior: "ask",

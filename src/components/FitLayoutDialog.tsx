@@ -10,11 +10,13 @@ export default function FitLayoutDialog({
   close,
   save,
   busy,
+  editing = false,
 }: {
   page: Page;
   close: () => void;
   save: (page: Page) => Promise<boolean>;
   busy: boolean;
+  editing?: boolean;
 }) {
   const [composition, setComposition] = useState("reference");
   const next = useMemo(
@@ -27,8 +29,10 @@ export default function FitLayoutDialog({
   return (
     <Dialog title="Ajustar espaços" close={close}>
       <p className="widget-intro">
-        Confira a distribuição antes de aplicar. Depois, use Desfazer ajuste no
-        topo do painel para recuperar as posições e os tamanhos anteriores.
+        Confira a distribuição antes de aplicar.{" "}
+        {editing
+          ? "O resultado fica no rascunho. Use Desfazer para voltar ou Concluir para salvar."
+          : "Depois, use Desfazer ajuste no topo do painel para recuperar as posições e os tamanhos anteriores."}
       </p>
       <label htmlFor="layout-composition">Composição do painel</label>
       <select
@@ -74,6 +78,9 @@ export default function FitLayoutDialog({
         })}
       </div>
       <p className="field-hint">
+        {page.locked?.length
+          ? "Blocos bloqueados mantêm suas posições e tamanhos. Eles podem impedir o preenchimento de alguns espaços; desbloqueie-os para permitir outra distribuição. "
+          : ""}
         Altera as posições e os tamanhos desta página. Seus aplicativos, tarefas
         e preferências permanecem salvos. Depois, você pode continuar arrastando
         os quadros em Organizar.

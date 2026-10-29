@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Plus, Wrench } from "lucide-react";
+import { Plus, Wrench, LockKeyhole, Copy } from "lucide-react";
+import { toggleLock } from "../editing";
 import { Icon } from "./Icon";
 import { WidgetCard, widgetCatalog } from "./Widgets";
 import Dialog from "./Dialog";
@@ -24,6 +25,7 @@ import { applicationLabels } from "../applications";
 import type { ApplicationState } from "../api";
 
 type Drag = {
+  pointerId: number;
   id: string;
   startX: number;
   startY: number;
@@ -47,6 +49,7 @@ export default function DeckCanvas({
   addButton,
   context,
   applicationStates,
+  copyItem,
 }: {
   page: Page;
   editing: boolean;
@@ -59,6 +62,7 @@ export default function DeckCanvas({
   addButton: () => void;
   context: (e: React.MouseEvent, b?: DeckButton) => void;
   applicationStates: Record<string, ApplicationState>;
+  copyItem: (id: string) => void;
 }) {
   const viewport = useRef<HTMLDivElement>(null),
     canvas = useRef<HTMLDivElement>(null);
@@ -107,11 +111,13 @@ export default function DeckCanvas({
     };
   }, [page.id, page.buttons]);
   function start(e: React.PointerEvent, id: string, edge?: ResizeEdge) {
-    if (!editing || busy || e.button !== 0) return;
+    if (!editing || busy || e.button !== 0 || !e.isPrimary || dragRef.current)
+      return;
     e.preventDefault();
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
     const next = {
+      pointerId: e.pointerId,
       id,
       startX: e.clientX,
       startY: e.clientY,
@@ -128,7 +134,8 @@ export default function DeckCanvas({
   }
   function motion(e: React.PointerEvent) {
     const d = dragRef.current;
-    if (!d) return;
+    if (!d || d.pointerId !== e.pointerId || page.locked?.includes(d.id))
+      return;
     const dx = e.clientX - d.startX,
       dy = e.clientY - d.startY;
     if (d.edge) {
@@ -142,6 +149,7 @@ export default function DeckCanvas({
         dx / (CELL * d.scale),
         dy / (CELL * d.scale),
         d.rows,
+        page.locked,
       );
       const next = {
         ...d,
@@ -168,14 +176,14 @@ export default function DeckCanvas({
       ...d,
       target,
       moved: d.moved || Math.hypot(dx, dy) > 6,
-      valid: !!moveItem(layout, d.id, target.x, target.y),
+      valid: !!moveItem(layout, d.id, target.x, target.y, page.locked),
     };
     dragRef.current = next;
     setDrag(next);
   }
   function finish(e: React.PointerEvent) {
     const d = dragRef.current;
-    if (!d) return;
+    if (!d || d.pointerId !== e.pointerId) return;
     e.preventDefault();
     e.stopPropagation();
     dragRef.current = null;
@@ -183,23 +191,28 @@ export default function DeckCanvas({
     if (d.edge) {
       const widget = page.widgets.find((w) => w.id === d.id);
       const next =
-        widget && resizeWidget(layout, d.id, widget.kind, d.target, d.rows);
+        widget &&
+        resizeWidget(layout, d.id, widget.kind, d.target, d.rows, page.locked);
       if (
         d.moved &&
         next &&
         JSON.stringify(d.from) !== JSON.stringify(d.target)
       ) {
         void save({ ...page, layout: next }).then((ok) =>
-          setHint(ok ? "Tamanho salvo." : "Não foi possível salvar o tamanho."),
+          setHint(
+            ok
+              ? "Tamanho atualizado no rascunho."
+              : "Não foi possível alterar o tamanho.",
+          ),
         );
       }
       return;
     }
     if (d.moved) {
-      const next = moveItem(layout, d.id, d.target.x, d.target.y);
+      const next = moveItem(layout, d.id, d.target.x, d.target.y, page.locked);
       if (next) {
         void save({ ...page, layout: next });
-        setHint("Posição salva.");
+        setHint("Posição atualizada no rascunho.");
       } else
         setHint(
           "Esse espaço já está ocupado. Escolha um espaço livre ou troque dois blocos do mesmo tamanho.",
@@ -218,6 +231,10 @@ export default function DeckCanvas({
     )
       return;
     e.preventDefault();
+    if (busy || page.locked?.includes(id)) {
+      setHint("Posição e tamanho bloqueados.");
+      return;
+    }
     const r = layout[id];
     const widget = page.widgets.find((w) => w.id === id);
     if (e.shiftKey && widget) {
@@ -232,6 +249,7 @@ export default function DeckCanvas({
           h: r.h + (e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0),
         },
         rows,
+        page.locked,
       );
       if (next) void save({ ...page, layout: next });
       else setHint("Limite de tamanho ou espaço ocupado.");
@@ -242,6 +260,7 @@ export default function DeckCanvas({
       id,
       r.x + (e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0),
       r.y + (e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0),
+      page.locked,
     );
     if (next) void save({ ...page, layout: next });
   }
@@ -264,7 +283,11 @@ export default function DeckCanvas({
   }, [page.id, editing]);
   useEffect(() => {
     const cancel = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && dragRef.current) {
+      if (
+        (e.key === "Escape" ||
+          ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z")) &&
+        dragRef.current
+      ) {
         e.preventDefault();
         e.stopImmediatePropagation();
         cancelDrag();
@@ -281,10 +304,38 @@ export default function DeckCanvas({
     onPointerDown: (e: React.PointerEvent) => start(e, id, edge),
     onPointerMove: motion,
     onPointerUp: finish,
-    onPointerCancel: cancelDrag,
-    onLostPointerCapture: cancelDrag,
+    onPointerCancel: (e: React.PointerEvent) => {
+      if (dragRef.current?.pointerId === e.pointerId) cancelDrag();
+    },
+    onLostPointerCapture: (e: React.PointerEvent) => {
+      if (dragRef.current?.pointerId === e.pointerId) cancelDrag();
+    },
     onKeyDown: (e: React.KeyboardEvent) => keyboard(e, id),
   });
+  const options = (key: string) => (
+    <div className="item-edit-options">
+      <label className="browser-check">
+        <input
+          type="checkbox"
+          checked={!!page.locked?.includes(key)}
+          disabled={busy}
+          onChange={() => void save(toggleLock(page, key))}
+        />
+        Bloquear posição e tamanho
+      </label>
+      <button
+        className="secondary"
+        disabled={busy}
+        onClick={() => {
+          setWidgetMenu(null);
+          copyItem(key);
+        }}
+      >
+        <Copy size={16} />
+        Copiar para outra página
+      </button>
+    </div>
+  );
   let addRect: GridRect | undefined;
   if (page.buttons.length < 12) {
     addRect = shortcutSlot(layout);
@@ -319,6 +370,7 @@ export default function DeckCanvas({
                 <div
                   key={widget.id}
                   data-layout-id={widget.id}
+                  data-locked={page.locked?.includes(widget.id) || undefined}
                   data-grid-height={rect.h}
                   data-grid-width={rect.w}
                   className={`canvas-item widget-item ${resizing ? "is-resizing" : drag?.id === widget.id && drag.moved ? "is-dragged" : ""}`}
@@ -354,17 +406,26 @@ export default function DeckCanvas({
                           setWidgetMenu(widget);
                         }}
                       />
-                      {resizeEdges.map((edge) => (
-                        <div
-                          key={edge}
-                          className={`resize-edge resize-${edge}`}
-                          data-edge={edge}
-                          aria-hidden="true"
-                          title="Arraste para redimensionar"
-                          {...itemProps(widget.id, edge)}
-                        />
-                      ))}
+                      {!page.locked?.includes(widget.id) &&
+                        resizeEdges.map((edge) => (
+                          <div
+                            key={edge}
+                            className={`resize-edge resize-${edge}`}
+                            data-edge={edge}
+                            aria-hidden="true"
+                            title="Arraste para redimensionar"
+                            {...itemProps(widget.id, edge)}
+                          />
+                        ))}
                     </>
+                  )}
+                  {editing && page.locked?.includes(widget.id) && (
+                    <span
+                      className="layout-lock"
+                      title="Posição e tamanho bloqueados"
+                    >
+                      <LockKeyhole size={16} />
+                    </span>
                   )}
                   {resizing && drag.moved && (
                     <span
@@ -382,6 +443,7 @@ export default function DeckCanvas({
               <div
                 key={button.id}
                 data-layout-id={button.id}
+                data-locked={page.locked?.includes(button.id) || undefined}
                 className={`canvas-item shortcut-item ${drag?.id === button.id && drag.moved ? "is-dragged" : ""} ${query && !matches(button) ? "search-hidden" : ""}`}
                 style={style(layout[button.id])}
                 {...itemProps(button.id)}
@@ -440,6 +502,14 @@ export default function DeckCanvas({
                   aria-hidden="true"
                   style={{ "--tile-color": button.color } as CSSProperties}
                 />
+                {editing && page.locked?.includes(button.id) && (
+                  <span
+                    className="layout-lock"
+                    title="Posição e tamanho bloqueados"
+                  >
+                    <LockKeyhole size={16} />
+                  </span>
+                )}
               </div>
             ))}
             {addRect && !query && (
@@ -470,6 +540,8 @@ export default function DeckCanvas({
           id={widgetMenu.id}
           fill={!!widgetMenu.browser.fill}
           busy={busy}
+          locked={!!page.locked?.includes(widgetMenu.id)}
+          tools={options(widgetMenu.id)}
           close={() => setWidgetMenu(null)}
           save={(next, fill) =>
             save({
@@ -506,6 +578,7 @@ export default function DeckCanvas({
           {widgetMenu.kind === "tasks" && (
             <p>Ao remover, as tarefas deste widget também serão excluídas.</p>
           )}
+          {options(widgetMenu.id)}
           <footer className="dialog-footer">
             <button className="secondary" onClick={() => setWidgetMenu(null)}>
               Voltar ao painel

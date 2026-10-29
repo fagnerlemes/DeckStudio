@@ -6,7 +6,7 @@ A evolução é viável na arquitetura existente. A 1.1.0 deve reunir o novo vis
 
 O [brief original](evolution-1.1.0/brief-original.txt) e a [referência visual](evolution-1.1.0/referencia-visual.png) ficam no projeto para continuidade em outro computador. A instrução posterior do usuário é seguir de perto o novo visual, e não apenas recolorir os componentes atuais.
 
-**Progresso de implementação, 29/10/2026:** a prévia atual é `1.1.0-alpha.2`. A [etapa 1](evolution-1.1.0/ETAPA-1.md) entregou composição inicial, encaixe de itens reais, desfazer ajuste, gráficos de rede e armazenamento circular. A [etapa 2](evolution-1.1.0/ETAPA-2.md) implementa catálogo/alternância de janelas e indicadores; inclui ainda brilho de clique, retorno do monitor no topo e temperatura integrada à CPU/GPU. Os limites da validação estão no relatório de cada etapa. O editor ampliado e o acabamento completo continuam pendentes; a auditoria abaixo descreve a base 1.0.0, não a prévia.
+**Progresso de implementação, 29/10/2026:** a prévia atual é `1.1.0-alpha.3`. A [etapa 1](evolution-1.1.0/ETAPA-1.md) entregou composição inicial, encaixe de itens reais, desfazer ajuste, gráficos de rede e armazenamento circular. A [etapa 2](evolution-1.1.0/ETAPA-2.md) implementa catálogo/alternância de janelas e indicadores; inclui ainda brilho de clique, retorno do monitor no topo e temperatura integrada à CPU/GPU. Os limites da validação estão no relatório de cada etapa. A [etapa 3](evolution-1.1.0/ETAPA-3.md) entrega rascunho, Concluir/Cancelar, Desfazer/Refazer, bloqueios, cópia e encaixe dos espaços restantes. O acabamento completo continua na etapa 4; a auditoria abaixo descreve a base 1.0.0, não a prévia.
 
 ## Decisões consolidadas
 
@@ -121,7 +121,7 @@ Proposta de estrutura:
 - Tamanhos de botão predefinidos e quadrados, com validação correspondente no Rust; manter o tamanho existente na migração.
 - Medir a referência antes de alterar a grade: as 24 colunas e o tamanho fixo atual podem limitar a fidelidade. Se necessário, acrescentar granularidade de encaixe com conversão exata e testada das coordenadas, mantendo o motor. Não rearranjar posições antigas como efeito colateral.
 
-O contrato está duplicado, intencionalmente, em TypeScript e Rust. A próxima mudança de dados deve usar esquema **8**, defaults para campos novos, migração 7 → 8 e manutenção da leitura dos esquemas anteriores. Guardar `config.v7.backup.json` antes da primeira gravação migrada. A 1.0.0 não lê automaticamente o esquema 8: recuperação para a versão antiga deve restaurar o backup compatível, além do executável, mediante ação explícita.
+O contrato é validado em TypeScript e Rust. A etapa 2 introduziu o esquema **8**, com backup 7 → 8. A etapa 3 usa o esquema **9** para os bloqueios e preserva `config.v8.backup.json`, sem mover os itens existentes. A leitura dos esquemas anteriores continua disponível. Uma versão antiga não lê automaticamente o esquema novo: o retorno exige restaurar também o backup compatível, mediante ação explícita.
 
 Imagens de fundo devem ser otimizadas e incluídas no backup, respeitando os limites atuais. Capas de música são cache temporário; não devem multiplicar o tamanho da configuração nem do histórico de desfazer.
 

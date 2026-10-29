@@ -32,6 +32,8 @@ pub struct Page {
     pub widgets: Vec<Widget>,
     #[serde(default)]
     pub layout: std::collections::BTreeMap<String, GridRect>,
+    #[serde(default)]
+    pub locked: Vec<String>,
 }
 #[derive(Clone, Serialize, Deserialize, Debug)]
 #[serde(deny_unknown_fields)]
@@ -228,8 +230,8 @@ pub fn upgrade(config: &mut Config) {
             }
         }
     }
-    if config.schema_version <= 8 {
-        config.schema_version = 8;
+    if config.schema_version <= 9 {
+        config.schema_version = 9;
     }
 }
 
@@ -267,7 +269,7 @@ pub fn validate_widget_additions(previous: Option<&Config>, next: &Config) -> Re
     Ok(())
 }
 pub fn validate(config: &Config) -> Result<(), String> {
-    if config.schema_version != 8 {
+    if config.schema_version != 9 {
         return Err("Esta configuração pertence a outra versão. Atualize o Deck Studio; seus dados foram preservados.".into());
     }
     if config.profiles.is_empty() || config.profiles.len() > 30 {
@@ -319,6 +321,12 @@ pub fn validate(config: &Config) -> Result<(), String> {
                 .chain(page.widgets.iter().map(|w| w.id.as_str()))
                 .collect();
             let mut placed: Vec<&GridRect> = vec![];
+            let mut locked = HashSet::new();
+            for key in &page.locked {
+                if !item_ids.contains(key.as_str()) || !locked.insert(key) {
+                    return Err("Bloqueio de elemento desconhecido ou repetido.".into());
+                }
+            }
             for (id, r) in &page.layout {
                 if !item_ids.contains(id.as_str())
                     || r.w == 0
@@ -439,7 +447,7 @@ pub fn validate(config: &Config) -> Result<(), String> {
 #[cfg(test)]
 pub fn sample() -> Config {
     Config {
-        schema_version: 8,
+        schema_version: 9,
         active_profile_id: "p".into(),
         profiles: vec![Profile {
             id: "p".into(),
@@ -451,6 +459,7 @@ pub fn sample() -> Config {
                 buttons: vec![],
                 widgets: vec![],
                 layout: Default::default(),
+                locked: vec![],
             }],
             active_page_id: "page".into(),
         }],
@@ -474,7 +483,7 @@ mod tests {
         let mut c = sample();
         c.schema_version = 99;
         assert!(validate(&c).is_err());
-        c.schema_version = 8;
+        c.schema_version = 9;
         c.active_profile_id = "missing".into();
         assert!(validate(&c).is_err());
     }
@@ -482,6 +491,22 @@ mod tests {
     fn rejects_duplicate_ids() {
         let mut c = sample();
         c.profiles.push(c.profiles[0].clone());
+        assert!(validate(&c).is_err());
+    }
+    #[test]
+    fn accepts_existing_locks_and_rejects_unknown_or_repeated_keys() {
+        let mut c = sample();
+        c.profiles[0].pages[0].widgets.push(
+            serde_json::from_value(serde_json::json!({
+                "id":"b", "kind":"cpu", "placement":"top", "tasks":[]
+            }))
+            .unwrap(),
+        );
+        c.profiles[0].pages[0].locked = vec!["b".into()];
+        assert!(validate(&c).is_ok());
+        c.profiles[0].pages[0].locked.push("b".into());
+        assert!(validate(&c).is_err());
+        c.profiles[0].pages[0].locked = vec!["missing".into()];
         assert!(validate(&c).is_err());
     }
     #[test]

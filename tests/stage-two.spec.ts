@@ -116,7 +116,7 @@ test("new application buttons recommend toggle while existing shortcuts preserve
   const config = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("deck-studio-preview")!),
   );
-  expect(config.schemaVersion).toBe(8);
+  expect(config.schemaVersion).toBe(9);
   expect(
     config.profiles[0].pages[0].buttons.find(
       (b: { name: string }) => b.name === "Editor de teste",

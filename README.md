@@ -1,6 +1,6 @@
 # Deck Studio 1.0.0 — versão oficial
 
-**Em desenvolvimento:** a prévia está em `1.1.0-alpha.2`, no branch `codex/evolution-1.1.0`. A [etapa 2](docs/evolution-1.1.0/ETAPA-2.md) acrescenta controle e indicadores de aplicativos, brilho ao clicar, monitor no topo e temperatura dentro dos widgets CPU/GPU. Veja também a [etapa visual inicial](docs/evolution-1.1.0/ETAPA-1.md) e o [plano completo](docs/PLAN-1.1.0.md). Ela não substitui a distribuição oficial abaixo. Para abrir a compilação local com dados separados, execute **Abrir prévia 1.1.cmd**.
+**Em desenvolvimento:** a prévia está em `1.1.0-alpha.3`, no branch `codex/evolution-1.1.0`. A [etapa 3](docs/evolution-1.1.0/ETAPA-3.md) acrescenta rascunho, Concluir/Cancelar, Desfazer/Refazer, bloqueios, cópia entre páginas e encaixe ao redor de blocos bloqueados. O controle de aplicativos e as temperaturas combinadas estão documentados na [etapa 2](docs/evolution-1.1.0/ETAPA-2.md). Veja também a [etapa visual inicial](docs/evolution-1.1.0/ETAPA-1.md) e o [plano completo](docs/PLAN-1.1.0.md). Ela não substitui a distribuição oficial abaixo. Para abrir a compilação local com dados separados, execute **Abrir prévia 1.1.cmd**.
 
 Veja [novidades, sensores e atualização por patch](docs/RELEASE-1.0.0.md), [validação](docs/VALIDATION-1.0.0.md) e [possibilidades futuras](docs/XENEON-IDEAS.md).
 

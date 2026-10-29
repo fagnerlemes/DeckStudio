@@ -1,4 +1,10 @@
 use crate::model::CloseBehavior;
+use std::sync::atomic::{AtomicBool, Ordering};
+static EDITING: AtomicBool = AtomicBool::new(false);
+#[tauri::command]
+pub fn set_editing_active(active: bool) {
+    EDITING.store(active, Ordering::Relaxed);
+}
 pub struct Autostart(auto_launch::AutoLaunch);
 impl Autostart {
     pub fn new() -> Result<Self, String> {
@@ -60,7 +66,14 @@ pub fn setup(app: &tauri::AppHandle) -> tauri::Result<()> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open" => restore(app),
-            "exit" => app.exit(0),
+            "exit" => {
+                if EDITING.load(Ordering::Relaxed) {
+                    restore(app);
+                    let _ = app.emit("close-requested", ());
+                } else {
+                    app.exit(0);
+                }
+            }
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {
@@ -82,6 +95,11 @@ pub fn setup(app: &tauri::AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 pub fn on_close(window: &tauri::Window, api: &tauri::CloseRequestApi) {
+    if EDITING.load(Ordering::Relaxed) {
+        api.prevent_close();
+        let _ = window.emit("close-requested", ());
+        return;
+    }
     let behavior = window
         .app_handle()
         .state::<crate::AppState>()

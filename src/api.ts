@@ -27,6 +27,8 @@ export type ApplicationState = {
   count: number;
 };
 export const api = {
+  editing: (active: boolean): Promise<void> =>
+    desktop ? invoke("set_editing_active", { active }) : Promise.resolve(),
   checkTargets: (pageId: string): Promise<Record<string, string>> =>
     desktop ? invoke("check_targets", { pageId }) : Promise.resolve({}),
   applicationIcon: (path: string): Promise<string> =>

@@ -609,6 +609,51 @@
   display: grid;
   gap: 10px;
 }
+.item-edit-options {
+  display: grid;
+  gap: 14px;
+  margin: 20px 0;
+}
+.item-edit-options .secondary {
+  justify-self: start;
+}
+.browser-dimensions {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.browser-dimensions:disabled {
+  opacity: 0.55;
+}
+.layout-lock {
+  position: absolute;
+  right: -4px;
+  top: -4px;
+  z-index: 6;
+  padding: 6px;
+  border-radius: 9px;
+  background: #101c30e6;
+  color: #c7deff;
+  pointer-events: none;
+  display: grid;
+}
+@media (max-width: 1450px) {
+  .editing-session .heading-actions .widget-add-button span,
+  .editing-session .heading-actions .primary span {
+    display: none;
+  }
+}
+.editing-session .edit-history {
+  min-width: 38px;
+  padding-inline: 10px;
+}
+.editing-session .profile-button:disabled {
+  opacity: 0.75;
+}
+.editing-session .profile-button.active {
+  opacity: 1;
+}
 .application-window-list button {
   display: grid;
   text-align: left;

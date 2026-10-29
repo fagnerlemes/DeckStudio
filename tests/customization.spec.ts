@@ -38,6 +38,7 @@ test("free position persists, presets save and clock follows day/night without g
     { steps: 12 },
   );
   await page.mouse.up();
+  await page.getByRole("button", { name: "Concluir", exact: true }).click();
   await expect
     .poll(() =>
       page.evaluate(
@@ -54,7 +55,6 @@ test("free position persists, presets save and clock follows day/night without g
         h: 3,
       },
     });
-  await page.getByRole("button", { name: "Concluir", exact: true }).click();
   const moved = await tile.boundingBox();
   await page.reload();
   await expect

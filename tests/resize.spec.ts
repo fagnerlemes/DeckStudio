@@ -53,9 +53,9 @@ test("widget edges resize, snap and persist; compact network and controls remain
   await expect(item).toHaveAttribute("data-grid-width", "3");
   await expect(item).toHaveAttribute("data-grid-height", "6");
   await page.mouse.up();
-  await expect
-    .poll(async () => (await saved()).network)
-    .toEqual({ x: 6, y: 4, w: 3, h: 6 });
+  await expect(item).toHaveAttribute("data-grid-width", "3");
+  await expect(item).toHaveAttribute("data-grid-height", "6");
+  expect((await saved()).network).toEqual({ x: 6, y: 4, w: 6, h: 4 });
   const rates = await item
     .locator(".network-rates > div")
     .evaluateAll((els) =>
@@ -81,7 +81,8 @@ test("widget edges resize, snap and persist; compact network and controls remain
   await page.mouse.move(e!.x + 5 + cell, e!.y + 10);
   await page.keyboard.press("Escape");
   await page.mouse.up();
-  expect((await saved()).network.w).toBe(3);
+  await expect(item).toHaveAttribute("data-grid-width", "3");
+  expect((await saved()).network.w).toBe(6);
   await page.getByRole("button", { name: "Concluir", exact: true }).click();
   await page.reload();
   expect((await saved()).network).toEqual({ x: 6, y: 4, w: 3, h: 6 });

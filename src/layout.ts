@@ -32,7 +32,9 @@ export function resizeWidget(
   kind: WidgetKind,
   rect: GridRect,
   rows = 80,
+  locked: string[] = [],
 ): Layout | null {
+  if (locked.includes(id)) return null;
   const min = widgetMinimum(kind, rect.w);
   if (
     !layout[id] ||
@@ -58,6 +60,7 @@ export function resizeFromEdge(
   dx: number,
   dy: number,
   rows: number,
+  locked: string[] = [],
 ) {
   const from = layout[id],
     sx = snapCells(dx),
@@ -69,7 +72,7 @@ export function resizeFromEdge(
     h: from.h + (edge.includes("s") ? y : edge.includes("n") ? -y : 0),
   });
   const requested = rectAt(sx, sy);
-  if (resizeWidget(layout, id, kind, requested, rows))
+  if (resizeWidget(layout, id, kind, requested, rows, locked))
     return { rect: requested, blocked: false };
   // Walk back from the pointer to the closest legal grid size. Bounded even
   // when a captured pointer travels far outside the window.
@@ -77,7 +80,7 @@ export function resizeFromEdge(
   for (let i = Math.min(steps - 1, 160); i >= 0; i--) {
     const factor = i / Math.min(steps, 161);
     const rect = rectAt(snapCells(sx * factor), snapCells(sy * factor));
-    if (resizeWidget(layout, id, kind, rect, rows))
+    if (resizeWidget(layout, id, kind, rect, rows, locked))
       return { rect, blocked: true };
   }
   return { rect: from, blocked: true };
@@ -111,10 +114,21 @@ export function firstFree(
   dimensions: Pick<GridRect, "w" | "h">,
   startY = 0,
 ): GridRect {
+  const occupied = Array.from({ length: 80 }, () => new Uint8Array(COLS));
+  for (const r of Object.values(layout))
+    for (let y = r.y; y < Math.min(80, r.y + r.h); y++)
+      occupied[y].fill(1, r.x, r.x + r.w);
   for (let y = startY; y <= 80 - dimensions.h; y++)
     for (let x = 0; x <= COLS - dimensions.w; x++) {
       const r = { x, y, ...dimensions };
-      if (free(layout, r)) return r;
+      let available = true;
+      for (let j = y; j < y + dimensions.h && available; j++)
+        for (let i = x; i < x + dimensions.w; i++)
+          if (occupied[j][i]) {
+            available = false;
+            break;
+          }
+      if (available) return r;
     }
   throw Error("Não há espaço nesta página. Crie uma nova página.");
 }
@@ -171,7 +185,9 @@ export function moveItem(
   id: string,
   x: number,
   y: number,
+  locked: string[] = [],
 ): Layout | null {
+  if (locked.includes(id)) return null;
   const from = layout[id];
   if (!from) return null;
   const target = { ...from, x: Math.round(x), y: Math.round(y) };
@@ -189,6 +205,7 @@ export function moveItem(
   if (!hits.length) return { ...layout, [id]: target };
   if (hits.length === 1) {
     const [other, r] = hits[0];
+    if (locked.includes(other)) return null;
     if (
       r.w === from.w &&
       r.h === from.h &&
@@ -212,7 +229,9 @@ export function resizeItem(
   id: string,
   w: number,
   h: number,
+  locked: string[] = [],
 ): Layout | null {
+  if (locked.includes(id)) return null;
   const from = layout[id];
   if (
     !from ||
@@ -232,7 +251,7 @@ export function resizeItem(
 }
 
 /** Explicit packing: only real shortcuts occupy cells. Never run on load. */
-export function fitLayout(page: Page): Layout {
+function legacyFitLayout(page: Page): Layout {
   const fixed: Layout = {};
   const top = page.widgets.filter((w) =>
     ["cpu", "gpu", "ram", "calendar"].includes(w.kind),
@@ -260,7 +279,7 @@ export function fitLayout(page: Page): Layout {
   // Bound search so opening the preview stays immediate, even with all widgets.
   const orders: (typeof remaining)[] = [];
   function visit(prefix: typeof remaining, rest: typeof remaining) {
-    if (orders.length >= 240) return;
+    if (orders.length >= 32) return;
     if (!rest.length) {
       orders.push(prefix);
       return;
@@ -294,32 +313,106 @@ export function fitLayout(page: Page): Layout {
       bestScore = score;
     }
   }
+  return best;
+}
+
+/** Dense packing around pinned obstacles. Keeps real, usable gaps rather than blank rows. */
+export function fitLayout(page: Page): Layout {
+  const current = resolveLayout(page),
+    pinned: Layout = {};
+  for (const key of page.locked || [])
+    if (current[key]) pinned[key] = current[key];
+  const items = [
+    ...page.widgets.map((w) => ({
+      id: w.id,
+      kind: w.kind as WidgetKind | "button",
+      ...size(w.kind),
+    })),
+    ...page.buttons.map((b) => ({
+      id: b.id,
+      kind: "button" as const,
+      w: 3,
+      h: 3,
+    })),
+  ].filter((x) => !pinned[x.id]);
+  const score = (layout: Layout) => {
+    const rows = Math.max(1, ...Object.values(layout).map((r) => r.y + r.h));
+    return (
+      rows * 10000 +
+      Object.values(layout).reduce((s, r) => s + r.y * 10 + r.x, 0)
+    );
+  };
+  let best: Layout | null = page.locked?.length ? null : legacyFitLayout(page);
+  const area = [...items].sort((a, b) => b.w * b.h - a.w * a.h);
+  const orders = [
+    items,
+    area,
+    [...items].sort((a, b) => b.h - a.h || b.w - a.w),
+    [...items].reverse(),
+  ];
+  // Rotate the large-first order to try different anchors without factorial search.
+  for (let n = 1; n < Math.min(items.length, 12); n++)
+    orders.push([...area.slice(n), ...area.slice(0, n)]);
+  for (const order of orders) {
+    const candidate = { ...pinned };
+    try {
+      for (const item of order)
+        candidate[item.id] = firstFree(candidate, { w: item.w, h: item.h });
+    } catch {
+      continue;
+    }
+    if (!best || score(candidate) < score(best)) best = candidate;
+  }
+  if (!best) return current;
   const rows = Math.max(1, ...Object.values(best).map((r) => r.y + r.h));
-  // Absorb leftover strips into neighboring widgets; shortcuts remain square.
-  for (let pass = 0; pass < 24; pass++) {
+  const smallGaps = (layout: Layout) => {
+    const empty = Array.from({ length: rows }, () =>
+      Array<boolean>(COLS).fill(true),
+    );
+    for (const r of Object.values(layout))
+      for (let y = r.y; y < r.y + r.h; y++)
+        for (let x = r.x; x < r.x + r.w; x++) empty[y][x] = false;
+    const usable = new Set<string>();
+    for (let y = 0; y + 3 <= rows; y++)
+      for (let x = 0; x + 3 <= COLS; x++)
+        if ([0, 1, 2].every((j) => [0, 1, 2].every((i) => empty[y + j][x + i])))
+          for (let j = 0; j < 3; j++)
+            for (let i = 0; i < 3; i++) usable.add(`${x + i}:${y + j}`);
+    return empty.reduce(
+      (total, row, y) =>
+        total + row.filter((v, x) => v && !usable.has(`${x}:${y}`)).length,
+      0,
+    );
+  };
+  // Absorb only unusable strips. Do not turn a 3x3 shortcut slot into a narrow hole.
+  let gaps = smallGaps(best);
+  for (let pass = 0; pass < 6 && gaps > 0; pass++) {
     let changed = false;
-    for (const w of remaining) {
-      const r = best[w.id];
-      const others = Object.fromEntries(
-        Object.entries(best).filter(([key]) => key !== w.id),
-      );
-      const expansions = [
+    for (const item of items.filter((i) => i.kind !== "button")) {
+      const r = best[item.id];
+      for (const rect of [
         { ...r, w: r.w + 1 },
         { ...r, h: r.h + 1 },
         { ...r, x: r.x - 1, w: r.w + 1 },
         { ...r, y: r.y - 1, h: r.h + 1 },
-      ];
-      const next = expansions.find(
-        (n) =>
-          n.y >= startY &&
-          n.y + n.h <= rows &&
-          n.w <= 12 &&
-          n.h <= 10 &&
-          free(others, n),
-      );
-      if (next) {
-        best[w.id] = next;
-        changed = true;
+      ]) {
+        if (rect.w > 12 || rect.h > 10) continue;
+        const candidate = resizeWidget(
+          best,
+          item.id,
+          item.kind as WidgetKind,
+          rect,
+          rows,
+          page.locked,
+        );
+        if (!candidate) continue;
+        const nextGaps = smallGaps(candidate);
+        if (nextGaps < gaps) {
+          best = candidate;
+          gaps = nextGaps;
+          changed = true;
+          break;
+        }
       }
     }
     if (!changed) break;

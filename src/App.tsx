@@ -17,6 +17,9 @@ import {
   X,
   AlertCircle,
   Undo2,
+  Redo2,
+  LockKeyhole,
+  LockKeyholeOpen,
 } from "lucide-react";
 import { listen } from "@tauri-apps/api/event";
 import { api, desktop, type AppWindow } from "./api";
@@ -43,12 +46,24 @@ import { useDevices } from "./devices";
 import TitleBar, { WindowDragRegion } from "./components/TitleBar";
 import DeckCanvas from "./components/DeckCanvas";
 import { resolveLayout, type Layout } from "./layout";
+import {
+  beginEdit,
+  edit,
+  undo,
+  redo,
+  mergeEdit,
+  same,
+  toggleLock,
+  type EditSession,
+} from "./editing";
+import CopyItemDialog from "./components/CopyItemDialog";
 
 type Modal =
   | { type: "button"; button?: DeckButton }
   | { type: "settings" }
   | { type: "widgets" }
   | { type: "fit" }
+  | { type: "copy"; itemId: string }
   | { type: "name"; entity: "profile" | "page"; rename?: boolean }
   | {
       type: "delete";
@@ -63,7 +78,16 @@ type Menu = {
   scope?: "profile" | "page";
 } | null;
 export default function App() {
-  const [config, setConfig] = useState<Config | null>(null);
+  const [savedConfig, setConfig] = useState<Config | null>(null);
+  const [session, setSession] = useState<EditSession | null>(null);
+  const sessionRef = useRef<EditSession | null>(null);
+  const config = session?.draft || savedConfig;
+  const editMode = !!session;
+  const dirty = !!session && !same(session.base, session.draft);
+  function updateSession(next: EditSession | null) {
+    sessionRef.current = next;
+    setSession(next);
+  }
   const [fatal, setFatal] = useState("");
   const [dataDir, setDataDir] = useState("");
   const [modal, setModal] = useState<Modal>(null);
@@ -71,7 +95,6 @@ export default function App() {
   const [menu, setMenu] = useState<Menu>(null);
   const [name, setName] = useState("");
   const [query, setQuery] = useState("");
-  const [editMode, setEditMode] = useState(false);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [executing, setExecuting] = useState<string | null>(null);
@@ -100,10 +123,14 @@ export default function App() {
   const applicationStates = useApplications(page);
   const previousFit = page && layoutUndo[page.id]?.at(-1);
   const canUndoFit = !!(
+    !editMode &&
     page &&
     previousFit &&
     JSON.stringify(resolveLayout(page)) === JSON.stringify(previousFit.after)
   );
+  useEffect(() => {
+    void api.editing(editMode).catch((e) => notify(String(e), true));
+  }, [editMode]);
   useEffect(() => {
     if (!desktop) return;
     let alive = true;
@@ -192,7 +219,26 @@ export default function App() {
   }, [config?.monitor]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (modal || windowChoice) return;
+      if (modal || windowChoice || document.querySelector("dialog[open]"))
+        return;
+      const typing =
+        e.target instanceof Element &&
+        !!e.target.closest("input,textarea,select,[contenteditable=true]");
+      if (
+        sessionRef.current &&
+        !typing &&
+        (e.ctrlKey || e.metaKey) &&
+        ["z", "y"].includes(e.key.toLowerCase())
+      ) {
+        e.preventDefault();
+        if (!busyRef.current)
+          updateSession(
+            e.key.toLowerCase() === "y" || e.shiftKey
+              ? redo(sessionRef.current)
+              : undo(sessionRef.current),
+          );
+        return;
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && !modal) {
         e.preventDefault();
         search.current?.focus();
@@ -206,7 +252,10 @@ export default function App() {
         else if (config?.fullscreen) {
           e.preventDefault();
           void fullscreen(false);
-        } else setEditMode(false);
+        } else if (editMode)
+          notify(
+            "Use Concluir para salvar ou Cancelar edição para descartar o rascunho.",
+          );
       }
       if (e.key === "F11" && !modal) {
         e.preventDefault();
@@ -220,15 +269,27 @@ export default function App() {
     next: Config,
     message?: string,
     display = false,
+    persist = false,
   ): Promise<boolean> {
     if (busyRef.current) return false;
     next = {
       ...next,
       profiles: next.profiles.map((p) => ({
         ...p,
-        pages: p.pages.map((pg) => ({ ...pg, layout: resolveLayout(pg) })),
+        pages: p.pages.map((pg) => ({
+          ...pg,
+          layout: resolveLayout(pg),
+          locked: (pg.locked || []).filter((key) =>
+            [...pg.buttons, ...pg.widgets].some((item) => item.id === key),
+          ),
+        })),
       })),
     };
+    if (sessionRef.current && !persist) {
+      updateSession(edit(sessionRef.current, next));
+      if (message) notify("Rascunho atualizado · Concluir para salvar");
+      return true;
+    }
     busyRef.current = true;
     setBusy(true);
     try {
@@ -252,6 +313,50 @@ export default function App() {
       setBusy(false);
     }
   }
+  async function conclude(): Promise<boolean> {
+    const current = sessionRef.current;
+    if (!current || busyRef.current) return false;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      const latest = (await api.load()).config;
+      if (!latest)
+        throw Error(
+          "A configuração salva não está disponível. Seu rascunho foi mantido.",
+        );
+      const merged = mergeEdit(current, migrateConfig(latest));
+      busyRef.current = false;
+      if (await commit(merged, "Edição concluída", false, true)) {
+        updateSession(null);
+        setLayoutUndo({});
+        return true;
+      }
+    } catch (error) {
+      notify(String(error), true);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+    return false;
+  }
+  async function cancelEdit() {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      const latest = (await api.load()).config;
+      if (latest) setConfig(migrateConfig(latest));
+      updateSession(null);
+      setLayoutUndo({});
+      setNotice(null);
+      setBoardRevision((n) => n + 1);
+    } catch (error) {
+      notify(String(error), true);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
   function pageConfig(change: (page: Page) => Page): Config {
     return {
       ...config!,
@@ -268,6 +373,10 @@ export default function App() {
     };
   }
   async function fullscreen(value: boolean) {
+    if (editMode) {
+      notify("Conclua ou cancele a edição antes de alterar a tela.");
+      return;
+    }
     if (config && desktop)
       await commit({ ...config, fullscreen: value }, undefined, true);
   }
@@ -384,7 +493,9 @@ export default function App() {
         } as CSSProperties
       }
     >
-      <div className="app-shell canvas-layout">
+      <div
+        className={`app-shell canvas-layout ${editMode ? "editing-session" : ""}`}
+      >
         <svg
           className="ambient-ribbons"
           viewBox="0 0 600 1000"
@@ -434,6 +545,7 @@ export default function App() {
             <button
               className="icon-button"
               aria-label="Adicionar perfil"
+              disabled={editMode || busy}
               onClick={() => openName("profile")}
             >
               <Plus size={18} />
@@ -446,12 +558,11 @@ export default function App() {
                 key={p.id}
               >
                 <button
-                  disabled={busy}
                   className={`profile-button ${p.id === profile.id ? "active" : ""}`}
                   aria-current={p.id === profile.id ? "page" : undefined}
+                  disabled={busy || editMode}
                   onClick={() => {
                     setQuery("");
-                    setEditMode(false);
                     void commit({ ...config, activeProfileId: p.id });
                   }}
                 >
@@ -483,6 +594,7 @@ export default function App() {
               className="profile-button"
               aria-label="Configurações"
               onClick={() => openModal({ type: "settings" })}
+              disabled={editMode || busy}
             >
               <Settings2 size={20} />
               <span>Configurações</span>
@@ -556,7 +668,7 @@ export default function App() {
                     role="tab"
                     aria-selected={p.id === page.id}
                     key={p.id}
-                    disabled={busy}
+                    disabled={busy || editMode}
                     className={p.id === page.id ? "selected" : ""}
                     onClick={() => {
                       setQuery("");
@@ -576,12 +688,42 @@ export default function App() {
                 <button
                   className="icon-button"
                   aria-label="Adicionar página"
+                  disabled={editMode || busy}
                   onClick={() => openName("page")}
                 >
                   <Plus size={16} />
                 </button>
               </div>
               <div className="heading-actions">
+                {session && (
+                  <>
+                    <button
+                      className="secondary edit-history"
+                      aria-label="Desfazer edição"
+                      title="Desfazer (Ctrl+Z)"
+                      disabled={busy || !session.past.length}
+                      onClick={() => updateSession(undo(session))}
+                    >
+                      <Undo2 size={18} />
+                    </button>
+                    <button
+                      className="secondary edit-history"
+                      aria-label="Refazer edição"
+                      title="Refazer (Ctrl+Shift+Z)"
+                      disabled={busy || !session.future.length}
+                      onClick={() => updateSession(redo(session))}
+                    >
+                      <Redo2 size={18} />
+                    </button>
+                    <button
+                      className="secondary"
+                      disabled={busy}
+                      onClick={() => void cancelEdit()}
+                    >
+                      Cancelar edição
+                    </button>
+                  </>
+                )}
                 {canUndoFit && (
                   <button
                     className="secondary undo-layout"
@@ -623,6 +765,7 @@ export default function App() {
                 <button
                   className="secondary widget-add-button"
                   aria-label="Adicionar widget"
+                  title="Adicionar widget"
                   disabled={busy || page.widgets.length >= 12}
                   onClick={() => openModal({ type: "widgets" })}
                 >
@@ -633,7 +776,12 @@ export default function App() {
                   className={`secondary ${editMode ? "editing" : ""}`}
                   aria-pressed={editMode}
                   aria-label={editMode ? "Concluir" : "Organizar"}
-                  onClick={() => setEditMode(!editMode)}
+                  disabled={busy}
+                  onClick={() =>
+                    editMode
+                      ? void conclude()
+                      : (setQuery(""), updateSession(beginEdit(config)))
+                  }
                 >
                   {editMode ? <Check size={17} /> : <Grip size={17} />}
                   <span>{editMode ? "Concluir" : "Organizar"}</span>
@@ -645,7 +793,7 @@ export default function App() {
                   title={
                     page.buttons.length >= 12
                       ? "As 12 posições estão ocupadas. Adicione outra página."
-                      : undefined
+                      : "Adicionar botão"
                   }
                   onClick={() => openModal({ type: "button" })}
                 >
@@ -674,6 +822,7 @@ export default function App() {
               editButton={(b) => openModal({ type: "button", button: b })}
               addButton={() => openModal({ type: "button" })}
               context={context}
+              copyItem={(itemId) => openModal({ type: "copy", itemId })}
             />
             {query &&
               !page.buttons.some((b) =>
@@ -685,7 +834,13 @@ export default function App() {
           <footer className="statusbar">
             <span>
               <span className={`status-dot ${busy ? "saving" : ""}`} />
-              {busy ? "Salvando…" : "Alterações salvas neste computador"}
+              {busy
+                ? "Salvando…"
+                : editMode
+                  ? dirty
+                    ? "Rascunho não salvo · Concluir para aplicar"
+                    : "Modo de edição · Nenhuma alteração"
+                  : "Alterações salvas neste computador"}
             </span>
             <span>
               {page.buttons.length}{" "}
@@ -775,11 +930,40 @@ export default function App() {
                   <Trash2 size={16} />
                   Excluir botão
                 </button>
+                <button
+                  role="menuitem"
+                  onClick={() => {
+                    setMenu(null);
+                    void commit(
+                      pageConfig((p) => toggleLock(p, menuButton.id)),
+                      "Bloqueio atualizado",
+                    );
+                  }}
+                >
+                  {page.locked?.includes(menuButton.id) ? (
+                    <LockKeyholeOpen size={16} />
+                  ) : (
+                    <LockKeyhole size={16} />
+                  )}
+                  {page.locked?.includes(menuButton.id)
+                    ? "Desbloquear posição e tamanho"
+                    : "Bloquear posição e tamanho"}
+                </button>
+                <button
+                  role="menuitem"
+                  onClick={() =>
+                    openModal({ type: "copy", itemId: menuButton.id })
+                  }
+                >
+                  <Copy size={16} />
+                  Copiar para outra página
+                </button>
               </>
             ) : menu.scope ? (
               <>
                 <button
                   role="menuitem"
+                  disabled={editMode}
                   onClick={() => openName(menu.scope!, true)}
                 >
                   <Edit3 size={16} />
@@ -789,9 +973,10 @@ export default function App() {
                   role="menuitem"
                   className="danger-text"
                   disabled={
-                    menu.scope === "profile"
+                    editMode ||
+                    (menu.scope === "profile"
                       ? config.profiles.length <= 1
-                      : profile.pages.length <= 1
+                      : profile.pages.length <= 1)
                   }
                   onClick={() =>
                     openModal({ type: "delete", entity: menu.scope! })
@@ -839,6 +1024,16 @@ export default function App() {
             </div>
           </Dialog>
         )}
+        {modal?.type === "copy" && (
+          <CopyItemDialog
+            config={config}
+            page={page}
+            itemId={modal.itemId}
+            busy={busy}
+            close={closeModal}
+            save={(next) => commit(next, "Elemento copiado")}
+          />
+        )}
         {modal?.type === "button" && (
           <ButtonEditor
             initial={modal.button}
@@ -862,6 +1057,7 @@ export default function App() {
           <FitLayoutDialog
             page={page}
             busy={busy}
+            editing={editMode}
             close={closeModal}
             save={async (next) => {
               const before = resolveLayout(page),
@@ -874,7 +1070,7 @@ export default function App() {
                 pageConfig(() => next),
                 "Espaços ajustados · Você pode desfazer no topo do painel",
               );
-              if (saved) {
+              if (saved && !editMode) {
                 setLayoutUndo((h) => ({
                   ...h,
                   [page.id]: [
@@ -906,7 +1102,38 @@ export default function App() {
             }}
           />
         )}
-        {closing && (
+        {closing && editMode && (
+          <Dialog title="Edição em andamento" close={() => setClosing(false)}>
+            <p>
+              Conclua a edição para salvar o rascunho ou descarte as mudanças
+              antes de fechar.
+            </p>
+            <footer className="dialog-footer">
+              <button
+                className="secondary"
+                disabled={busy}
+                onClick={() => setClosing(false)}
+              >
+                Continuar editando
+              </button>
+              <button
+                className="secondary"
+                disabled={busy}
+                onClick={() => void cancelEdit()}
+              >
+                Descartar e continuar
+              </button>
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={() => void conclude()}
+              >
+                Salvar e continuar
+              </button>
+            </footer>
+          </Dialog>
+        )}
+        {closing && !editMode && (
           <ClosePrompt
             config={config}
             save={(next) => commit(next)}
@@ -920,7 +1147,7 @@ export default function App() {
             restored={(next) => {
               setConfig(next);
               setBoardRevision((value) => value + 1);
-              setEditMode(false);
+              updateSession(null);
               setQuery("");
             }}
             config={config}
