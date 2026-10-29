@@ -427,7 +427,7 @@ export default function App() {
               <span>Configurações</span>
             </button>
             <div className="signature">
-              By Fagner Lemes <span>v0.5.0</span>
+              By Fagner Lemes <span>v1.0.0</span>
             </div>
           </div>
         </aside>

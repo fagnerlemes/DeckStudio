@@ -210,7 +210,7 @@ impl Reader {
             .path()
             .resource_dir()
             .ok()?
-            .join("sensors-0.5.0/DeckSensors.exe");
+            .join("sensors-1.0.0/DeckSensors.exe");
         let mut child = Command::new(exe)
             .args(if elevated {
                 vec!["--request-admin"]
@@ -406,7 +406,7 @@ pub fn install_sensor_driver(app: tauri::AppHandle, window: tauri::Window) -> Re
         .path()
         .resource_dir()
         .map_err(|e| e.to_string())?
-        .join("sensors-0.5.0/PawnIO_setup.exe");
+        .join("sensors-1.0.0/PawnIO_setup.exe");
     if !path.is_file() {
         return Err(
             "O driver não está neste pacote. Reinstale a versão completa do Deck Studio.".into(),

@@ -1,4 +1,4 @@
-Deck Studio 0.5.0 - componentes de sensores
+Deck Studio 1.0.0 - componentes de sensores
 
 LibreHardwareMonitorLib 0.9.6 (MPL-2.0), sem modificações.
 Fonte: https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/tree/v0.9.6

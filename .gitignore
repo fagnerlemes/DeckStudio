@@ -15,3 +15,4 @@ tools/
 sensor-reader/bin/
 sensor-reader/obj/
 src-tauri/sensors/
+maintenance/*.json

@@ -1,0 +1,16 @@
+{
+  "version": "0.5.0",
+  "origin": "official NSIS installed executable and uninstaller",
+  "files": [
+    {
+      "file": "deck-studio.exe",
+      "bytes": 8846848,
+      "sha256": "392C0E5A88A69761D4CAFB47595E10C4F76B7A9F331F38825F3632E2D6BEDF47"
+    },
+    {
+      "file": "uninstall.exe",
+      "bytes": 79771,
+      "sha256": "AFF7BB5A1D100C284DFC74A968E2EC1329D1067CF55869AB09B4501D45CFC940"
+    }
+  ]
+}

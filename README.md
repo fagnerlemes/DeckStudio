@@ -1,6 +1,6 @@
-# Deck Studio 0.5.0
+# Deck Studio 1.0.0 — versão oficial
 
-Veja [novidades, sensores e atualização por patch](docs/RELEASE-0.5.0.md), [validação](docs/VALIDATION-0.5.0.md) e [possibilidades futuras](docs/XENEON-IDEAS.md).
+Veja [novidades, sensores e atualização por patch](docs/RELEASE-1.0.0.md), [validação](docs/VALIDATION-1.0.0.md) e [possibilidades futuras](docs/XENEON-IDEAS.md).
 
 
 Painel desktop para transformar um monitor Windows em uma central pessoal de aplicativos, arquivos, pastas e sites. Interface em português, desenvolvida para mouse, com tema azul escuro inspirado nas referências fornecidas pelo usuário.
@@ -27,7 +27,7 @@ Na primeira abertura sem dados salvos, Design recebe o tema inicial com seis sit
 
 ## Uso
 
-1. Feche a versão anterior pela bandeja e aplique o patch **0.4.4 → 0.5.0**, instale `Deck Studio_0.5.0_x64-setup.exe`, ou extraia todo o ZIP sem instalador em `output/0.5.0`. Mantenha a pasta `sensors-0.5.0` ao lado do executável.
+1. Feche a versão anterior pela bandeja e aplique o patch **0.5.0 → 1.0.0**, instale `Deck Studio_1.0.0_x64-setup.exe`, ou extraia todo o ZIP sem instalador em `output/1.0.0`. Mantenha a pasta `sensors-1.0.0` ao lado do executável.
 2. Em **Configurações**, selecione o monitor e, se desejar, marque **Abrir em tela cheia**.
 3. Use **Adicionar botão** (ou clique direito na grade), escolha a ação e o destino, personalize e salve.
 4. Clique no botão para abrir. Use **Organizar** para arrastar ou editar com um clique.
@@ -71,7 +71,7 @@ Abra o YouTube Music e inicie uma música para publicar a sessão no Windows. O 
 
 Adicione **Temp. CPU**, **Temp. GPU** ou **Armazenamento** pelo catálogo. O leitor integrado dispensa TURZX, HWiNFO e o aplicativo gráfico Libre Hardware Monitor. Para CPU, use **Ativar sensores** para instalar o driver PawnIO oficial incluído, uma vez em cada PC que ainda não o tenha. Se necessário, use **Autorizar leitura** para elevar apenas o leitor durante a sessão. A interface permanece sem elevação. Não há instalação automática do driver.
 
-GPU NVIDIA tenta primeiro o driver NVML; outros sensores usam o leitor integrado e dependem de suporte do hardware. Ausência de leitura aparece como traço. Armazenamento mostra espaço livre/usado/total dos volumes locais/removíveis, salva a unidade escolhida e informa quando estiver desconectada. Veja os [limites e instruções completos](docs/RELEASE-0.5.0.md).
+GPU NVIDIA tenta primeiro o driver NVML; outros sensores usam o leitor integrado e dependem de suporte do hardware. Ausência de leitura aparece como traço. Armazenamento mostra espaço livre/usado/total dos volumes locais/removíveis, salva a unidade escolhida e informa quando estiver desconectada. Veja os [limites e instruções completos](docs/RELEASE-1.0.0.md).
 
 O Bluetooth depende do adaptador e da permissão do Windows. O desligamento sempre abre uma confirmação nativa e não força o fechamento de programas. O microfone controlado é o padrão de comunicação; o volume é o da saída padrão.
 
@@ -112,7 +112,7 @@ O instalador será gerado em `src-tauri/target/release/bundle/nsis/`. O executá
 
 ### Pacotes das próximas versões
 
-A partir da próxima versão após 0.3.0, cada entrega incluirá **instalador completo e patch de atualização**, ambos `.exe`. O patch atualizará a instalação existente sem exigir desinstalação manual, preservando perfis e configurações. Cada patch indicará a versão de origem compatível e a versão de destino. Os dois pacotes, instruções e hashes ficarão em `output/<versão>/`, mantendo as entregas anteriores.
+A partir da próxima versão após 0.3.0, cada entrega incluirá **instalador completo e patch de atualização**, ambos `.exe`. O patch atualizará a instalação existente sem exigir desinstalação manual, preservando perfis e configurações. Cada patch indicará a versão de origem compatível e a versão de destino. Os dois pacotes, instruções e hashes ficam em `output/<versão>/`. Desde 29/10/2026, manter somente as duas versões mais recentes e suas bases. A distribuição oficial também é copiada para `G:\Meu Drive\PROGRAMAS\Deck Studio\<versão>`, sem mover a raiz de desenvolvimento.
 
 ### Código e dados
 
@@ -124,8 +124,8 @@ Configurações e caminhos de aplicativos são locais ao usuário. Transferir o 
 
 Atalhos personalizados de teclado para outros aplicativos, gerenciamento de foco externo, macros, PowerShell, perfis automáticos, capas de álbuns e acesso pelo celular. A única emissão externa de teclas implementada é o conjunto fixo de três teclas multimídia no modo de compatibilidade; a PWA YouTube Music também tem controle direcionado via acessibilidade.
 
-Veja [arquitetura](docs/ARCHITECTURE.md), [decisões](docs/DECISIONS.md), [validação 0.3.0](docs/VALIDATION-0.3.0.md), [validação 0.2.0](docs/VALIDATION-0.2.0.md) e [validação original 0.1.0](docs/VALIDATION.md).
+Veja [arquitetura](docs/ARCHITECTURE.md), [decisões](docs/DECISIONS.md), [validação oficial](docs/VALIDATION-1.0.0.md) e [manutenção e limpeza](docs/MAINTENANCE.md).
 
 
 
-Procedimento para reproduzir o pacote 0.5.0: `scripts/prepare-sensors.ps1`, `npm run package`, `scripts/test-release-0.5.0.ps1 -StageOnly` (com o instalador oficial 0.4.4 arquivado), `scripts/build-patch-0.5.0.ps1`, `scripts/test-release-0.5.0.ps1`. O staging conserva em output o executável exatamente como instalado pelo NSIS, porque o Tauri restaura o marcador UNK no binário de target depois de empacotar. Fontes/licenças dos componentes acompanham a entrega em `sources/` e `third-party/`; o SDK de compilação não é distribuído com o aplicativo.
+Procedimento para reproduzir o pacote 1.0.0: `scripts/prepare-sensors.ps1`, `npm run package`, `scripts/test-release-1.0.0.ps1 -StageOnly` (com o instalador oficial 0.5.0 arquivado), `scripts/build-patch-1.0.0.ps1`, `scripts/test-release-1.0.0.ps1`. O staging conserva em output o executável exatamente como instalado pelo NSIS, porque o Tauri restaura o marcador UNK no binário de target depois de empacotar. Fontes/licenças dos componentes acompanham a entrega em `sources/` e `third-party/`; o SDK de compilação não é distribuído com o aplicativo.

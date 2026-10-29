@@ -71,7 +71,7 @@ Builds debug aceitam `DECK_STUDIO_TEST_DATA_DIR` para usar dados isolados e deri
 
 `canvas.css` concentra os ajustes atuais de composição, iluminação, tipografia e superfícies. `themes.ts` contém sete predefinições, além da cor livre. Paisagens são recursos locais do aplicativo; não há consulta de clima ou localização.
 
-`packaging/patch-0.3.0-0.4.0.nsi` aplica um delta VPatch, validando versão e checksum da base. O resultado é gerado em arquivo temporário na mesma pasta, conferido e substituído com rollback em caso de falha. O executável 0.3.0 fica guardado. Registro de versão só é alterado quando a pasta corresponde à instalação registrada. `scripts/build-patch.ps1` verifica SHA-256 da base arquivada antes de gerar o delta.
+`packaging/patch-0.5.0-1.0.0.nsi` aplica um delta VPatch, validando versão e checksum da base. O resultado é gerado em arquivo temporário na mesma pasta, conferido e substituído com rollback em caso de falha. O executável e o desinstalador 0.5.0 ficam guardados para recuperação. Registro de versão só é alterado quando a pasta corresponde à instalação registrada. `scripts/build-patch-1.0.0.ps1` verifica SHA-256 da base arquivada antes de gerar o delta. O leitor e seus recursos usam a pasta `sensors-1.0.0`; sua versão anterior continua disponível para rollback.
 
 ## Evolução 0.4.1
 
