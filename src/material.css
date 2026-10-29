@@ -1,4 +1,10 @@
-/* Approved glass material. Decoration never participates in layout or hit testing. */
+/* Studio 1.1 visual system. The canvas owns geometry; this file owns materials. */
+:root {
+  --studio-ink: #eff7ff;
+  --studio-muted: #b1c6e4;
+  --studio-blue: #1675ff;
+  --studio-radius: 22px;
+}
 .deck-canvas .deck-tile,
 .deck-tile.preview-tile {
   --glass-color: var(--tile-color);
@@ -6,60 +12,60 @@
 .deck-canvas .widget-card {
   --glass-color: var(--widget-color);
 }
+.deck-canvas .widget-media {
+  --glass-color: #85b7f7;
+}
+.deck-canvas .widget-tasks {
+  --glass-color: #9ebae8;
+}
+.deck-canvas .widget-storage {
+  --glass-color: #6fd6ff;
+}
 .deck-canvas .deck-tile,
 .deck-tile.preview-tile,
 .deck-canvas .widget-card {
   position: relative;
   isolation: isolate;
-  border-radius: 26px;
-  border: 1px solid color-mix(in srgb, var(--glass-color) 48%, #dceeff66);
-  color: #f2f7ff;
+  border-radius: var(--studio-radius);
+  border: 1px solid color-mix(in srgb, var(--glass-color) 65%, #ccedff60);
+  color: var(--studio-ink);
   background:
-    linear-gradient(133deg, #d1e6ff20 0%, #a3c9ff08 35.8%, transparent 36.3%),
+    linear-gradient(140deg, #cde8ff12, transparent 42%),
     radial-gradient(
-      ellipse at 0% 100%,
-      color-mix(in srgb, var(--glass-color) 22%, transparent),
-      transparent 66%
-    ),
-    radial-gradient(
-      ellipse at 100% 0%,
-      color-mix(in srgb, var(--glass-color) 15%, transparent),
-      transparent 59%
+      ellipse at 5% 0%,
+      color-mix(in srgb, var(--glass-color) 19%, transparent),
+      transparent 68%
     ),
     linear-gradient(
       150deg,
-      color-mix(in srgb, var(--glass-color) 12%, #0b173058),
-      color-mix(in srgb, var(--glass-color) 4%, #060e2570) 58%,
-      color-mix(in srgb, var(--glass-color) 10%, #0b204854)
+      #091525a3,
+      #050b19ad 65%,
+      color-mix(in srgb, var(--glass-color) 10%, #07112290)
     );
   box-shadow:
-    inset 0 2px 3px #d0e8ff61,
-    inset 2px 2px 14px color-mix(in srgb, var(--glass-color) 56%, transparent),
-    inset -2px -4px 18px color-mix(in srgb, var(--glass-color) 58%, transparent),
-    0 1px 2px #9bbfff40,
-    0 10px 20px #01061570,
-    0 0 18px color-mix(in srgb, var(--glass-color) 12%, transparent);
-  backdrop-filter: blur(var(--background-blur, 32px)) saturate(135%);
+    inset 0 1px 2px #deefff6b,
+    inset 0 0 7px color-mix(in srgb, var(--glass-color) 42%, transparent),
+    inset 0 -3px 12px color-mix(in srgb, var(--glass-color) 35%, transparent),
+    0 2px 6px #0006,
+    0 0 12px color-mix(in srgb, var(--glass-color) 13%, transparent);
+  backdrop-filter: blur(var(--background-blur, 32px)) saturate(145%);
 }
 .deck-canvas .deck-tile::before,
 .deck-tile.preview-tile::before,
 .deck-canvas .widget-card::before {
   content: "";
   position: absolute;
-  z-index: 2;
   inset: 0;
   border-radius: inherit;
   padding: 1px;
   pointer-events: none;
+  z-index: 2;
   background: linear-gradient(
-    135deg,
-    #e7f9ffed 0%,
-    color-mix(in srgb, var(--glass-color) 65%, #dcfaff) 16%,
-    #4b77fc20 37%,
-    #3347a118 55%,
-    color-mix(in srgb, var(--glass-color) 65%, #9d7cfa80) 72%,
-    #a7eaffbf 90%,
-    #e6fcfff0 100%
+    130deg,
+    #e4f8ffb5,
+    transparent 38%,
+    color-mix(in srgb, var(--glass-color) 70%, transparent) 76%,
+    #d5f4ff8a
   );
   mask:
     linear-gradient(#fff 0 0) content-box,
@@ -71,88 +77,586 @@
 .deck-canvas .widget-card::after {
   content: "";
   position: absolute;
-  z-index: 0;
-  inset: 2px;
-  border-radius: 23px;
+  inset: 1px;
+  border-radius: inherit;
   pointer-events: none;
+  z-index: -1;
   background:
     radial-gradient(
-      ellipse 80% 10% at 45% 1%,
-      color-mix(in srgb, var(--glass-color) 55%, #c7edffb0),
-      transparent 77%
+      ellipse 90% 8% at 30% 0%,
+      color-mix(in srgb, var(--glass-color) 65%, #efffff80),
+      transparent 90%
     ),
     radial-gradient(
-      ellipse 12% 75% at 1% 59%,
-      color-mix(in srgb, var(--glass-color) 58%, transparent),
-      transparent 80%
+      ellipse 85% 11% at 70% 102%,
+      color-mix(in srgb, var(--glass-color) 75%, #a3dcff70),
+      transparent 90%
     ),
-    radial-gradient(
-      ellipse 92% 14% at 72% 101%,
-      color-mix(in srgb, var(--glass-color) 60%, #b7eaffc0),
-      transparent 75%
-    ),
-    radial-gradient(
-      ellipse 12% 68% at 101% 72%,
-      color-mix(in srgb, var(--glass-color) 60%, #8464ff30),
-      transparent 75%
-    );
-  box-shadow:
-    inset 0 0 1px #e4f5ffb3,
-    inset 0 0 14px color-mix(in srgb, var(--glass-color) 20%, transparent);
+    linear-gradient(135deg, #bddbff0a 24%, transparent 24.4%);
 }
-.deck-canvas .deck-tile > *,
-.deck-tile.preview-tile > * {
-  position: relative;
-  z-index: 1;
+.deck-canvas .deck-tile {
+  --studio-radius: 22px;
+  transition: transform 120ms ease-out;
 }
-.deck-canvas .widget-card::after {
-  z-index: -1;
-  opacity: 0.72;
+.deck-canvas .tile-icon,
+.deck-tile.preview-tile .tile-icon {
+  width: 68px;
+  height: 68px;
+  margin-bottom: 10px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: #f2f7ff;
+  filter: drop-shadow(0 3px 5px #0007);
+}
+.deck-canvas .tile-icon img {
+  padding: 4px;
+}
+.deck-canvas .tile-icon svg {
+  width: 51px;
+  height: 51px;
+}
+.deck-canvas .deck-tile strong,
+.deck-tile.preview-tile strong {
+  color: var(--studio-ink);
+  font-size: 20px;
+  font-weight: 600;
+  text-shadow: 0 2px 6px #0007;
 }
 .deck-canvas .deck-tile > .repair-target {
   position: absolute;
 }
-.deck-canvas .tile-icon,
-.deck-tile.preview-tile .tile-icon {
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  color: #f2f7ff;
-  filter: drop-shadow(0 3px 5px #0006);
+.deck-canvas .widget-card {
+  padding: 16px;
 }
-.deck-canvas .deck-tile strong,
-.deck-tile.preview-tile strong {
-  color: #f6faff;
-  text-shadow: 0 2px 6px #0008;
+.deck-canvas .widget-header {
+  min-height: 30px;
+  margin-bottom: 9px;
+}
+.widget-options {
+  margin-left: auto;
+  width: 28px;
+  height: 28px;
+  background: #9bccff0d;
+}
+.deck-canvas .widget-header h2 {
+  font-size: 18px;
+  font-weight: 600;
+  gap: 9px;
+  letter-spacing: -0.3px;
+}
+.deck-canvas .widget-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--widget-color) 12%, transparent);
+}
+.deck-canvas .widget-icon svg {
+  width: 23px;
+  height: 23px;
+}
+.deck-canvas .metric-value {
+  text-align: center;
+  font-size: 66px;
+  line-height: 1.1;
+  margin: 5px 0 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.deck-canvas .metric-value span {
+  font-size: 0.42em;
+  font-weight: 500;
+  margin-left: 5px;
+}
+.deck-canvas .sparkline {
+  color: var(--widget-color);
+  overflow: visible;
+}
+.deck-canvas .metric-body .sparkline {
+  max-height: 68px;
+  margin: auto 0 7px;
+}
+.deck-canvas .sparkline polyline {
+  filter: drop-shadow(0 0 4px currentColor);
+}
+.deck-canvas .metric-description {
+  color: var(--studio-muted);
+  font-size: 14px;
+}
+.deck-canvas .widget-calendar {
+  padding: 0;
+}
+.deck-canvas .clock-calendar {
+  grid-template-columns: 1.06fr 1fr;
+  gap: 0;
 }
 .deck-canvas .widget-calendar .clock-face {
-  border-radius: 25px 0 0 25px;
+  border-radius: 21px 0 0 21px;
+  padding: 16px;
 }
-/* Keep the landscape visible, with the same glass rim over both halves. */
-.deck-canvas .widget-calendar::after {
-  z-index: 2;
-  opacity: 0.7;
+.deck-canvas .clock-face time {
+  font-size: 82px;
+  font-weight: 650;
+  letter-spacing: -3px;
+  margin: 8px 0;
+}
+.deck-canvas .clock-face strong {
+  font-size: 21px;
+}
+.deck-canvas .clock-face > span {
+  font-size: 17px;
+}
+.deck-canvas .calendar {
+  padding: 10px 14px;
+}
+.deck-canvas .calendar-month {
+  font-size: 17px;
+}
+.deck-canvas .calendar-days span,
+.deck-canvas .calendar-days small {
+  font-size: 16px;
+}
+.deck-canvas .calendar-days [aria-current="date"] {
+  color: white;
+  background: linear-gradient(#469bff, #0874f7);
+  border-radius: 7px;
+  box-shadow:
+    inset 0 1px 2px #b5e3ff88,
+    0 0 10px #007bff66;
 }
 .deck-canvas .quick-controls button {
-  background: linear-gradient(140deg, #c6e5ff14, #08122275);
-  box-shadow:
-    inset 0 1px 2px #d4edff40,
-    inset 0 -2px 6px #508cff18;
+  background: linear-gradient(140deg, #2e5c9080, #10284780);
+  box-shadow: inset 0 1px 2px #d4edff30;
+  border-color: #92caff65;
 }
-.deck-canvas .deck-tile {
-  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+.deck-canvas .controls-widget .widget-footnote {
+  display: none;
+}
+.deck-canvas .quick-controls {
+  flex: 1;
+}
+.deck-canvas .quick-controls button {
+  flex-direction: row;
+}
+.deck-canvas .now-playing {
+  flex: 1;
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 10px;
+}
+.deck-canvas .album-placeholder {
+  flex-basis: 30px;
+  width: 30px;
+  height: 30px;
+  background: linear-gradient(145deg, #bd68cd2a, #22487b50);
+}
+.deck-canvas .album-placeholder svg {
+  width: 18px;
+  height: 18px;
+}
+.deck-canvas .now-playing strong {
+  font-size: 21px;
+}
+.deck-canvas .now-playing span {
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-line-clamp: 2;
+}
+.deck-canvas .playback-controls {
+  gap: 30px;
+}
+.deck-canvas .play-button {
+  width: 42px;
+  height: 42px;
+  box-shadow:
+    inset 0 1px 3px #def5ff55,
+    0 0 12px #4aabff20;
+}
+.deck-canvas .network-rates > div {
+  min-width: 0;
+}
+.deck-canvas .network-rates .sparkline {
+  height: 44px;
+  min-height: 20px;
+  margin: 7px 0 0;
+  flex: 1;
+}
+.deck-canvas .network-rates > div:first-child {
+  --widget-color: #28c7ff;
+}
+.deck-canvas .network-rates > div:nth-child(2) {
+  --widget-color: #c778ff;
+}
+.deck-canvas .network-rates strong {
+  font-size: 21px;
+  white-space: nowrap;
+}
+.storage-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+}
+.storage-gauge {
+  width: 92px;
+  height: 92px;
+  position: relative;
+  flex: 0 0 92px;
+  display: grid;
+  place-items: center;
+}
+.storage-gauge svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.storage-gauge circle {
+  fill: none;
+  stroke-width: 11;
+}
+.gauge-track {
+  stroke: #a1d8ff22;
+}
+.gauge-value {
+  stroke: #4aefaf;
+  stroke-linecap: round;
+}
+.storage-gauge strong {
+  font-size: 24px;
+  font-weight: 600;
+}
+.deck-canvas .storage-value {
+  font-size: 23px;
+  margin: 0 0 6px;
+}
+.storage-value small {
+  font-size: inherit;
+}
+.deck-canvas .storage-details {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+.deck-canvas .widget-browser {
+  padding: 14px;
+}
+.browser-caption {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-right: auto;
+  font-size: 18px;
+}
+.browser-caption svg {
+  color: #7bdcff;
+}
+.deck-canvas .browser-toolbar {
+  gap: 4px;
+}
+.deck-canvas .browser-toolbar .icon-button {
+  width: 28px;
+  height: 30px;
+}
+.deck-canvas .browser-toolbar input {
+  font-size: 15px;
+  margin-top: 4px;
+  flex-basis: calc(100% - 36px);
+}
+.deck-canvas .browser-surface {
+  border-radius: 8px;
+  border-color: #84caff60;
+  background:
+    linear-gradient(#0a15266b, #081423d9),
+    url("/landscapes/night.png") center / cover;
+}
+.deck-canvas .browser-surface p {
+  font-size: 16px;
+}
+.deck-canvas .browser-surface small {
+  max-width: 75%;
+  line-height: 1.5;
+}
+.deck-canvas .browser-widget.browser-immersive {
+  position: absolute;
+  inset: 2px;
+  width: auto;
+  height: auto;
+  z-index: 3;
+  gap: 0;
+  border-radius: calc(var(--studio-radius) - 2px);
+  overflow: hidden;
+}
+.deck-canvas .browser-immersive > .browser-toolbar {
+  display: none;
+}
+.deck-canvas .browser-immersive .browser-stage {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.deck-canvas .browser-immersive .browser-surface {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  outline: none;
+  border-radius: 0;
+}
+.deck-canvas .task-row {
+  border-bottom: 1px solid #b4d0ff12;
+}
+.deck-canvas .task-row input {
+  appearance: none;
+  border: 1px solid #a4c6e980;
+  border-radius: 50%;
+  width: 18px;
+  height: 18px;
+  background: #14304c60;
+  display: grid;
+  place-content: center;
+}
+.deck-canvas .task-row input:checked {
+  background: #2697ff;
+  border-color: #8cd2ff;
+}
+.deck-canvas .task-row input:checked::after {
+  content: "✓";
+  font-size: 13px;
+  color: white;
+}
+.deck-canvas .tasks-summary {
+  font-size: 14px;
+}
+/* Shell: one integrated header, restrained ribbons, readable sidebar. */
+.canvas-layout,
+.theme-preset > span {
+  --light-color: var(--ambient, #385bff);
+  --light-core: color-mix(in srgb, var(--light-color) 48%, #91e4ff);
+  --light-ribbons:
+    radial-gradient(
+      ellipse 75% 70% at -30% 105%,
+      transparent 66%,
+      color-mix(in srgb, var(--light-color) 22%, transparent) 67%,
+      var(--light-core) 68%,
+      color-mix(in srgb, var(--light-color) 60%, transparent) 70%,
+      transparent 77%
+    ),
+    radial-gradient(
+      ellipse 56% 82% at -16% 119%,
+      transparent 74%,
+      color-mix(in srgb, var(--light-color) 42%, transparent) 75%,
+      var(--light-color) 78%,
+      transparent 86%
+    ),
+    radial-gradient(
+      ellipse 26% 40% at 49% -12%,
+      var(--light-color),
+      transparent 90%
+    ),
+    radial-gradient(
+      ellipse 25% 20% at 88% 108%,
+      color-mix(in srgb, var(--light-color) 40%, transparent),
+      transparent 95%
+    );
+  background: #050c19;
+}
+.canvas-layout::before {
+  background: var(--light-ribbons);
+  opacity: var(--glow);
+  filter: blur(var(--background-blur));
+}
+.ambient-ribbons {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 44%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -1;
+  opacity: var(--glow);
+  filter: blur(calc(var(--background-blur) * 0.08));
+}
+.theme-preset > span {
+  --light-color: var(--theme-color);
+  background: var(--light-ribbons), #050813;
+}
+.canvas-layout .sidebar {
+  width: clamp(220px, 18.6vw, 326px);
+  margin: 14px 0 14px 10px;
+  padding: 26px 16px 17px;
+  border-radius: 24px;
+  background: linear-gradient(145deg, #b5d1ff14, #0b17283d 44%, #0b1c394d);
+  border-color: #92bdfa55;
+  backdrop-filter: blur(var(--background-blur));
+}
+.canvas-layout .brand {
+  gap: 12px;
+  font-size: clamp(20px, 1.5vw, 27px);
+  letter-spacing: -0.7px;
+  padding: 0 4px 32px;
+}
+.canvas-layout .brand-mark {
+  width: 54px;
+  height: 58px;
+  flex: 0 0 54px;
+  border-radius: 20px;
+  background: linear-gradient(140deg, #74b9f82f, #21276466);
+  box-shadow: inset 0 1px 3px #d4edff33;
+}
+.canvas-layout .brand-mark svg {
+  width: 36px;
+  height: 36px;
+}
+.canvas-layout .brand small {
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.canvas-layout .sidebar-heading {
+  font-size: 16px;
+  padding: 0 10px 15px;
+}
+.canvas-layout .profile-button {
+  padding: 17px 15px;
+  margin-bottom: 8px;
+  font-size: 18px;
+  border-radius: 15px;
+}
+.canvas-layout .profile-button small {
+  font-size: 15px;
+}
+.canvas-layout .profile-button.active {
+  background: linear-gradient(115deg, #0472eee0, #183b66a0);
+  border-color: #85cbff;
+  box-shadow:
+    inset 0 1px 4px #8bd2ff99,
+    inset 0 -2px 6px #368eff8c,
+    0 0 13px #1c85ff55;
+}
+.canvas-layout .profile-options {
+  top: 16px;
+}
+.canvas-layout .sidebar-bottom {
+  padding-top: 8px;
+}
+.canvas-layout .local-status {
+  padding: 16px 4px 22px;
+  font-size: 15px;
+}
+.canvas-layout .local-status small {
+  font-size: 14px;
+}
+.canvas-layout .signature {
+  border-top: 1px solid #9abff526;
+  margin-top: 12px;
+  font-size: 13px;
+  padding-top: 16px;
+}
+.canvas-layout .topbar {
+  position: relative;
+  min-height: 70px;
+  padding: 14px 22px 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, min(51%, 720px)) minmax(
+      0,
+      1fr
+    );
+  gap: 12px;
+}
+.canvas-layout .search {
+  grid-column: 2;
+  position: relative;
+  z-index: 1;
+  height: 48px;
+  border-radius: 16px;
+  background: linear-gradient(110deg, #172c47c0, #16428590);
+  border-color: #8fbdf388;
+  box-shadow:
+    inset 0 1px 2px #bfe4ff24,
+    0 4px 15px #0003;
+}
+.canvas-layout .search input {
+  font-size: 17px;
+}
+.canvas-layout .topbar-actions {
+  position: relative;
+  z-index: 1;
+  gap: 7px;
+}
+.canvas-layout .monitor-status {
+  display: none;
+}
+.window-titlebar {
+  display: contents;
+}
+.topbar > .titlebar-drag {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  height: 100%;
+  z-index: 0;
+}
+.window-buttons {
+  height: 42px;
+  position: relative;
+}
+.window-buttons button {
+  width: 40px;
+  border-radius: 8px;
+}
+.canvas-layout .dashboard {
+  padding: 0 18px 0;
+  gap: 8px;
+}
+.canvas-layout .pagebar {
+  min-height: 50px;
+  gap: 10px;
+}
+.canvas-layout .page-tabs > [role="tab"] {
+  padding: 12px 22px;
+  font-size: 16px;
+  border-radius: 15px;
+  background: linear-gradient(#1c304c, #0d1a30);
+  box-shadow: inset 0 1px 2px #b1d3ff44;
+}
+.canvas-layout .heading-actions {
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+.canvas-layout .heading-actions > button {
+  padding: 12px 14px;
+  min-height: 44px;
+  border-radius: 13px;
+  font-size: 15px;
+}
+.canvas-layout .secondary {
+  background: linear-gradient(150deg, #243b5d9c, #0b1b3480);
+  border-color: #82b7ef8c;
+  box-shadow:
+    inset 0 1px 3px #d0e8ff33,
+    inset 0 -2px 7px #559bf724;
+}
+.canvas-layout .primary {
+  background: linear-gradient(#3298ff, #0055fb);
+  border-color: #79bfff;
+  box-shadow:
+    inset 0 2px 5px #a2d9ff80,
+    0 0 15px #005eff44;
+}
+.canvas-layout .statusbar {
+  padding: 4px 24px;
+  min-height: 24px;
+  font-size: 11px;
+}
+.preview-banner {
+  padding: 3px 24px;
+  font-size: 11px;
 }
 @media (hover: hover) and (pointer: fine) {
-  .deck-canvas:not(.is-editing) .deck-tile:hover,
-  .deck-tile.preview-tile:hover {
+  .deck-canvas:not(.is-editing) .deck-tile:hover {
     box-shadow:
-      inset 0 2px 3px #e7f6ff80,
-      inset 2px 2px 20px color-mix(in srgb, var(--glass-color) 68%, transparent),
-      inset -2px -4px 22px
-        color-mix(in srgb, var(--glass-color) 72%, transparent),
-      0 1px 2px #b8d7ff88,
-      0 10px 20px #01061570,
-      0 0 22px color-mix(in srgb, var(--glass-color) 24%, transparent);
+      inset 0 1px 4px #efffff88,
+      inset 0 0 20px color-mix(in srgb, var(--glass-color) 65%, transparent),
+      0 0 18px color-mix(in srgb, var(--glass-color) 25%, transparent);
   }
 }
 .deck-canvas:not(.is-editing) .deck-tile:active {
@@ -162,6 +666,97 @@
   outline: 3px solid #e5faff;
   outline-offset: 3px;
 }
+@media (max-width: 1400px) {
+  .canvas-layout .sidebar {
+    padding: 22px 12px 14px;
+  }
+  .canvas-layout .brand {
+    font-size: 20px;
+    gap: 9px;
+  }
+  .canvas-layout .brand-mark {
+    width: 42px;
+    height: 46px;
+    flex-basis: 42px;
+  }
+  .canvas-layout .brand small {
+    font-size: 10px;
+  }
+  .canvas-layout .profile-button {
+    font-size: 16px;
+    padding: 14px 12px;
+  }
+  .canvas-layout .local-status,
+  .canvas-layout .local-status small {
+    font-size: 12px;
+  }
+  .canvas-layout .signature {
+    font-size: 11px;
+  }
+  .canvas-layout .heading-actions > button {
+    padding: 10px 11px;
+    font-size: 13px;
+  }
+  .canvas-layout .topbar {
+    min-height: 62px;
+    padding-top: 10px;
+  }
+  .canvas-layout .search {
+    height: 43px;
+  }
+  .canvas-layout .search input {
+    font-size: 15px;
+  }
+}
+@media (max-width: 1200px) {
+  .canvas-layout .heading-actions > button {
+    width: 42px;
+    padding: 8px;
+  }
+  .canvas-layout .heading-actions > button span {
+    display: none;
+  }
+  .canvas-layout .topbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .canvas-layout .search {
+    grid-column: 1;
+  }
+}
+@media (max-width: 760px) {
+  .canvas-layout .sidebar {
+    width: 70px;
+    padding: 18px 8px;
+  }
+  .canvas-layout .brand > div,
+  .canvas-layout .sidebar-heading > span,
+  .canvas-layout .profile-button > span,
+  .canvas-layout .profile-button small,
+  .canvas-layout .local-status,
+  .canvas-layout .signature,
+  .canvas-layout .profile-options {
+    display: none;
+  }
+  .canvas-layout .brand {
+    padding: 0 0 20px;
+  }
+  .canvas-layout .profile-button {
+    justify-content: center;
+    padding: 13px 6px;
+  }
+  .canvas-layout .dashboard {
+    padding: 0 8px;
+  }
+  .canvas-layout .topbar {
+    padding: 10px;
+  }
+  .canvas-layout .heading-actions {
+    gap: 4px;
+  }
+  .canvas-layout .page-tabs > [role="tab"] {
+    padding: 9px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .deck-canvas .deck-tile {
     transition: none;
@@ -169,44 +764,4 @@
   .deck-canvas:not(.is-editing) .deck-tile:active {
     transform: none;
   }
-}
-
-/* Luminous arcs with a dark center, shared by the canvas and theme swatches. */
-.canvas-layout,
-.theme-preset > span {
-  --light-color: var(--ambient, #385bff);
-  --light-core: color-mix(in srgb, var(--light-color) 50%, #bcf5ff);
-  --light-ribbons:
-    radial-gradient(
-      ellipse 49% 83% at 5% 92%,
-      transparent 44%,
-      color-mix(in srgb, var(--light-color) 24%, transparent) 49%,
-      var(--light-color) 54%,
-      var(--light-core) 57%,
-      color-mix(in srgb, var(--light-color) 65%, transparent) 61%,
-      transparent 71%
-    ),
-    radial-gradient(
-      ellipse 41% 66% at 98% 2%,
-      transparent 43%,
-      color-mix(in srgb, var(--light-color) 45%, transparent) 51%,
-      var(--light-core) 55%,
-      var(--light-color) 59%,
-      transparent 72%
-    ),
-    radial-gradient(
-      ellipse 24% 23% at 56% 110%,
-      color-mix(in srgb, var(--light-color) 80%, transparent),
-      transparent 85%
-    );
-  background: #050813;
-}
-.canvas-layout::before {
-  background: var(--light-ribbons);
-  opacity: var(--glow);
-  filter: blur(var(--background-blur));
-}
-.theme-preset > span {
-  --light-color: var(--theme-color);
-  background: var(--light-ribbons), #050813;
 }

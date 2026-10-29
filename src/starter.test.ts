@@ -18,8 +18,8 @@ it("ships a self-contained starter page only on a fresh configuration", () => {
     "GitHub",
     "Gmail",
   ]);
-  expect(page.widgets).toHaveLength(9);
-  expect(new Set(page.widgets.map((w) => w.kind)).size).toBe(9);
+  expect(page.widgets).toHaveLength(10);
+  expect(new Set(page.widgets.map((w) => w.kind)).size).toBe(10);
   for (const b of page.buttons) {
     expect(b.image).toMatch(/^data:image\/png;base64,iVBOR/);
     expect(new URL(b.target).protocol).toBe("https:");
@@ -27,12 +27,12 @@ it("ships a self-contained starter page only on a fresh configuration", () => {
   const layout = resolveLayout(page);
   expect(layout).toEqual(page.layout);
   const browser = page.widgets.find((w) => w.kind === "browser")!;
-  expect(layout[browser.id]).toMatchObject({ w: 9, h: 6 });
+  expect(layout[browser.id]).toMatchObject({ w: 9, h: 7 });
   expect(size("browser")).toEqual({ w: 9, h: 6 });
   const placed = {};
   for (const [id, r] of Object.entries(layout)) {
     expect(free(placed, r)).toBe(true);
-    expect(r.y + r.h).toBeLessThanOrEqual(13);
+    expect(r.y + r.h).toBeLessThanOrEqual(14);
     Object.assign(placed, { [id]: r });
   }
   expect(newProfile("Empty").pages[0].widgets).toEqual([]);
@@ -53,7 +53,7 @@ it("blocks each widget kind once per page and allows re-add after removal", () =
       ...page,
       widgets: page.widgets.filter((item) => item.id !== w.id),
     };
-    expect(addWidget(removed, newWidget(w.kind)).widgets).toHaveLength(9);
+    expect(addWidget(removed, newWidget(w.kind)).widgets).toHaveLength(10);
     expect(
       addWidget(newProfile("Other").pages[0], newWidget(w.kind)).widgets,
     ).toHaveLength(1);

@@ -142,10 +142,13 @@ test("sidebar profile options, centered search, compact music and two-column blu
       JSON.parse(localStorage.getItem("deck-studio-preview")!).profiles[0]
         .pages[0].layout,
   );
-  expect(packed.media).toEqual({ x: 0, y: 10, w: 6, h: 3 });
-  expect(packed.controls).toEqual({ x: 6, y: 10, w: 9, h: 3 });
-  expect(packed.tasks).toEqual({ x: 0, y: 13, w: 12, h: 3 });
-  expect(packed.browser).toEqual({ x: 15, y: 10, w: 9, h: 6 });
+  expect(
+    Math.max(
+      ...Object.values(packed as Record<string, { y: number; h: number }>).map(
+        (r) => r.y + r.h,
+      ),
+    ),
+  ).toBeLessThanOrEqual(16);
   await expect(page.locator(".deck-tile")).toHaveCount(12);
   for (const [width, height] of [
     [2560, 1600],
@@ -219,10 +222,12 @@ test("sidebar profile options, centered search, compact music and two-column blu
     .toBe(true);
   for (const kind of ["media", "controls", "tasks", "network"]) {
     const card = (await page.locator(`.widget-${kind}`).boundingBox())!;
-    const music = (await page.locator(".widget-media").boundingBox())!;
-    expect(card.y).toBeGreaterThanOrEqual(music.y);
-    expect(Math.abs(card.height - music.height)).toBeLessThan(1);
-    expect(card.width).toBeGreaterThanOrEqual(music.width - 1);
+    const viewport = (await page.locator(".canvas-viewport").boundingBox())!;
+    expect(card.y).toBeGreaterThanOrEqual(viewport.y);
+    expect(card.y + card.height).toBeLessThanOrEqual(
+      viewport.y + viewport.height,
+    );
+    expect(card.width).toBeGreaterThan(150);
   }
   await page.screenshot({ path: "test-results/fitted-panel-network-042.png" });
 });

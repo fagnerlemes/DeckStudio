@@ -149,6 +149,33 @@
   font-size: 13px;
   color: #d5e3f7;
 }
+.storage-summary > div:last-child {
+  min-width: 0;
+  flex: 1;
+}
+@container widget (width < 288px) {
+  .storage-gauge {
+    width: 68px;
+    height: 68px;
+    flex-basis: 68px;
+  }
+  .storage-gauge strong {
+    font-size: 19px;
+  }
+  .deck-canvas .storage-details {
+    font-size: 12px;
+  }
+}
+@container widget (width < 348px) and (height < 288px) {
+  .deck-canvas .network-rates .sparkline {
+    display: none;
+  }
+}
+@container widget (height < 138px) {
+  .deck-canvas .network-rates .sparkline {
+    display: none;
+  }
+}
 @container widget (width < 348px) {
   .deck-canvas .widget-card:not(.widget-calendar):not(.widget-browser) {
     padding: 13px;

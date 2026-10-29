@@ -1,12 +1,12 @@
 import { test, expect } from "@playwright/test";
 
-test("first launch has local site icons, reference widgets and 9x6 browser; duplicate options are disabled per page", async ({
+test("first launch has local site icons, reference widgets and aligned browser; duplicate options are disabled per page", async ({
   page,
 }) => {
   await page.clock.install({ time: new Date("2026-10-26T21:50:00-03:00") });
   await page.goto("/");
   await expect(page.locator(".deck-tile")).toHaveCount(6);
-  await expect(page.locator(".widget-card")).toHaveCount(9);
+  await expect(page.locator(".widget-card")).toHaveCount(10);
   const config = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("deck-studio-preview")!),
   );
@@ -14,7 +14,7 @@ test("first launch has local site icons, reference widgets and 9x6 browser; dupl
   const web = starter.widgets.find(
     (w: { kind: string }) => w.kind === "browser",
   );
-  expect(starter.layout[web.id]).toMatchObject({ w: 9, h: 6 });
+  expect(starter.layout[web.id]).toMatchObject({ w: 9, h: 7 });
   expect(
     await page
       .locator(".deck-tile img")
@@ -66,10 +66,10 @@ test("first launch has local site icons, reference widgets and 9x6 browser; dupl
   await page
     .getByRole("button", { name: "Adicionar widget", exact: true })
     .click();
-  await expect(page.locator(".widget-option:disabled")).toHaveCount(9);
+  await expect(page.locator(".widget-option:disabled")).toHaveCount(10);
   await expect(
     page.getByText("Já adicionado nesta página", { exact: true }),
-  ).toHaveCount(9);
+  ).toHaveCount(10);
   await page.screenshot({ path: "test-results/widgets-added-043.png" });
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Organizar", exact: true }).click();
@@ -83,7 +83,7 @@ test("first launch has local site icons, reference widgets and 9x6 browser; dupl
   await page
     .getByRole("button", { name: "Adicionar widget", exact: true })
     .click();
-  await expect(page.locator(".widget-option:disabled")).toHaveCount(8);
+  await expect(page.locator(".widget-option:disabled")).toHaveCount(9);
   await page.getByRole("button", { name: /^CPU Uso/ }).click();
   await expect(page.locator(".widget-cpu")).toHaveCount(1);
   await page.reload();

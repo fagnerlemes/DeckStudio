@@ -1,5 +1,7 @@
 # Deck Studio 1.0.0 — versão oficial
 
+**Em desenvolvimento:** a primeira etapa da 1.1 está em `1.1.0-alpha.1`, no branch `codex/evolution-1.1.0`. Veja a [prévia executável, alterações e validação](docs/evolution-1.1.0/ETAPA-1.md) e o [plano completo](docs/PLAN-1.1.0.md). Ela não substitui a distribuição oficial abaixo. Para abrir a compilação local com dados separados, execute **Abrir prévia 1.1.cmd**.
+
 Veja [novidades, sensores e atualização por patch](docs/RELEASE-1.0.0.md), [validação](docs/VALIDATION-1.0.0.md) e [possibilidades futuras](docs/XENEON-IDEAS.md).
 
 

@@ -1,0 +1,56 @@
+{
+  "passed": true,
+  "dir": "C:\\Users\\Fagner Lemes\\Documents\\ChatGPT\\Eng Reverse\\DeckStudio\\test-results\\studio-native-110-1793302293317",
+  "checks": [
+    "Native CPU/GPU/RAM, network histories and drive gauge use Windows readings.",
+    "Video/container/cross-origin iframe fullscreen covers the widget toolbar; click reveals exit, exit/Escape restore geometry; parent unchanged.",
+    "Integrated native minimize, maximize/restore and close prompt work.",
+    "Automatic fit and undo persist exact prior geometry through real Rust storage.",
+    "Native 16:9 dashboard fits without scrolling; screenshot captured in Organizar so the child is intentionally hidden."
+  ],
+  "readings": {
+    "metrics": {
+      "downloadBps": 8804.446967148853,
+      "uploadBps": 352454.9678873586,
+      "cpu": 17.624071903087145,
+      "gpu": 8.980403773312803,
+      "ram": 31.804421483645417,
+      "usedGb": 20.266971588134766,
+      "totalGb": 63.7237548828125,
+      "sampledAt": 1793302302176
+    },
+    "hardware": {
+      "cpuTemperature": null,
+      "gpuTemperature": null,
+      "drives": [
+        {
+          "id": "C:\\",
+          "name": "SSD M2",
+          "totalBytes": 2047232438272,
+          "freeBytes": 515694264320
+        },
+        {
+          "id": "D:\\",
+          "name": "HD interno",
+          "totalBytes": 2000381014016,
+          "freeBytes": 1377220268032
+        },
+        {
+          "id": "G:\\",
+          "name": "Google Drive",
+          "totalBytes": 2000381014016,
+          "freeBytes": 1308359254016
+        },
+        {
+          "id": "H:\\",
+          "name": "JOB AND PROJECT",
+          "totalBytes": 1000202039296,
+          "freeBytes": 757800075264
+        }
+      ],
+      "sampledAt": 1793302298777,
+      "driverInstalled": false,
+      "sensorStatus": ""
+    }
+  }
+}

@@ -1,0 +1,626 @@
+# DECK STUDIO — PLANO DE EVOLUÇÃO
+## Redesign visual, personalização avançada e integração com Windows
+
+### 1. Contexto do projeto
+
+O Deck Studio é um aplicativo desktop para Windows, já desenvolvido e funcional, atualmente na versão 1.0.0.
+
+Seu objetivo é transformar um monitor secundário em uma central de produtividade e controle do computador, combinando funcionalidades de:
+
+- Elgato Stream Deck
+- Corsair XENEON EDGE
+- Barra de tarefas do Windows
+- Dashboard de widgets personalizáveis
+- Central de automações e atalhos
+
+O aplicativo já possui interface própria e diversas funcionalidades implementadas.
+
+**Importante:** não criar um projeto novo, substituir a arquitetura existente ou reescrever componentes desnecessariamente. Primeiro analisar o código atual, identificar os recursos já implementados e planejar melhorias incrementais.
+
+### 2. Funcionalidades já presentes
+
+Conforme a interface atual, o programa possui:
+
+- Perfis independentes: Design, Programação e Games.
+- Botões de atalhos para sites e aplicativos.
+- Personalização e organização dos painéis.
+- Widget de CPU, GPU e RAM.
+- Widget de armazenamento.
+- Widget de rede.
+- Relógio e calendário.
+- Widget de tarefas.
+- Player de música.
+- Navegador integrado.
+- Controles rápidos, incluindo volume e microfone.
+- Catálogo para adicionar widgets.
+- Sistema de configurações.
+- Persistência local das alterações.
+
+Antes de implementar qualquer melhoria, verificar o comportamento real desses recursos e identificar o que já existe parcialmente.
+
+---
+
+# PARTE 1 — REDESIGN VISUAL
+
+### 3. Nova identidade de interface
+
+Quero elevar significativamente a qualidade visual do aplicativo.
+
+A direção principal será **Liquid Glass / Glassmorphism Premium**, combinando:
+
+- Superfícies translúcidas com desfoque.
+- Camadas de vidro com profundidade.
+- Cantos bastante arredondados.
+- Bordas finas e reflexos sutis.
+- Sombras difusas.
+- Gradientes discretos.
+- Transições suaves.
+- Ícones consistentes.
+- Hierarquia tipográfica refinada.
+- Espaçamentos padronizados.
+
+O resultado precisa ter aparência de um software moderno e profissional, sem excesso de efeitos neon.
+
+O efeito vidro deverá ser perceptível, mas não prejudicar a legibilidade.
+
+### 4. Aprimorar a hierarquia visual
+
+A interface atual possui diversos elementos com bordas luminosas e cores intensas.
+
+Quero reorganizar essa linguagem:
+
+**Botões de aplicativos**
+- Podem utilizar cores relacionadas ao aplicativo.
+- Devem apresentar estados de interação bem definidos.
+- Podem ter brilho moderado quando selecionados ou ativos.
+
+**Widgets informativos**
+- Vidro mais neutro.
+- Menor intensidade de iluminação.
+- Informações importantes destacadas por tamanho e contraste.
+- Gráficos discretos e bem integrados.
+
+**Controles do sistema**
+- Layout compacto.
+- Estados ativado/desativado claramente identificáveis.
+- Ícones padronizados.
+
+**Painéis e menus**
+- Fundo translúcido.
+- Arredondamentos consistentes.
+- Desfoque e profundidade.
+- Boa separação entre grupos de informações.
+
+### 5. Sistema de temas
+
+Implementar um mecanismo de personalização visual com variáveis reutilizáveis.
+
+Configurações desejadas:
+
+- Cor principal.
+- Cores de destaque.
+- Intensidade do efeito vidro.
+- Opacidade dos painéis.
+- Intensidade do desfoque.
+- Arredondamento das bordas.
+- Intensidade das sombras.
+- Intensidade dos reflexos.
+- Brilho dos elementos ativos.
+- Imagem ou gradiente de fundo.
+
+Criar inicialmente três temas:
+
+**Liquid Glass**
+Interface translúcida, elegante e com reflexos suaves.
+
+**Dark Minimal**
+Interface escura, limpa, com transparência e iluminação reduzidas.
+
+**Neon Glass**
+Interface escura com destaques luminosos mais intensos.
+
+Separar aparência global de aparência individual dos componentes.
+
+Usar tokens de design para garantir consistência visual em toda a aplicação.
+
+---
+
+# PARTE 2 — PERSONALIZAÇÃO DO DASHBOARD
+
+### 6. Editor visual de layouts
+
+Desejo liberdade para organizar os elementos do painel.
+
+Implementar ou aprimorar:
+
+- Arrastar botões e widgets com o mouse.
+- Trocar a posição dos elementos.
+- Redimensionar widgets.
+- Ajustar a largura e a altura independentemente.
+- Encaixar componentes em uma grade.
+- Exibir prévia do posicionamento.
+- Reorganizar automaticamente os elementos ao movimentar outros.
+- Permitir espaços vazios intencionais.
+- Duplicar elementos.
+- Copiar elementos entre perfis.
+- Bloquear elementos em determinada posição.
+- Desfazer e refazer alterações.
+
+O sistema deve impedir sobreposições acidentais, mas permitir layouts variados.
+
+Avaliar bibliotecas de grid e drag-and-drop compatíveis com a arquitetura já utilizada, sem substituir o sistema atual sem necessidade.
+
+### 7. Tamanhos adaptativos
+
+Os widgets deverão responder ao espaço que ocupam.
+
+Exemplos:
+
+**Relógio**
+- Pequeno: apenas horário.
+- Médio: horário e data.
+- Grande: horário, data e calendário.
+
+**CPU/GPU**
+- Pequeno: percentual.
+- Médio: percentual e gráfico.
+- Grande: informações detalhadas e histórico.
+
+**Música**
+- Pequeno: reproduzir/pausar.
+- Médio: capa, título e controles.
+- Grande: player completo com volume e progresso.
+
+**Armazenamento**
+- Pequeno: espaço livre.
+- Médio: barra de utilização.
+- Grande: informações das unidades disponíveis.
+
+Cada widget deverá declarar os tamanhos que suporta e adaptar seu conteúdo, em vez de simplesmente esticar textos e ícones.
+
+### 8. Dois modos de utilização
+
+**Modo normal**
+
+Interface limpa, destinada à utilização cotidiana.
+
+Não exibir linhas de grade, alças ou controles de edição.
+
+**Modo organização**
+
+Ativado por botão ou menu de contexto.
+
+Permitir:
+- Arrastar elementos.
+- Redimensionar.
+- Editar propriedades.
+- Alterar cores.
+- Adicionar ou excluir componentes.
+- Visualizar grade de encaixe.
+- Salvar ou cancelar alterações.
+
+As alterações deverão ser persistidas somente conforme o fluxo de edição adotado, evitando perdas ou alterações acidentais.
+
+---
+
+# PARTE 3 — BOTÕES INTELIGENTES E CONTROLE DE JANELAS
+
+### 9. Transformar atalhos em botões inteligentes
+
+Esta é uma das principais melhorias funcionais.
+
+Atualmente, um botão pode abrir determinado aplicativo.
+
+Quero que o Deck Studio também consiga identificar se o aplicativo já está aberto.
+
+Comportamento desejado:
+
+**Aplicativo fechado**
+- Clicar no botão abre o aplicativo.
+
+**Aplicativo aberto em segundo plano**
+- Clicar traz a janela existente para primeiro plano.
+
+**Aplicativo aberto e ativo**
+- Clicar minimiza a janela.
+
+**Aplicativo minimizado**
+- Clicar restaura e ativa a janela.
+
+**Aplicativo com múltiplas janelas**
+- Permitir selecionar qual janela ativar.
+- Avaliar um painel de pré-visualização das janelas.
+
+O objetivo é permitir que o Deck Studio desempenhe parte das funções da barra de tarefas do Windows.
+
+### 10. Configuração individual de comportamento
+
+Cada botão deverá permitir selecionar:
+
+- Alternar entre abrir, focar e minimizar.
+- Sempre abrir ou trazer para frente.
+- Sempre executar o comando configurado.
+- Executar uma ação personalizada.
+
+O comportamento de alternância deverá ser o padrão recomendado para aplicativos, mas não necessariamente para URLs, arquivos ou scripts.
+
+### 11. Identificação de aplicativos em execução
+
+Implementar um módulo nativo de gerenciamento de janelas no Windows.
+
+Avaliar o uso das seguintes APIs:
+
+- EnumWindows
+- GetWindowThreadProcessId
+- GetForegroundWindow
+- IsWindowVisible
+- IsIconic
+- ShowWindow
+- SetForegroundWindow
+
+Requisitos:
+
+- Associar botões aos processos e janelas corretos.
+- Considerar que alguns programas possuem múltiplos processos.
+- Evitar abrir cópias desnecessárias.
+- Reconhecer janelas minimizadas.
+- Considerar aplicações que permanecem na bandeja do sistema.
+- Tratar programas com várias janelas.
+- Respeitar limitações de foco do Windows.
+- Não encerrar processos ao minimizar.
+- Considerar a janela ativa antes do clique no Deck Studio, pois o próprio Deck Studio pode receber o foco.
+- Evitar métodos invasivos ou que dependam de privilégios administrativos sem necessidade.
+
+Realizar uma análise de viabilidade antes de definir a implementação.
+
+### 12. Indicadores de estado dos aplicativos
+
+Adicionar indicadores visuais discretos aos botões:
+
+- Fechado: sem indicador.
+- Aberto: pequeno ponto ou barra.
+- Ativo: destaque visual mais evidente.
+- Minimizado: indicador discreto.
+- Múltiplas janelas: indicador de quantidade, quando possível.
+
+Evitar que todos os botões ativos fiquem excessivamente luminosos.
+
+### 13. Widget de aplicativos em execução
+
+Criar um widget semelhante a uma barra de tarefas compacta.
+
+Poderá mostrar:
+
+- Ícones de programas abertos.
+- Indicador de janela ativa.
+- Ação de minimizar/restaurar.
+- Agrupamento de janelas.
+- Menu contextual para ações adicionais.
+
+Esse widget deverá ser opcional e redimensionável.
+
+---
+
+# PARTE 4 — EVOLUÇÃO DOS BOTÕES
+
+### 14. Personalização individual
+
+Cada botão deverá permitir configurar:
+
+- Nome.
+- Ícone.
+- Imagem própria.
+- Cor de fundo.
+- Cor do texto.
+- Gradiente.
+- Transparência.
+- Intensidade do vidro.
+- Borda.
+- Arredondamento.
+- Brilho no hover.
+- Tamanho.
+- Tipo de ação.
+- Comportamento do clique.
+
+Permitir restaurar a aparência padrão do tema.
+
+### 15. Ícones de aplicativos
+
+Avaliar a extração automática do ícone de arquivos executáveis e atalhos do Windows.
+
+O usuário também deverá conseguir substituir o ícone manualmente.
+
+Priorizar a qualidade visual das imagens, inclusive em telas de alta resolução.
+
+### 16. Pastas e subpáginas
+
+Permitir criar botões que abram uma subpágina dentro do próprio Deck Studio.
+
+Exemplo:
+
+Botão Adobe:
+- Photoshop
+- Illustrator
+- Premiere
+- After Effects
+- Media Encoder
+
+As subpáginas deverão possuir navegação de retorno intuitiva.
+
+### 17. Macros e ações múltiplas
+
+Preparar uma estrutura para executar sequências de ações.
+
+Exemplo:
+
+Botão "Iniciar trabalho":
+1. Abrir Photoshop.
+2. Abrir a pasta do cliente.
+3. Abrir o navegador em determinada URL.
+4. Organizar as janelas, quando tecnicamente viável.
+
+Incluir:
+- Etapas configuráveis.
+- Intervalos opcionais.
+- Feedback de execução.
+- Tratamento de falhas.
+- Cancelamento quando possível.
+
+Não permitir execução de scripts arbitrários provenientes de perfis importados sem autorização explícita.
+
+---
+
+# PARTE 5 — NOVOS WIDGETS
+
+### 18. Áudio por aplicativo
+
+Criar um widget para controlar separadamente o volume de programas.
+
+Exemplos:
+- Spotify
+- Navegador
+- Discord
+- Jogos
+
+Exibir sessões de áudio disponíveis e controles individuais.
+
+Utilizar APIs de áudio do Windows.
+
+### 19. Gerenciador de janelas
+
+Widget opcional para:
+- Visualizar aplicativos abertos.
+- Ativar janelas.
+- Minimizar.
+- Restaurar.
+- Organizar janelas em posições predefinidas.
+
+### 20. Monitoramento avançado
+
+Evoluir os widgets de hardware existentes.
+
+Possibilidades:
+- Temperatura da CPU.
+- Temperatura da GPU.
+- Uso de CPU e GPU.
+- Memória RAM.
+- Utilização de VRAM.
+- Rede.
+- Armazenamento.
+- Histórico de medições.
+
+Utilizar as fontes de sensores já integradas, quando disponíveis.
+
+Não inventar valores nem apresentar sensores indisponíveis como se estivessem funcionando.
+
+### 21. Player multimídia
+
+Melhorar a integração com sessões de mídia do Windows.
+
+Recursos desejados:
+- Nome da faixa.
+- Artista.
+- Capa.
+- Reproduzir/pausar.
+- Avançar/voltar.
+- Volume.
+- Progresso, quando a fonte disponibilizar.
+- Seleção da sessão de mídia.
+
+### 22. Outros widgets
+
+Avaliar para versões posteriores:
+
+- Temporizador e Pomodoro.
+- Imagens e slideshows.
+- GIFs e vídeos locais.
+- Notificações.
+- Calendário e compromissos.
+- Anotações rápidas.
+- Atalhos de projetos.
+- Automação de tarefas.
+- Controle de dispositivos de áudio.
+- Widget de visualização de janelas.
+- Widgets desenvolvidos pelo próprio usuário.
+
+Nem todos precisam ser implementados imediatamente.
+
+---
+
+# PARTE 6 — EXPERIÊNCIA E ESTABILIDADE
+
+### 23. Desempenho
+
+O programa deverá permanecer leve mesmo com diversos widgets.
+
+Verificar:
+
+- Consumo de CPU.
+- Consumo de RAM.
+- Uso de GPU.
+- Frequência de atualização dos sensores.
+- Animações desnecessárias.
+- Webviews abertas.
+- Gráficos em tempo real.
+- Vazamentos de memória.
+
+O aplicativo não deve atualizar todos os widgets continuamente se não houver necessidade.
+
+Respeitar configurações de movimento reduzido e oferecer controles para diminuir efeitos visuais.
+
+### 24. Suporte a monitores
+
+O Deck Studio continuará sendo utilizado principalmente em um monitor portátil UPERFECT de 16 polegadas, resolução 2560 × 1600.
+
+Considerar:
+
+- Diferentes resoluções.
+- Escalonamento do Windows.
+- Monitores na horizontal ou vertical.
+- Conexão e desconexão da segunda tela.
+- Recuperação automática da janela.
+- Tela cheia.
+- Inicialização no monitor selecionado.
+
+### 25. Preparação para touchscreen
+
+Mesmo que o monitor atual não tenha toque, desejo manter o projeto compatível com possíveis telas touchscreen futuras.
+
+Planejar:
+- Áreas clicáveis confortáveis.
+- Suporte a interação por toque.
+- Rolagem natural.
+- Arrastar elementos por toque no modo edição.
+- Evitar dependência exclusiva de hover.
+- Diferenciar clique de movimentação.
+
+A interface deve continuar funcionando perfeitamente com mouse.
+
+### 26. Persistência e segurança dos dados
+
+Preservar todos os perfis existentes.
+
+Antes de migrar estruturas de layout ou configurações:
+
+- Criar backup.
+- Definir migração versionada.
+- Garantir compatibilidade sempre que possível.
+- Validar dados importados.
+- Oferecer recuperação em caso de falha.
+- Evitar perda de configurações durante atualizações.
+
+---
+
+# PARTE 7 — PLANO DE EXECUÇÃO
+
+### Fase 0 — Auditoria da aplicação atual
+
+Antes de modificar o código:
+
+1. Identificar a stack realmente utilizada.
+2. Mapear a estrutura de componentes.
+3. Examinar o armazenamento local.
+4. Identificar o sistema atual de widgets.
+5. Identificar como os botões executam ações.
+6. Verificar as funcionalidades de organização existentes.
+7. Avaliar dependências e desempenho.
+8. Localizar código que pode ser reaproveitado.
+9. Identificar riscos de regressão.
+
+Produzir um diagnóstico objetivo.
+
+### Fase 1 — Botões inteligentes
+
+Prioridade alta.
+
+Implementar:
+- Detecção de aplicativos em execução.
+- Alternância entre abrir, focar e minimizar.
+- Indicadores de estado.
+- Configuração de comportamento por botão.
+
+Testar com diferentes aplicativos Windows.
+
+### Fase 2 — Editor de layouts
+
+Prioridade alta.
+
+Implementar:
+- Drag-and-drop aprimorado.
+- Redimensionamento de widgets.
+- Grade dinâmica.
+- Encaixe visual.
+- Personalização individual.
+- Desfazer/refazer.
+- Persistência dos novos layouts.
+
+### Fase 3 — Redesign
+
+Criar primeiramente um design system coerente.
+
+Depois aplicar a nova aparência progressivamente:
+
+1. Navegação lateral.
+2. Barra superior.
+3. Botões.
+4. Widgets.
+5. Modais.
+6. Painéis de edição.
+7. Configurações.
+
+Evitar reescrever a lógica funcional durante a mudança visual.
+
+### Fase 4 — Widgets e automações
+
+Adicionar progressivamente:
+- Áudio por aplicativo.
+- Gerenciador de janelas.
+- Macros.
+- Player aprimorado.
+- Monitoramento expandido.
+- Recursos complementares.
+
+---
+
+# PARTE 8 — CRITÉRIOS DE QUALIDADE
+
+Cada funcionalidade deverá:
+
+- Funcionar efetivamente no Windows.
+- Ter estados de carregamento, erro e sucesso apropriados.
+- Preservar configurações após reiniciar o aplicativo.
+- Não quebrar os recursos anteriores.
+- Seguir a identidade visual definida.
+- Ser testável independentemente.
+- Ter comportamento consistente em vários monitores.
+- Não executar ações inesperadas no computador.
+
+Priorizar estabilidade e usabilidade em vez de adicionar recursos apenas para ampliar a lista de funcionalidades.
+
+---
+
+# INSTRUÇÃO FINAL AO CODEX
+
+Quero evoluir o Deck Studio existente, que já está funcional, para uma plataforma de produtividade altamente personalizável.
+
+Não quero uma reconstrução do zero.
+
+Primeiro, inspecione o projeto e produza uma análise técnica da arquitetura e das funcionalidades já implementadas.
+
+Compare o estado atual com os objetivos deste documento, identificando o que já existe, o que precisa ser aprimorado e o que falta desenvolver.
+
+Em seguida, proponha um plano incremental de implementação, com prioridades, dependências, riscos e critérios de aceitação.
+
+Considere como prioridades principais:
+
+1. Controle inteligente de aplicativos e janelas do Windows.
+2. Editor visual de layouts com arrastar, redimensionar e reorganizar.
+3. Personalização individual de botões e widgets.
+4. Redesign Liquid Glass, com aparência premium e consistente.
+5. Expansão de widgets e automações.
+
+Antes de fazer mudanças estruturais significativas, explique a abordagem recomendada e seus possíveis impactos sobre a versão existente.
+
+Preserve o código funcional, os dados do usuário e a compatibilidade com as configurações atuais.
+
+A meta é transformar o Deck Studio em um aplicativo Windows mais completo, elegante e flexível, combinando a praticidade de um Stream Deck, os widgets do XENEON EDGE e recursos inteligentes de gerenciamento de janelas.

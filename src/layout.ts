@@ -231,67 +231,98 @@ export function resizeItem(
   return free(others, rect) ? { ...layout, [id]: rect } : null;
 }
 
-/** Explicit user action. Repack a page into complete rows without losing content. */
+/** Explicit packing: only real shortcuts occupy cells. Never run on load. */
 export function fitLayout(page: Page): Layout {
-  const result: Layout = {};
-  const ids = new Set([
-    ...page.widgets.map((w) => w.id),
-    ...page.buttons.map((b) => b.id),
-  ]);
+  const fixed: Layout = {};
   const top = page.widgets.filter((w) =>
     ["cpu", "gpu", "ram", "calendar"].includes(w.kind),
   );
-  for (const w of top) result[w.id] = firstFree(result, size(w.kind));
-  const middleY = Math.max(4, ...Object.values(result).map((r) => r.y + r.h));
-  const browser = page.widgets.find((w) => w.kind === "browser");
-  // A 9-cell browser sits below the shortcut rows; it cannot share their 18-cell width.
-  if (browser)
-    result[browser.id] = { x: 15, y: middleY + 6, ...size("browser") };
-  // Keep twelve square shortcut positions, including slots not yet configured.
-  for (let i = 0; i < 12; i++) {
-    let placeholder = `__empty${i}`;
-    while (ids.has(placeholder)) placeholder += "_";
-    result[page.buttons[i]?.id ?? placeholder] = {
-      x: (i % 6) * 3,
-      y: middleY + Math.floor(i / 6) * 3,
+  for (const kind of ["cpu", "gpu", "ram", "calendar"])
+    for (const w of top.filter((w) => w.kind === kind))
+      fixed[w.id] = firstFree(fixed, size(w.kind));
+  const startY = Math.max(0, ...Object.values(fixed).map((r) => r.y + r.h));
+  const shortcutsPerRow = page.buttons.length > 12 ? 8 : 6;
+  page.buttons.forEach((b, i) => {
+    fixed[b.id] = {
+      x: (i % shortcutsPerRow) * 3,
+      y: startY + Math.floor(i / shortcutsPerRow) * 3,
       w: 3,
       h: 3,
     };
-  }
-  const bottom = page.widgets.filter((w) => !top.includes(w) && w !== browser);
-  const perRow = browser ? 2 : 4;
-  for (let row = 0; row < Math.ceil(bottom.length / perRow); row++) {
-    const items = bottom.slice(row * perRow, row * perRow + perRow),
-      widths = items.map(() => 6);
-    const rowWidth = browser && row < 2 ? 15 : 24;
-    let remaining = rowWidth - widths.reduce((a, b) => a + b, 0);
-    // Controls and tasks can use the spare width; the music card stays two shortcuts wide.
-    for (let pass = 0; pass < 2 && remaining >= 3; pass++)
-      items.forEach((w, i) => {
-        if (
-          remaining >= 3 &&
-          ["controls", "tasks", "network"].includes(w.kind) &&
-          widths[i] < 12
-        ) {
-          widths[i] += 3;
-          remaining -= 3;
-        }
-      });
-    let x = 0;
-    items.forEach((w, i) => {
-      result[w.id] = { x, y: middleY + 6 + row * 3, w: widths[i], h: 3 };
-      x += widths[i];
-    });
-  }
-  for (const b of page.buttons.slice(12))
-    result[b.id] = firstFree(
-      result,
-      size("button"),
-      middleY +
-        6 +
-        Math.max(browser ? 6 : 0, Math.ceil(bottom.length / perRow) * 3),
+  });
+  const remaining = page.widgets.filter((w) => !top.includes(w));
+  const dimensions = (kind: WidgetKind) => {
+    if (kind === "browser") return { w: 9, h: 6 };
+    if (kind === "storage") return { w: 6, h: 4 };
+    if (kind === "cputemp" || kind === "gputemp") return { w: 3, h: 4 };
+    return { w: 6, h: 3 };
+  };
+  // Bound search so opening the preview stays immediate, even with all widgets.
+  const orders: (typeof remaining)[] = [];
+  function visit(prefix: typeof remaining, rest: typeof remaining) {
+    if (orders.length >= 240) return;
+    if (!rest.length) {
+      orders.push(prefix);
+      return;
+    }
+    rest.forEach((w, i) =>
+      visit(
+        [...prefix, w],
+        rest.filter((_, j) => j !== i),
+      ),
     );
-  return Object.fromEntries(
-    Object.entries(result).filter(([key]) => ids.has(key)),
+  }
+  visit(
+    [],
+    [...remaining].sort(
+      (a, b) =>
+        dimensions(b.kind).w * dimensions(b.kind).h -
+        dimensions(a.kind).w * dimensions(a.kind).h,
+    ),
   );
+  let best: Layout = fixed,
+    bestScore = Infinity;
+  for (const order of orders) {
+    const candidate = { ...fixed };
+    for (const w of order)
+      candidate[w.id] = firstFree(candidate, dimensions(w.kind));
+    const rows = Math.max(1, ...Object.values(candidate).map((r) => r.y + r.h));
+    const score =
+      rows * 10000 + Object.values(candidate).reduce((n, r) => n + r.y, 0);
+    if (score < bestScore) {
+      best = candidate;
+      bestScore = score;
+    }
+  }
+  const rows = Math.max(1, ...Object.values(best).map((r) => r.y + r.h));
+  // Absorb leftover strips into neighboring widgets; shortcuts remain square.
+  for (let pass = 0; pass < 24; pass++) {
+    let changed = false;
+    for (const w of remaining) {
+      const r = best[w.id];
+      const others = Object.fromEntries(
+        Object.entries(best).filter(([key]) => key !== w.id),
+      );
+      const expansions = [
+        { ...r, w: r.w + 1 },
+        { ...r, h: r.h + 1 },
+        { ...r, x: r.x - 1, w: r.w + 1 },
+        { ...r, y: r.y - 1, h: r.h + 1 },
+      ];
+      const next = expansions.find(
+        (n) =>
+          n.y >= startY &&
+          n.y + n.h <= rows &&
+          n.w <= 12 &&
+          n.h <= 10 &&
+          free(others, n),
+      );
+      if (next) {
+        best[w.id] = next;
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+  return best;
 }

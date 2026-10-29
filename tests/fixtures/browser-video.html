@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Vídeo local de teste</title>
+<style>
+  body { margin: 0; color: white; background: #08182f; font: 18px Segoe UI; }
+  #player { min-height: 100vh; display: grid; place-items: center; background: #12345d; }
+  video { width: 80%; max-height: 65vh; background: black; }
+  video:fullscreen { width: 100%; height: 100%; max-height: none; }
+  iframe { width: 100%; height: 360px; border: 0; }
+</style></head>
+<body><div id="player">
+  <button onclick="document.querySelector('#player').requestFullscreen()">Ampliar conteúdo</button>
+  <video id="native-video" muted autoplay playsinline controls></video>
+  <button onclick="document.querySelector('#native-video').requestFullscreen()">Ampliar vídeo</button>
+</div>
+<script>
+  window.testClicks = [];
+  document.addEventListener('click', event => window.testClicks.push({ target: event.target.tagName, x: event.clientX, y: event.clientY, fullscreen: document.fullscreenElement?.tagName }), true);
+  const canvas = document.createElement('canvas');
+  canvas.width = 640; canvas.height = 360;
+  const ctx = canvas.getContext('2d');
+  function paint() {
+    ctx.fillStyle = '#06334b'; ctx.fillRect(0, 0, 640, 360);
+    ctx.fillStyle = '#b6f0ff'; ctx.font = '26px sans-serif';
+    ctx.fillText('Vídeo local de teste', 180, 170);
+    ctx.fillText(new Date().toLocaleTimeString(), 250, 215);
+  }
+  paint(); setInterval(paint, 200);
+  document.querySelector('video').srcObject = canvas.captureStream(5);
+  const frameSource = __FRAME_SOURCE__;
+  if (frameSource) {
+    const frame = document.createElement('iframe');
+    frame.title = 'Player incorporado'; frame.allowFullscreen = true;
+    frame.src = frameSource; document.body.append(frame);
+  }
+</script></body></html>

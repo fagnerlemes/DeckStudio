@@ -1,4 +1,5 @@
 import { test, expect } from "./fixtures";
+import { settledCanvas } from "./layoutChecks";
 test("browser preferences and navigation remain editable while 12 shortcuts fit", async ({
   page,
 }) => {
@@ -75,6 +76,7 @@ test("browser preferences and navigation remain editable while 12 shortcuts fit"
     [1920, 1080],
   ]) {
     await page.setViewportSize({ width, height });
+    await settledCanvas(page);
     await expect(page.locator(".deck-tile")).toHaveCount(12);
     await expect
       .poll(() =>

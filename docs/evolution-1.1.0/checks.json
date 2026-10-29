@@ -1,0 +1,13 @@
+{
+  "version": "1.1.0-alpha.1",
+  "date": "2026-10-29",
+  "typescriptTests": 19,
+  "rustTests": 22,
+  "interfaceTests": 15,
+  "interfaceResult": "passed",
+  "nativeResult": true,
+  "executableSha256": "32A7EDA5579471984D41FBA991D6A501AE2006AEED8044041A0F09D7E4082CA0",
+  "build": "Tauri debug Windows x64; no installer",
+  "isolation": "Own configuration and WebView profile; official installation unchanged",
+  "video": "Actual Fullscreen API with local video, player container and cross-origin iframe; YouTube authenticated player not confirmed"
+}

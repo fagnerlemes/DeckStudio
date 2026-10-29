@@ -283,6 +283,8 @@ export default function DeckCanvas({
   let addRect: GridRect | undefined;
   if (page.buttons.length < 12) {
     addRect = shortcutSlot(layout);
+    // A full composition still has the top Add button; do not create an off-canvas tile.
+    if (addRect.y + addRect.h > rows) addRect = undefined;
   }
   return (
     <>

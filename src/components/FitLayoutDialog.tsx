@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Dialog from "./Dialog";
 import { fitLayout } from "../layout";
+import { referenceLayout } from "../referenceLayout";
 import { widgetCatalog } from "./Widgets";
 import type { Page } from "../model";
 
@@ -15,16 +16,34 @@ export default function FitLayoutDialog({
   save: (page: Page) => Promise<boolean>;
   busy: boolean;
 }) {
-  const next = fitLayout(page);
+  const [composition, setComposition] = useState("reference");
+  const next = useMemo(
+    () =>
+      composition === "reference" ? referenceLayout(page) : fitLayout(page),
+    [composition, page],
+  );
   const [error, setError] = useState("");
   const rows = Math.max(13, ...Object.values(next).map((r) => r.y + r.h));
   return (
     <Dialog title="Ajustar espaços" close={close}>
       <p className="widget-intro">
-        Encaixe os quadros em faixas alinhadas. Música usa dois espaços de
-        atalho; controles e tarefas aproveitam a largura livre. Os 12 atalhos
-        continuam quadrados e o navegador usa o formato de 9 × 6 células.
+        Confira a distribuição antes de aplicar. Depois, use Desfazer ajuste no
+        topo do painel para recuperar as posições e os tamanhos anteriores.
       </p>
+      <label htmlFor="layout-composition">Composição do painel</label>
+      <select
+        id="layout-composition"
+        value={composition}
+        onChange={(e) => setComposition(e.target.value)}
+      >
+        <option value="reference">
+          Studio 1.1 ·{" "}
+          {page.buttons.length > 6 ? "até 12 atalhos" : "até 6 atalhos"}
+        </option>
+        <option value="free">
+          Encaixe compacto · somente itens existentes
+        </option>
+      </select>
       <div
         className="layout-preview"
         role="img"

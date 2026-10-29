@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { Monitor, RefreshCw } from "lucide-react";
 import { themes } from "../themes";
+import { APP_VERSION } from "../version";
 import Dialog from "./Dialog";
 import { api, desktop, type Backup } from "../api";
 import type { Config, Monitor as MonitorInfo } from "../model";
@@ -189,7 +190,7 @@ export default function Settings({
                 Uma cópia da gravação anterior é mantida automaticamente.
               </p>
               <code>{dataDir}</code>
-              <span>Deck Studio 1.0.0 · By Fagner Lemes</span>
+              <span>Deck Studio {APP_VERSION} · By Fagner Lemes</span>
             </section>
           </div>
           <div className="settings-column">

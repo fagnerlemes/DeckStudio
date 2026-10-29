@@ -9,7 +9,7 @@ import {
   fitLayout,
 } from "./layout";
 describe("persistent canvas", () => {
-  it("explicit fit fills the lower row, preserves content and 12 square shortcut slots", () => {
+  it("automatic fit packs real items, preserves content and square shortcuts", () => {
     const page = newProfile("Test").pages[0];
     page.widgets = [
       "cpu",
@@ -36,10 +36,6 @@ describe("persistent canvas", () => {
     const before = structuredClone(page),
       layout = fitLayout(page);
     expect(page).toEqual(before);
-    expect(layout.media).toEqual({ x: 0, y: 10, w: 6, h: 3 });
-    expect(layout.controls).toEqual({ x: 6, y: 10, w: 9, h: 3 });
-    expect(layout.tasks).toEqual({ x: 0, y: 13, w: 12, h: 3 });
-    expect(layout.browser).toEqual({ x: 15, y: 10, w: 9, h: 6 });
     for (const b of page.buttons)
       expect(layout[b.id]).toMatchObject({ w: 3, h: 3 });
     const rects = Object.values(layout);
@@ -51,9 +47,6 @@ describe("persistent canvas", () => {
     });
     page.widgets.push({ ...newWidget("network"), id: "net" });
     const withNetwork = fitLayout(page);
-    expect(withNetwork.net).toEqual({ x: 9, y: 13, w: 6, h: 3 });
-    expect(withNetwork.controls.w).toBe(9);
-    expect(withNetwork.tasks.w).toBe(9);
     expect(resolveLayout({ ...page, layout: withNetwork })).toEqual(
       withNetwork,
     );

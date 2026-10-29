@@ -28,8 +28,10 @@ import {
   Mic,
   MicOff,
   Globe,
+  MoreHorizontal,
 } from "lucide-react";
 import BrowserWidget from "./BrowserWidget";
+import Sparkline from "./Sparkline";
 import Dialog from "./Dialog";
 import { SystemActions } from "./SystemActions";
 import { desktop } from "../api";
@@ -286,33 +288,16 @@ function Metric({
     if (value !== null && state.metrics?.sampledAt)
       setHistory((h) => [...h.slice(-29), value]);
   }, [value, state.metrics?.sampledAt]);
-  const points = history
-    .map((v, i) => `${(i / 29) * 260},${62 - v * 0.56}`)
-    .join(" ");
   return (
     <div className="metric-body">
       <div className="metric-value">
         {value === null ? "—" : Math.round(value)}
         {value !== null && <span>%</span>}
       </div>
-      <svg
-        className="sparkline"
-        viewBox="0 0 260 68"
-        preserveAspectRatio="none"
-        role="img"
-        aria-label={`Histórico de ${kind.toUpperCase()}, até 30 leituras`}
-      >
-        <path d="M0 62 H260" className="chart-baseline" />
-        {history.length > 1 && (
-          <polyline
-            points={points}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            vectorEffect="non-scaling-stroke"
-          />
-        )}
-      </svg>
+      <Sparkline
+        values={history}
+        label={`Histórico de ${kind.toUpperCase()}, até 30 leituras`}
+      />
       <small className="metric-description">
         {!desktop
           ? "Leitura no aplicativo Windows"
@@ -701,6 +686,24 @@ export function transferRate(bytes: number | null | undefined): string {
   );
 }
 function NetworkWidget({ state }: { state: DeviceState }) {
+  const [history, setHistory] = useState<{ down: number[]; up: number[] }>({
+    down: [],
+    up: [],
+  });
+  useEffect(() => {
+    const metrics = state.metrics;
+    if (!metrics?.sampledAt) return;
+    setHistory((h) => ({
+      down:
+        metrics.downloadBps == null
+          ? h.down
+          : [...h.down.slice(-29), metrics.downloadBps],
+      up:
+        metrics.uploadBps == null
+          ? h.up
+          : [...h.up.slice(-29), metrics.uploadBps],
+    }));
+  }, [state.metrics]);
   return (
     <div
       className="network-rates"
@@ -716,6 +719,11 @@ function NetworkWidget({ state }: { state: DeviceState }) {
           Download
         </span>
         <strong>{transferRate(state.metrics?.downloadBps)}</strong>
+        <Sparkline
+          values={history.down}
+          label="Histórico de download"
+          ceiling={Math.max(1000, ...history.down)}
+        />
       </div>
       <div>
         <span>
@@ -723,6 +731,11 @@ function NetworkWidget({ state }: { state: DeviceState }) {
           Upload
         </span>
         <strong>{transferRate(state.metrics?.uploadBps)}</strong>
+        <Sparkline
+          values={history.up}
+          label="Histórico de upload"
+          ceiling={Math.max(1000, ...history.up)}
+        />
       </div>
       {state.errors.metrics && (
         <small role="alert">Não foi possível ler a rede.</small>
@@ -759,6 +772,16 @@ export function WidgetCard({
           </span>
           {name}
         </h2>
+        {!["calendar", "media", "browser"].includes(widget.kind) && (
+          <button
+            className="icon-button widget-options"
+            aria-label={`Opções de ${name}`}
+            title={`Opções de ${name}`}
+            onClick={resize}
+          >
+            <MoreHorizontal size={18} />
+          </button>
+        )}
       </header>
       {widget.kind === "browser" ? (
         <BrowserWidget
@@ -890,6 +913,10 @@ function StorageWidget({
     ? drives.find((d) => d.id === widget.drive)
     : drives.find((d) => d.id === "C:\\") || drives[0];
   const used = selected ? selected.totalBytes - selected.freeBytes : 0;
+  const percent =
+    selected && selected.totalBytes > 0
+      ? Math.round((used / selected.totalBytes) * 100)
+      : null;
   return (
     <div className="storage-widget">
       <select
@@ -914,20 +941,38 @@ function StorageWidget({
         )}
       </select>
       {selected ? (
-        <>
-          <div className="storage-value">
-            {capacity(selected.freeBytes)} <small>livres</small>
-          </div>
-          <progress
+        <div className="storage-summary">
+          <div
+            className="storage-gauge"
+            role="meter"
             aria-label="Espaço utilizado"
-            value={used}
-            max={selected.totalBytes}
-          />
-          <div className="storage-details">
-            <span>{capacity(used)} usados</span>
-            <span>{capacity(selected.totalBytes)} no total</span>
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent ?? undefined}
+          >
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="42" className="gauge-track" />
+              <circle
+                cx="50"
+                cy="50"
+                r="42"
+                className="gauge-value"
+                pathLength="100"
+                strokeDasharray={`${percent ?? 0} 100`}
+              />
+            </svg>
+            <strong>{percent ?? "—"}%</strong>
           </div>
-        </>
+          <div>
+            <div className="storage-value">
+              {capacity(selected.freeBytes)} <small>livres</small>
+            </div>
+            <div className="storage-details">
+              <span>{capacity(used)} usados</span>
+              <span>de {capacity(selected.totalBytes)} no total</span>
+            </div>
+          </div>
+        </div>
       ) : (
         <p className="sensor-detail">
           {!desktop

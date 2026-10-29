@@ -16,9 +16,11 @@ import {
   Trash2,
   X,
   AlertCircle,
+  Undo2,
 } from "lucide-react";
 import { listen } from "@tauri-apps/api/event";
 import { api, desktop } from "./api";
+import { APP_VERSION, APP_VERSION_LABEL } from "./version";
 import {
   id,
   addWidget,
@@ -37,9 +39,9 @@ import FitLayoutDialog from "./components/FitLayoutDialog";
 import { WidgetPicker } from "./components/Widgets";
 import { ClosePrompt, SystemActions } from "./components/SystemActions";
 import { useDevices } from "./devices";
-import TitleBar from "./components/TitleBar";
+import TitleBar, { WindowDragRegion } from "./components/TitleBar";
 import DeckCanvas from "./components/DeckCanvas";
-import { resolveLayout } from "./layout";
+import { resolveLayout, type Layout } from "./layout";
 
 type Modal =
   | { type: "button"; button?: DeckButton }
@@ -73,6 +75,9 @@ export default function App() {
   const busyRef = useRef(false);
   const [executing, setExecuting] = useState<string | null>(null);
   const [boardRevision, setBoardRevision] = useState(0);
+  const [layoutUndo, setLayoutUndo] = useState<
+    Record<string, { before: Layout; after: Layout }[]>
+  >({});
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(
     null,
   );
@@ -86,6 +91,12 @@ export default function App() {
   const profile = config?.profiles.find((p) => p.id === config.activeProfileId);
   const page = profile?.pages.find((p) => p.id === profile.activePageId);
   const deviceState = useDevices(page?.widgets || []);
+  const previousFit = page && layoutUndo[page.id]?.at(-1);
+  const canUndoFit = !!(
+    page &&
+    previousFit &&
+    JSON.stringify(resolveLayout(page)) === JSON.stringify(previousFit.after)
+  );
   useEffect(() => {
     if (!desktop) return;
     let alive = true;
@@ -358,8 +369,42 @@ export default function App() {
         } as CSSProperties
       }
     >
-      <TitleBar fullscreen={config.fullscreen} />
       <div className="app-shell canvas-layout">
+        <svg
+          className="ambient-ribbons"
+          viewBox="0 0 600 1000"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="ribbon-light" x1="0" y1="0" x2="1" y2="1">
+              <stop stopColor="var(--ambient)" stopOpacity=".9" />
+              <stop offset=".48" stopColor="#96dcff" stopOpacity=".36" />
+              <stop offset="1" stopColor="var(--ambient)" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M-80 340 C90 570 180 420 640 880 L640 1000 C220 560 70 740 -80 540Z"
+            fill="url(#ribbon-light)"
+          />
+          <path
+            d="M-60 420 C160 640 180 420 640 880"
+            fill="none"
+            stroke="#9bd7ff"
+            strokeOpacity=".35"
+          />
+          <path
+            d="M-70 680 C150 380 310 820 660 850 L660 1050 C320 1060 200 600 -70 850Z"
+            fill="url(#ribbon-light)"
+            opacity=".45"
+          />
+          <path
+            d="M-70 680 C150 380 310 820 660 850"
+            fill="none"
+            stroke="var(--ambient)"
+            strokeOpacity=".9"
+          />
+        </svg>
         <aside className="sidebar">
           <div className="brand">
             <span className="brand-mark">
@@ -421,18 +466,21 @@ export default function App() {
             </div>
             <button
               className="profile-button"
+              aria-label="Configurações"
               onClick={() => openModal({ type: "settings" })}
             >
               <Settings2 size={20} />
               <span>Configurações</span>
             </button>
             <div className="signature">
-              By Fagner Lemes <span>v1.0.0</span>
+              By Fagner Lemes{" "}
+              <span title={APP_VERSION}>{APP_VERSION_LABEL}</span>
             </div>
           </div>
         </aside>
         <div className="workspace">
           <header className="topbar">
+            <WindowDragRegion fullscreen={config.fullscreen} />
             <label className="search">
               <Search size={19} />
               <input
@@ -475,6 +523,7 @@ export default function App() {
                   <Maximize2 size={20} />
                 )}
               </button>
+              <TitleBar fullscreen={config.fullscreen} />
             </div>
           </header>
           {!desktop && (
@@ -518,6 +567,34 @@ export default function App() {
                 </button>
               </div>
               <div className="heading-actions">
+                {canUndoFit && (
+                  <button
+                    className="secondary undo-layout"
+                    disabled={busy}
+                    title="Restaurar posições e tamanhos anteriores"
+                    aria-label="Desfazer ajuste"
+                    onClick={async () => {
+                      if (!previousFit) return;
+                      if (
+                        await commit(
+                          pageConfig((p) => ({
+                            ...p,
+                            layout: previousFit.before,
+                          })),
+                          "Distribuição anterior restaurada",
+                        )
+                      ) {
+                        setLayoutUndo((h) => ({
+                          ...h,
+                          [page.id]: h[page.id].slice(0, -1),
+                        }));
+                      }
+                    }}
+                  >
+                    <Undo2 size={17} />
+                    <span>Desfazer ajuste</span>
+                  </button>
+                )}
                 <button
                   className="secondary"
                   aria-label="Ajustar espaços"
@@ -744,12 +821,28 @@ export default function App() {
             page={page}
             busy={busy}
             close={closeModal}
-            save={(next) =>
-              commit(
+            save={async (next) => {
+              const before = resolveLayout(page),
+                after = resolveLayout(next);
+              if (JSON.stringify(before) === JSON.stringify(after)) {
+                notify("O painel já está nessa distribuição");
+                return true;
+              }
+              const saved = await commit(
                 pageConfig(() => next),
-                "Espaços ajustados",
-              )
-            }
+                "Espaços ajustados · Você pode desfazer no topo do painel",
+              );
+              if (saved) {
+                setLayoutUndo((h) => ({
+                  ...h,
+                  [page.id]: [
+                    ...(canUndoFit ? h[page.id] : []),
+                    { before, after },
+                  ].slice(-10),
+                }));
+              }
+              return saved;
+            }}
           />
         )}
         {modal?.type === "widgets" && (

@@ -1,13 +1,21 @@
 use crate::model::{BrowserSettings, WidgetKind};
 use serde::{Deserialize, Serialize};
-use std::{collections::HashMap, sync::Mutex};
+use std::{
+    collections::HashMap,
+    sync::Mutex,
+    time::{Duration, Instant},
+};
 use tauri::{
     webview::{NewWindowResponse, PageLoadEvent, PermissionResponse, WebviewBuilder},
-    Manager,
+    Emitter, Manager,
 };
 
 const LABEL: &str = "browser-surface";
+const EXIT_LABEL: &str = "browser-video-exit";
 pub fn close_active(app: &tauri::AppHandle) {
+    if let Some(view) = app.get_webview(EXIT_LABEL) {
+        let _ = view.close();
+    }
     if let Some(view) = app.get_webview(LABEL) {
         let _ = view.close();
     }
@@ -20,6 +28,10 @@ struct Session {
     status: Status,
     last_urls: HashMap<String, String>,
     loaded: bool,
+    bounds: Option<Bounds>,
+    visible: bool,
+    exit_until: Option<Instant>,
+    exit_held: bool,
 }
 #[derive(Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -29,8 +41,10 @@ pub struct Status {
     title: String,
     loading: bool,
     error: String,
+    fullscreen: bool,
+    exit_visible: bool,
 }
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 pub struct Bounds {
     x: f64,
     y: f64,
@@ -144,6 +158,178 @@ fn update(app: &tauri::AppHandle, f: impl FnOnce(&mut Status)) {
         f(&mut state.status);
     }
 }
+fn refresh_exit(app: &tauri::AppHandle) {
+    let Some(overlay) = app.get_webview(EXIT_LABEL) else {
+        return;
+    };
+    let Ok(mut guard) = app.state::<BrowserState>().inner().0.lock() else {
+        return;
+    };
+    let visible = guard.status.fullscreen
+        && guard.visible
+        && (guard.exit_held || guard.exit_until.is_some_and(|until| until > Instant::now()));
+    guard.status.exit_visible = visible;
+    let bounds = guard.bounds.clone();
+    drop(guard);
+    if visible {
+        if let Some(b) = bounds {
+            let _ = overlay.set_bounds(tauri::Rect {
+                position: tauri::LogicalPosition::new(b.x + b.width - 56.0, b.y + 8.0).into(),
+                size: tauri::LogicalSize::new(48.0, 48.0).into(),
+            });
+            let _ = overlay.show();
+        }
+    } else {
+        let _ = overlay.hide();
+    }
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct VideoUiMessage {
+    kind: String,
+}
+// A remote page can reveal the icon only. Exit/hover are accepted exclusively
+// from our local overlay, which cannot navigate or invoke Tauri commands.
+#[cfg(windows)]
+fn video_messages(
+    app: &tauri::AppHandle,
+    view: &tauri::Webview,
+    id: &str,
+    local: bool,
+) -> Result<(), String> {
+    let app = app.clone();
+    let id = id.to_owned();
+    view.with_webview(move |platform| unsafe {
+        let Ok(core) = platform.controller().CoreWebView2() else { return };
+        let callback = webview2_com::WebMessageReceivedEventHandler::create(Box::new(move |_, args| {
+            let Some(args) = args else { return Ok(()) };
+            let mut raw = windows::core::PWSTR::null();
+            if args.WebMessageAsJson(&mut raw).is_err() { return Ok(()) }
+            let text = webview2_com::CoTaskMemPWSTR::from(raw).to_string();
+            if text.len() > 120 { return Ok(()) }
+            // Wry's shared message handler requires a string payload; other
+            // WebView2 handlers must not receive an object and abort dispatch.
+            let Ok(encoded) = serde_json::from_str::<String>(&text) else { return Ok(()) };
+            let Ok(message) = serde_json::from_str::<VideoUiMessage>(&encoded) else { return Ok(()) };
+            let state = app.state::<BrowserState>();
+            let Ok(mut guard) = state.0.lock() else { return Ok(()) };
+            if guard.status.id != id || !guard.status.fullscreen { return Ok(()) }
+            match (local, message.kind.as_str()) {
+                (false, "deck-studio:reveal-video-exit") | (true, "release") => {
+                    guard.exit_until = Some(Instant::now() + Duration::from_millis(3500));
+                    guard.exit_held = false;
+                },
+                (true, "hold") => guard.exit_held = true,
+                (true, "exit") => {
+                    drop(guard);
+                    if let Some(view) = app.get_webview(LABEL) {
+                        let _ = view.eval("if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})");
+                        let _ = view.set_focus();
+                    }
+                    return Ok(());
+                },
+                _ => return Ok(()),
+            }
+            drop(guard);
+            refresh_exit(&app);
+            Ok(())
+        }));
+        let mut token = 0;
+        let _ = core.add_WebMessageReceived(&callback, &mut token);
+    }).map_err(|e| e.to_string())
+}
+#[cfg(windows)]
+fn create_exit_overlay(app: &tauri::AppHandle, widget_id: &str) -> Result<(), String> {
+    if let Some(old) = app.get_webview(EXIT_LABEL) {
+        old.close().map_err(|e| e.to_string())?;
+    }
+    let origin = app
+        .get_webview("main")
+        .ok_or("Painel indisponível")?
+        .url()
+        .map_err(|e| e.to_string())?
+        .origin();
+    let builder = WebviewBuilder::new(
+        EXIT_LABEL,
+        tauri::WebviewUrl::App("browser-exit.html".into()),
+    )
+    .transparent(true)
+    .disable_drag_drop_handler()
+    .on_navigation(move |u| u.origin() == origin && u.path() == "/browser-exit.html")
+    .on_new_window(|_, _| NewWindowResponse::Deny)
+    .on_permission_request(|_, _| PermissionResponse::Deny)
+    .on_download(|_, _| false);
+    let view = app
+        .get_window("main")
+        .ok_or("Painel indisponível")?
+        .add_child(
+            builder,
+            tauri::LogicalPosition::new(-100.0, -100.0),
+            tauri::LogicalSize::new(48.0, 48.0),
+        )
+        .map_err(|e| e.to_string())?;
+    view.hide().map_err(|e| e.to_string())?;
+    video_messages(app, &view, widget_id, true)
+}
+// Observe the real child state without giving remote pages any native IPC capability.
+#[cfg(windows)]
+fn observe_fullscreen(
+    app: &tauri::AppHandle,
+    view: &tauri::Webview,
+    widget_id: &str,
+) -> Result<(), String> {
+    let app = app.clone();
+    let id = widget_id.to_owned();
+    view.with_webview(move |platform| {
+        let registration = (|| -> windows::core::Result<()> {
+            let core = unsafe { platform.controller().CoreWebView2()? };
+            let callback_app = app.clone();
+            let callback_id = id.clone();
+            let handler = webview2_com::ContainsFullScreenElementChangedEventHandler::create(
+                Box::new(move |sender, _| {
+                    let mut fullscreen = windows::core::BOOL::default();
+                    unsafe {
+                        sender
+                            .ok_or_else(windows::core::Error::empty)?
+                            .ContainsFullScreenElement(&mut fullscreen)?;
+                    }
+                    let mut active = false;
+                    update(&callback_app, |s| {
+                        if s.id == callback_id {
+                            s.fullscreen = fullscreen.as_bool();
+                            active = true;
+                        }
+                    });
+                    if active {
+                        if let Ok(mut guard) = callback_app.state::<BrowserState>().inner().0.lock() {
+                            guard.exit_held = false;
+                            guard.exit_until = Some(Instant::now() + Duration::from_millis(3500));
+                        }
+                        refresh_exit(&callback_app);
+                        let _ = callback_app.emit_to(
+                            "main",
+                            "browser-fullscreen",
+                            serde_json::json!({ "id": callback_id, "fullscreen": fullscreen.as_bool() }),
+                        );
+                    }
+                    Ok(())
+                }),
+            );
+            let mut token = 0;
+            unsafe { core.add_ContainsFullScreenElementChanged(&handler, &mut token)? };
+            // WebView2 retains the handler and releases it with the child WebView.
+            Ok(())
+        })();
+        if registration.is_err() {
+            update(&app, |s| {
+                if s.id == id {
+                    s.error = "Não foi possível ativar o modo de vídeo ampliado.".into();
+                }
+            });
+        }
+    })
+    .map_err(|e| e.to_string())
+}
 #[tauri::command]
 pub async fn browser_attach(
     app: tauri::AppHandle,
@@ -208,6 +394,7 @@ pub async fn browser_attach(
     let builder = WebviewBuilder::new(LABEL, tauri::WebviewUrl::External(validate_url(&start)?))
         .data_directory(path.parent().unwrap().join("browser-data"))
         .disable_drag_drop_handler()
+        .initialization_script_for_all_frames(include_str!("browser_fullscreen.js"))
         .on_navigation(move |u| {
             let result = validate_url(u.as_str());
             if let Err(e) = &result {
@@ -250,6 +437,12 @@ pub async fn browser_attach(
         )
         .map_err(|e| e.to_string())?;
     webview.set_zoom(config.zoom).map_err(|e| e.to_string())?;
+    #[cfg(windows)]
+    {
+        observe_fullscreen(&app, &webview, &widget_id)?;
+        video_messages(&app, &webview, &widget_id, false)?;
+        create_exit_overlay(&app, &widget_id)?;
+    }
     browser_snapshot(app, widget_id)
 }
 #[tauri::command]
@@ -269,6 +462,10 @@ pub fn browser_bounds(
     if state.id != widget_id {
         return Ok(());
     }
+    if let Ok(mut guard) = app.state::<BrowserState>().inner().0.lock() {
+        guard.bounds = Some(bounds.clone());
+        guard.visible = visible;
+    }
     if let Some(w) = app.get_webview(LABEL) {
         if visible {
             settings(&app, &widget_id)?;
@@ -278,11 +475,13 @@ pub fn browser_bounds(
             w.hide().map_err(|e| e.to_string())?;
         }
     }
+    refresh_exit(&app);
     Ok(())
 }
 #[tauri::command]
 pub fn browser_snapshot(app: tauri::AppHandle, widget_id: String) -> Result<Status, String> {
     settings(&app, &widget_id)?;
+    refresh_exit(&app);
     let mut status = app
         .state::<BrowserState>()
         .0
@@ -353,6 +552,9 @@ pub fn browser_close(app: tauri::AppHandle, widget_id: String) -> Result<(), Str
         .status
         .clone();
     if status.id == widget_id {
+        if let Some(view) = app.get_webview(EXIT_LABEL) {
+            let _ = view.close();
+        }
         if let Some(w) = app.get_webview(LABEL) {
             if let Ok(url) = w.url() {
                 let _ = remember(&app, &widget_id, url.as_str());

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import {
   ArrowLeft,
   ArrowRight,
@@ -20,6 +21,7 @@ type Status = {
   title: string;
   loading: boolean;
   error: string;
+  fullscreen: boolean;
 };
 // Serialize native surface replacement across page switches, retries and StrictMode.
 let lifecycle: Promise<unknown> = Promise.resolve();
@@ -46,6 +48,7 @@ export default function BrowserWidget({
     title: "",
     loading: false,
     error: "",
+    fullscreen: false,
   });
   const [address, setAddress] = useState(widget.browser.homeUrl);
   const focused = useRef(false);
@@ -57,6 +60,21 @@ export default function BrowserWidget({
   const [suspended, setSuspended] = useState(false);
   const organizingRef = useRef(organizing);
   organizingRef.current = organizing;
+  useEffect(() => {
+    if (!desktop) return;
+    let disposed = false;
+    const unlisten = listen<{ id: string; fullscreen: boolean }>(
+      "browser-fullscreen",
+      ({ payload }) => {
+        if (!disposed && payload.id === widget.id)
+          setStatus((s) => ({ ...s, fullscreen: payload.fullscreen }));
+      },
+    );
+    return () => {
+      disposed = true;
+      void unlisten.then((stop) => stop());
+    };
+  }, [widget.id]);
   useEffect(() => {
     if (!desktop) return;
     let stopped = false,
@@ -192,7 +210,7 @@ export default function BrowserWidget({
   };
   return (
     <div
-      className={`browser-widget ${widget.browser.fill ? "browser-fill" : ""}`}
+      className={`browser-widget ${widget.browser.fill ? "browser-fill" : ""} ${status.fullscreen && !organizing ? "browser-immersive" : ""}`}
     >
       <form
         className="browser-toolbar"
@@ -205,6 +223,10 @@ export default function BrowserWidget({
           }
         }}
       >
+        <span className="browser-caption">
+          <Globe size={23} />
+          <strong>Navegador</strong>
+        </span>
         <button
           type="button"
           className="icon-button"
