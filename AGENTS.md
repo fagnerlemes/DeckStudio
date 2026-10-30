@@ -2,6 +2,13 @@
 
 Este aplicativo tem repositório próprio nesta pasta. As instruções do diretório pai específicas do TelaSync não mudam a raiz nem os arquivos do Deck Studio.
 
+## Publicação GitHub concluída — 30/10/2026
+
+- `https://github.com/fagnerlemes/DeckStudio` é o repositório público de **distribuição**, com README, capturas e Releases. Não enviar para ele o código proprietário, o histórico Git local, dados pessoais ou chaves privadas.
+- As novas versões 1.0.0 e 1.0.1 estão publicadas; 1.0.1 é a Latest estável. O canal `releases/latest/download/latest.json` foi conferido anonimamente e o atualizador apresentado como 1.0.0 baixou a 1.0.1 e validou sua assinatura, sem instalar na máquina do usuário.
+- A consulta de atualizações é manual em Configurações → Atualizações → Verificar atualizações. Não afirmar que existe consulta automática na abertura.
+- Evidências e continuidade: `docs/PUBLICACAO-GITHUB.md`. Este estado substitui as pendências de publicação mencionadas nos registros históricos abaixo; os pacotes originais continuam intactos.
+
 ## Correção 1.0.1 — 30/10/2026
 
 - A versão atual corrige o bloqueio na confirmação de sensores, acrescenta testes de seleção AMD e define a abertura em 1600 × 900 em Full HD/100%, adaptada à área de trabalho. Geometria manual fica em `window-state.json`, fora do backup exportável do painel.
@@ -10,7 +17,7 @@ Este aplicativo tem repositório próprio nesta pasta. As instruções do diret�
 - Instalador completo e patch verdadeiro da **nova** 1.0.0 de 30/10/2026. O hash da base correta está em `scripts/build-patch-1.0.1.ps1`; a edição legada de mesmo número deve ser recusada.
 - Validação: `docs/VALIDATION-1.0.1.md`. Preparação: `scripts/prepare-release-101.mjs`. O teste do instalador usa a versão do manifesto e aceita `-BaseVersion`; os scripts da 1.0.0 legada continuam históricos.
 - O leitor/sensores não mudou de versão nem de arquivos: o recurso `sensors-1.0.0` permanece intencionalmente. A confirmação de instalação é assíncrona; não reintroduzir `blocking_show` na thread principal.
-- AMD físico e o computador Intel/NVIDIA que relatou a falha ainda precisam de validação do usuário. GitHub continua pendente de publicação.
+- AMD físico e o computador Intel/NVIDIA que relatou a falha ainda precisam de validação do usuário. O canal GitHub foi publicado e validado conforme o registro acima.
 
 ## Organização atual do Drive — 30/10/2026
 

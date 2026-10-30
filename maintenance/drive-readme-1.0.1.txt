@@ -24,8 +24,17 @@ Oficial - DeckStudio-1.0.0: nova edição anterior de 30/10/2026.
 1.0.0-legado-20261029: edição histórica anterior de mesmo número.
 
 ATUALIZAÇÕES
-O atualizador está incluído. A publicação no GitHub permanece pendente;
-os pacotes podem ser instalados e utilizados localmente.
+As versões 1.0.0 e 1.0.1 estão publicadas no GitHub:
+https://github.com/fagnerlemes/DeckStudio/releases
+
+Na versão 1.0.0, abra Configurações > Atualizações > Verificar atualizações.
+A consulta é manual; não ocorre automaticamente ao abrir. Depois escolha
+Baixar atualização e Instalar e reiniciar. Perfis e dados locais são preservados.
+O download público da 1.0.1 e sua assinatura foram validados sem instalar
+automaticamente na máquina do usuário.
+
+Os documentos dentro das pastas de versão registram o estado no empacotamento.
+Este guia registra a publicação posterior; os pacotes e hashes são os originais.
 
 Esta pasta é destinada à distribuição. Código-fonte, chave de assinatura,
 backups e dados pessoais permanecem no projeto local.

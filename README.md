@@ -1,6 +1,8 @@
 # Deck Studio
 
-**Versão atual: 1.0.1, de 30/10/2026.** Corrige a confirmação de sensores, define a janela inicial em 1600 × 900 adaptada à tela, preserva a geometria manual e deixa dois espaços utilizáveis no painel novo. Instalador completo e patch da nova edição 1.0.0. Veja as [instruções](docs/RELEASE-1.0.1.md) e a [validação](docs/VALIDATION-1.0.1.md). O canal GitHub continua pendente de publicação; AMD físico e o computador que apresentou a falha precisam de confirmação no uso.
+**Versão atual: 1.0.1, de 30/10/2026.** Corrige a confirmação de sensores, define a janela inicial em 1600 × 900 adaptada à tela, preserva a geometria manual e deixa dois espaços utilizáveis no painel novo. Instalador completo e patch da nova edição 1.0.0. Veja as [instruções](docs/RELEASE-1.0.1.md) e a [validação](docs/VALIDATION-1.0.1.md). O [canal público GitHub](https://github.com/fagnerlemes/DeckStudio/releases/latest) está publicado e validado; AMD físico e o computador que apresentou a falha precisam de confirmação no uso.
+
+**Atualização pelo programa:** Configurações → Atualizações → Verificar atualizações → Baixar atualização → Instalar e reiniciar. A consulta é manual. A [validação pública](docs/PUBLICACAO-GITHUB.md) conferiu os 22 anexos originais das duas versões e o download assinado da 1.0.1 para um cliente 1.0.0, sem alterar a instalação ativa.
 
 **Pasta oficial no Drive:** `G:\Meu Drive\PROGRAMAS\Deck Studio\Oficial - DeckStudio-1.0.1`, no mesmo padrão das entregas anteriores. A nova edição 1.0.0 e a pasta histórica `1.0.0-legado-20261029` estão preservadas.
 
@@ -10,7 +12,7 @@ Os [refinamentos mais recentes da prévia](docs/evolution-1.1.0/REFINAMENTOS-ETA
 
 **Histórico das prévias:** o refinamento anterior à renumeração foi `1.1.0-alpha.4.2`, no branch `codex/evolution-1.1.0`. Os [ajustes da etapa 4](docs/evolution-1.1.0/AJUSTES-ETAPA-4.md) acrescentam widgets compactos, configurações com categorias e prévia de sliders, capa nativa e preferência por Spotify. A [etapa 4](docs/evolution-1.1.0/ETAPA-4.md) entrega três temas, vidro translúcido ajustável, personalização por quadro e imagem de fundo incluída no backup. Mantém a [busca de logos coloridos](docs/evolution-1.1.0/ICONES-COLORIDOS.md), a [edição reversível da etapa 3](docs/evolution-1.1.0/ETAPA-3.md), o [controle de aplicativos e temperaturas combinadas da etapa 2](docs/evolution-1.1.0/ETAPA-2.md) e a [composição da etapa 1](docs/evolution-1.1.0/ETAPA-1.md). Consulte o [plano completo](docs/PLAN-1.1.0.md). Esses documentos preservam os marcos anteriores à nova edição 1.0.0. Para abrir a compilação local com dados separados, execute **Abrir prévia 1.1.cmd**.
 
-**Fechamento das etapas 5 e 6:** atualizador implementado, instalador e fluxo assinado testados em instalação isolada, backup pessoal conferido e transferência do navegador validada. Falta publicar e conferir o canal no GitHub. Spotify real, toque e DPI físico continuam explicitamente pendentes. A assinatura privada e os dados pessoais ficam em `maintenance/private`, fora do Git e da distribuição. Para instalar neste computador preservando a prévia, execute **Instalar Deck Studio 1.0.0 com meu painel.cmd**.
+**Fechamento das etapas 5 e 6:** atualizador implementado, instalador e fluxo assinado testados em instalação isolada, backup pessoal conferido e transferência do navegador validada. Canal GitHub publicado e conferido. Spotify real, toque e DPI físico continuam explicitamente pendentes. A assinatura privada e os dados pessoais ficam em `maintenance/private`, fora do Git e da distribuição. O script **Instalar Deck Studio 1.0.0 com meu painel.cmd** permanece como procedimento local histórico daquela instalação.
 
 Os documentos de [novidades, sensores e atualização por patch](docs/RELEASE-1.0.0.md) e [validação](docs/VALIDATION-1.0.0.md) registram a 1.0.0 anterior. Não descrevem os pacotes do novo lançamento. Veja também as [possibilidades futuras](docs/XENEON-IDEAS.md).
 
@@ -128,11 +130,11 @@ O instalador será gerado em `src-tauri/target/release/bundle/nsis/`. O executá
 
 ### Pacotes das próximas versões
 
-A nova 1.0.0 tem **instalador completo `.exe`, sem patch**, por decisão do usuário em 30/10/2026. O backup pessoal está separado dos pacotes públicos. O atualizador foi implementado e testado localmente; falta publicar o canal GitHub. Pacotes, instruções e hashes ficam em `output/<versão>/`, com cópia verificada em `G:\Meu Drive\PROGRAMAS\Deck Studio\<versão>`. A distribuição anterior de mesmo número está identificada como `1.0.0-legado-20261029`. Preserve as distribuições e bases úteis, sem mover a raiz de desenvolvimento.
+A nova 1.0.0 tem **instalador completo `.exe`, sem patch**, por decisão do usuário em 30/10/2026. A 1.0.1 inclui instalador e patch verdadeiro dessa nova 1.0.0. O backup pessoal está separado dos pacotes públicos. O atualizador e o canal GitHub estão publicados e validados. Pacotes, instruções e hashes ficam em `output/<versão>/`, com cópia verificada em `G:\Meu Drive\PROGRAMAS\Deck Studio\Oficial - DeckStudio-<versão>`. A distribuição anterior de mesmo número está identificada como `1.0.0-legado-20261029`. Preserve as distribuições e bases úteis, sem mover a raiz de desenvolvimento.
 
 ### Código e dados
 
-Este diretório tem seu próprio repositório Git. Versione fontes, `package-lock.json` e `Cargo.lock`; não versione `node_modules`, builds nem dados pessoais. Um workflow Windows em `.github/workflows/windows.yml` verifica e empacota o projeto quando enviado a um repositório remoto. Nenhum remoto é presumido ou publicado automaticamente.
+Este diretório tem seu próprio repositório Git. Versione fontes, `package-lock.json` e `Cargo.lock`; não versione `node_modules`, builds nem dados pessoais. Um workflow Windows em `.github/workflows/windows.yml` verifica e empacota o projeto quando enviado a um repositório remoto apropriado. O repositório público `fagnerlemes/DeckStudio` é exclusivo de distribuição e documentação: não enviar para ele estas fontes ou o histórico local.
 
 Configurações e caminhos de aplicativos são locais ao usuário. Transferir o código via Git não transfere esses dados. Use **Configurações → Backup do painel** para exportar/restaurar perfis, layouts, imagens, tarefas e preferências. A restauração preserva o monitor e a inicialização do computador atual; logins dos sites ficam no computador. Para uma cópia manual completa, feche o aplicativo e copie a pasta de dados indicada em Configurações.
 
