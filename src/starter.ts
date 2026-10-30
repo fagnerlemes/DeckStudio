@@ -37,5 +37,19 @@ export function starterPage(page: Page): Page {
     ] as const
   ).map(newWidget);
   const next = { ...page, buttons, widgets };
-  return { ...next, layout: referenceLayout(next) };
+  const layout = referenceLayout(next);
+  // A complete first-run composition with exactly two usable 3 × 3 shortcut slots.
+  // Existing pages are never passed through this initializer.
+  const top = {
+    cpu: { x: 0, y: 0, w: 3, h: 4 },
+    gpu: { x: 3, y: 0, w: 3, h: 4 },
+    ram: { x: 6, y: 0, w: 3, h: 4 },
+    calendar: { x: 9, y: 0, w: 9, h: 4 },
+    tasks: { x: 18, y: 0, w: 6, h: 4 },
+  };
+  for (const widget of widgets) {
+    if (widget.kind in top)
+      layout[widget.id] = top[widget.kind as keyof typeof top];
+  }
+  return { ...next, layout };
 }

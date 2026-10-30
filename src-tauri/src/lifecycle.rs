@@ -52,7 +52,7 @@ pub fn restore(app: &tauri::AppHandle) {
             .ok()
             .and_then(|s| s.as_ref().ok().and_then(|s| s.config.clone()));
         if let Some(c) = config {
-            let _ = crate::display::apply(&w, c.monitor.as_deref(), c.fullscreen);
+            let _ = crate::display::reveal(&w, c.monitor.as_deref(), c.fullscreen);
         }
         let _ = w.show();
         let _ = w.unminimize();
@@ -79,6 +79,9 @@ pub fn setup(app: &tauri::AppHandle) -> tauri::Result<()> {
                     restore(app);
                     let _ = app.emit("close-requested", ());
                 } else {
+                    if let Some(window) = app.get_window("main") {
+                        crate::window_placement::record(&window);
+                    }
                     app.exit(0);
                 }
             }
@@ -100,6 +103,7 @@ pub fn setup(app: &tauri::AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 pub fn on_close(window: &tauri::Window, api: &tauri::CloseRequestApi) {
+    crate::window_placement::record(window);
     if EDITING.load(Ordering::Relaxed) {
         api.prevent_close();
         let _ = window.emit("close-requested", ());
@@ -135,6 +139,7 @@ pub fn close_panel(
     window: tauri::Window,
     behavior: CloseBehavior,
 ) -> Result<(), String> {
+    crate::window_placement::record(&window);
     match behavior {
         CloseBehavior::Tray => window.hide().map_err(|e| e.to_string()),
         CloseBehavior::Exit => {

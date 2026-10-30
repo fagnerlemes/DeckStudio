@@ -34,6 +34,7 @@ import {
   type Config,
   type DeckButton,
   type Page,
+  type GridRect,
 } from "./model";
 import { Icon } from "./components/Icon";
 import Dialog from "./components/Dialog";
@@ -45,7 +46,7 @@ import { ClosePrompt, SystemActions } from "./components/SystemActions";
 import { useDevices } from "./devices";
 import TitleBar, { WindowDragRegion } from "./components/TitleBar";
 import DeckCanvas from "./components/DeckCanvas";
-import { resolveLayout, type Layout } from "./layout";
+import { resolveLayout, free, type Layout } from "./layout";
 import {
   beginEdit,
   edit,
@@ -60,7 +61,7 @@ import { appearanceStyle, AppearanceContext } from "./appearance";
 import CopyItemDialog from "./components/CopyItemDialog";
 
 type Modal =
-  | { type: "button"; button?: DeckButton }
+  | { type: "button"; button?: DeckButton; slot?: GridRect }
   | { type: "settings" }
   | { type: "widgets" }
   | { type: "fit" }
@@ -822,7 +823,7 @@ export default function App() {
                 save={(next) => commit(pageConfig(() => next))}
                 execute={(b) => void execute(b)}
                 editButton={(b) => openModal({ type: "button", button: b })}
-                addButton={() => openModal({ type: "button" })}
+                addButton={(slot) => openModal({ type: "button", slot })}
                 context={context}
                 copyItem={(itemId) => openModal({ type: "copy", itemId })}
               />
@@ -1049,6 +1050,12 @@ export default function App() {
                     buttons: modal.button
                       ? p.buttons.map((b) => (b.id === button.id ? button : b))
                       : [...p.buttons, button],
+                    layout:
+                      !modal.button &&
+                      modal.slot &&
+                      free(resolveLayout(p), modal.slot)
+                        ? { ...resolveLayout(p), [button.id]: modal.slot }
+                        : p.layout,
                   })),
                   "Botão salvo",
                 )

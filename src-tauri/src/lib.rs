@@ -14,6 +14,7 @@ mod network;
 mod storage;
 mod system;
 mod updates;
+mod window_placement;
 use model::Config;
 use std::sync::Mutex;
 use tauri::{Manager, State, Window};
@@ -156,6 +157,7 @@ fn list_monitors(window: Window) -> Result<Vec<display::DisplayInfo>, String> {
 }
 #[tauri::command]
 fn set_display(window: Window, monitor: Option<String>, fullscreen: bool) -> Result<(), String> {
+    window_placement::record(&window);
     display::apply(&window, monitor.as_deref(), fullscreen)
 }
 #[tauri::command]
@@ -203,7 +205,9 @@ pub fn run() {
                 .unwrap_or(data_dir);
             let store = data_dir.and_then(storage::Store::open);
             let config = store.as_ref().ok().and_then(|s| s.config.clone());
+            let geometry_dir = store.as_ref().ok().map(|s| s.dir.clone());
             app.manage(AppState(Mutex::new(store)));
+            window_placement::init(app.handle(), geometry_dir);
             app.manage(browser::BrowserState::default());
             lifecycle::setup(app.handle())?;
             if let Some(window) = app.get_window("main") {

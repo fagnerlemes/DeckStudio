@@ -1,7 +1,9 @@
-param([string]$Root = (Split-Path $PSScriptRoot -Parent))
+param([string]$Root = (Split-Path $PSScriptRoot -Parent), [string]$BaseVersion = '1.0.0')
 $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path -LiteralPath $Root).Path
-$testRoot = Join-Path $Root ('test-results\official100-' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())
+$version = (Get-Content -LiteralPath (Join-Path $Root 'package.json') -Raw | ConvertFrom-Json).version
+if ($version -notmatch '^\d+\.\d+\.\d+$' -or $BaseVersion -notmatch '^\d+\.\d+\.\d+$') { throw 'Versão inválida.' }
+$testRoot = Join-Path $Root ('test-results\official' + $version.Replace('.', '') + '-' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())
 $install = Join-Path $testRoot 'installation'
 if (![IO.Path]::GetFullPath($install).StartsWith($Root + '\test-results\', [StringComparison]::OrdinalIgnoreCase)) { throw 'Destino de teste inválido.' }
 New-Item -ItemType Directory -Path $install -Force | Out-Null
@@ -23,7 +25,7 @@ $oldInstall = ($snapshots[0].Values | Where-Object Name -eq '').Value
 $protectedFiles = @((Join-Path $env:LOCALAPPDATA 'com.fagnerlemes.deckstudio\config.json'))
 if ($oldInstall) { $protectedFiles += Join-Path $oldInstall 'deck-studio.exe' }
 $protected = @($protectedFiles | Where-Object { Test-Path -LiteralPath $_ } | ForEach-Object { [pscustomobject]@{path=$_;hash=(Get-FileHash -LiteralPath $_).Hash} })
-$installer = Join-Path $Root 'src-tauri\target\release\bundle\nsis\Deck Studio_1.0.0_x64-setup.exe'
+$installer = Join-Path $Root "src-tauri\target\release\bundle\nsis\Deck Studio_${version}_x64-setup.exe"
 $checks = [Collections.Generic.List[string]]::new()
 function Wait-IsolatedInstaller {
     $deadline = [DateTime]::UtcNow.AddSeconds(120)
@@ -42,7 +44,7 @@ try {
     if (!$process.WaitForExit(120000)) { throw 'Instalador não concluiu no tempo esperado.' }
     if ($process.ExitCode -ne 0) { throw "Instalador retornou $($process.ExitCode)." }
     $exe = Join-Path $install 'deck-studio.exe'
-    if ((Get-Item -LiteralPath $exe).VersionInfo.FileVersion -ne '1.0.0') { throw 'Versão do executável instalada divergente.' }
+    if ((Get-Item -LiteralPath $exe).VersionInfo.FileVersion -ne $version) { throw 'Versão do executável instalada divergente.' }
     if (!(Test-Path -LiteralPath (Join-Path $install 'uninstall.exe'))) { throw 'Desinstalador ausente.' }
     foreach ($sensor in Get-ChildItem -LiteralPath (Join-Path $Root 'src-tauri\sensors') -File) {
         if ((Get-FileHash -LiteralPath (Join-Path $install ('sensors-1.0.0\' + $sensor.Name))).Hash -ne (Get-FileHash -LiteralPath $sensor.FullName).Hash) { throw 'Leitor integrado divergente.' }
@@ -53,9 +55,9 @@ try {
     New-Item -ItemType Directory -Path $staging | Out-Null
     Copy-Item -LiteralPath $exe,(Join-Path $install 'uninstall.exe') -Destination $staging
     # Use the preserved old binary as an isolated update base, never the user's installation.
-    Copy-Item -LiteralPath (Join-Path $Root 'releases\0.5.0\deck-studio.exe') -Destination $exe -Force
+    Copy-Item -LiteralPath (Join-Path $Root "releases\$BaseVersion\deck-studio.exe") -Destination $exe -Force
     $key = $hive.OpenSubKey($keyNames[1], $true)
-    $key.SetValue('DisplayVersion', '0.5.0'); $key.Close()
+    $key.SetValue('DisplayVersion', $BaseVersion); $key.Close()
     Set-Content -LiteralPath (Join-Path $install 'preserve-marker.txt') -Value 'user-data-preserved' -NoNewline
     $env:DECK_UPDATE_TEST_INSTALL = $install
     $env:DECK_UPDATE_TEST_INSTALLER = $installer
@@ -80,4 +82,4 @@ try {
 }
 foreach ($file in $protected) { if ((Get-FileHash -LiteralPath $file.path).Hash -ne $file.hash) { throw 'Instalação ou configuração real foi modificada.' } }
 $checks.Add('Registro original restaurado; instalação e configuração reais preservadas por hash.')
-[ordered]@{passed=$true;testRoot=$testRoot;installedExeSha256=$candidateHash;checks=$checks} | ConvertTo-Json -Depth 5 | Tee-Object -FilePath (Join-Path $testRoot 'report.json')
+[ordered]@{passed=$true;version=$version;baseVersion=$BaseVersion;testRoot=$testRoot;installedExeSha256=$candidateHash;checks=$checks} | ConvertTo-Json -Depth 5 | Tee-Object -FilePath (Join-Path $testRoot 'report.json')

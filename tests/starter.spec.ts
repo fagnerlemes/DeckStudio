@@ -7,6 +7,7 @@ test("first launch has local site icons, reference widgets and aligned browser; 
   await page.goto("/");
   await expect(page.locator(".deck-tile")).toHaveCount(6);
   await expect(page.locator(".widget-card")).toHaveCount(10);
+  await expect(page.locator(".add-tile")).toHaveCount(2);
   const config = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("deck-studio-preview")!),
   );
@@ -27,6 +28,7 @@ test("first launch has local site icons, reference widgets and aligned browser; 
       ),
   ).toBe(true);
   for (const [width, height] of [
+    [1600, 900],
     [1920, 1080],
     [2560, 1600],
     [1707, 1067],
@@ -106,6 +108,32 @@ test("first launch has local site icons, reference widgets and aligned browser; 
   await expect(
     page.getByRole("slider", { name: "Altura do navegador" }),
   ).toHaveValue("6");
+});
+
+test("the two initial spaces create a shortcut in the clicked slot", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto("/");
+  await expect(page.locator(".add-tile")).toHaveCount(2);
+  await page.locator(".add-tile").nth(1).click();
+  await page.getByLabel("Tipo de ação").selectOption("url");
+  await page.getByLabel("Endereço do site").fill("https://example.org");
+  await page.getByLabel("Nome do botão").fill("Novo espaço");
+  await page.getByRole("button", { name: "Salvar botão" }).click();
+  await expect(page.locator(".add-tile")).toHaveCount(1);
+  const panel = await page.evaluate(
+    () =>
+      JSON.parse(localStorage.getItem("deck-studio-preview")!).profiles[0]
+        .pages[0],
+  );
+  const created = panel.buttons.find(
+    (b: { name: string }) => b.name === "Novo espaço",
+  );
+  expect(panel.layout[created.id]).toEqual({ x: 21, y: 4, w: 3, h: 3 });
+  await page.reload();
+  await expect(page.locator(".deck-tile")).toHaveCount(7);
+  await expect(page.locator(".add-tile")).toHaveCount(1);
 });
 
 test("updating an existing empty or customized panel does not install starter content or resize its browser", async ({

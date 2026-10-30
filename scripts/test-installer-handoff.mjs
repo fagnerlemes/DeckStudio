@@ -5,6 +5,7 @@ import { createReadStream } from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
 const root = process.cwd();
+const version = JSON.parse(await fs.readFile(path.join(root, "package.json"), "utf8")).version;
 const installation = process.env.DECK_UPDATE_TEST_INSTALL;
 const installer = process.env.DECK_UPDATE_TEST_INSTALLER;
 if (!installation || !installer || !path.resolve(installation).startsWith(path.join(root, "test-results") + path.sep)) throw Error("Isolated test paths required");
@@ -17,7 +18,7 @@ const server = createServer((req, res) => {
     createReadStream(installer).pipe(res); return;
   }
   res.setHeader("Content-Type", "application/json");
-  res.end(JSON.stringify({ version: "1.0.0", platforms: { "windows-x86_64": { signature, url: `http://127.0.0.1:${server.address().port}/installer.exe` } } }));
+  res.end(JSON.stringify({ version, platforms: { "windows-x86_64": { signature, url: `http://127.0.0.1:${server.address().port}/installer.exe` } } }));
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 try {

@@ -159,6 +159,7 @@ fn select_sensor(sensors: &[Sensor], cpu: bool) -> Option<Temperature> {
                 } else {
                     id.starts_with("/nvidiagpu/")
                         || id.starts_with("/atigpu/")
+                        || id.starts_with("/amdgpu/")
                         || id.starts_with("/intelgpu/")
                         || id.starts_with("/gpu-nvidia/")
                         || id.starts_with("/gpu-amd/")
@@ -396,7 +397,18 @@ pub fn hardware_snapshot(state: tauri::State<Hardware>) -> Result<Snapshot, Stri
 }
 
 #[tauri::command]
-pub fn install_sensor_driver(app: tauri::AppHandle, window: tauri::Window) -> Result<bool, String> {
+pub async fn install_sensor_driver(
+    app: tauri::AppHandle,
+    window: tauri::Window,
+) -> Result<bool, String> {
+    // The synchronous native dialog dispatches back to the Windows event loop.
+    // Waiting for it on that same thread deadlocks before the installer opens.
+    tauri::async_runtime::spawn_blocking(move || open_sensor_installer(app, window))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn open_sensor_installer(app: tauri::AppHandle, window: tauri::Window) -> Result<bool, String> {
     use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
     let confirmed = app.dialog().message("Para ler a temperatura da CPU, o leitor integrado usa o driver PawnIO. O instalador oficial incluído será aberto e poderá pedir autorização de administrador. Não é necessário instalar ou manter aberto o Libre Hardware Monitor. Depois da instalação, use Autorizar leitura no widget, caso a CPU ainda não apareça.").title("Ativar sensores de temperatura").kind(MessageDialogKind::Info).parent(&window).buttons(MessageDialogButtons::OkCancelCustom("Abrir instalador do driver".into(), "Cancelar".into())).blocking_show();
     if !confirmed {
@@ -411,6 +423,18 @@ pub fn install_sensor_driver(app: tauri::AppHandle, window: tauri::Window) -> Re
         return Err(
             "O driver não está neste pacote. Reinstale a versão completa do Deck Studio.".into(),
         );
+    }
+    #[cfg(debug_assertions)]
+    if std::env::var_os("DECK_STUDIO_TEST_SENSOR_INSTALLER").is_some() {
+        if let Some(dir) = std::env::var_os("DECK_STUDIO_TEST_DATA_DIR") {
+            // Native tests exercise the real dialog without installing a driver.
+            std::fs::write(
+                std::path::PathBuf::from(dir).join("sensor-installer-requested.txt"),
+                b"confirmed",
+            )
+            .map_err(|e| e.to_string())?;
+            return Ok(true);
+        }
     }
     crate::actions::shell_open(&path.to_string_lossy())?;
     Ok(true)
@@ -443,6 +467,47 @@ mod tests {
         assert!(select_sensor(&[], false).is_none());
         assert!(!valid_temperature(f64::NAN));
         assert!(!valid_temperature(999.));
+    }
+    #[test]
+    fn amd_cpu_and_gpu_are_supported_without_nvml() {
+        let sensors = vec![
+            Sensor {
+                id: "/amdcpu/0/temperature/0".into(),
+                name: "Core (Tctl/Tdie)".into(),
+                value: 57.0,
+            },
+            Sensor {
+                id: "/atigpu/0/temperature/0".into(),
+                name: "GPU Core".into(),
+                value: 48.0,
+            },
+            Sensor {
+                id: "/atigpu/0/temperature/1".into(),
+                name: "GPU Hot Spot".into(),
+                value: 72.0,
+            },
+        ];
+        assert_eq!(select_sensor(&sensors, true).unwrap().celsius, 57.0);
+        assert_eq!(select_sensor(&sensors, false).unwrap().celsius, 48.0);
+        for id in [
+            "/amdgpu/0/temperature/0",
+            "/gpu-amd/0/temperature/0",
+            "/nvidiagpu/0/temperature/0",
+        ] {
+            assert_eq!(
+                select_sensor(
+                    &[Sensor {
+                        id: id.into(),
+                        name: "GPU Core".into(),
+                        value: 45.0
+                    }],
+                    false
+                )
+                .unwrap()
+                .celsius,
+                45.0
+            );
+        }
     }
 }
 

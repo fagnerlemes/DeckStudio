@@ -2,6 +2,16 @@
 
 Este aplicativo tem repositório próprio nesta pasta. As instruções do diretório pai específicas do TelaSync não mudam a raiz nem os arquivos do Deck Studio.
 
+## Correção 1.0.1 — 30/10/2026
+
+- A versão atual corrige o bloqueio na confirmação de sensores, acrescenta testes de seleção AMD e define a abertura em 1600 × 900 em Full HD/100%, adaptada à área de trabalho. Geometria manual fica em `window-state.json`, fora do backup exportável do painel.
+- O painel inicial novo reserva exatamente dois espaços 3 × 3; não rearranjar configurações existentes na atualização.
+- Entrega em `output/1.0.1`, base instalada em `releases/1.0.1` e Drive `G:\Meu Drive\PROGRAMAS\Deck Studio\Oficial - DeckStudio-1.0.1`. Preservar a nova 1.0.0 anterior e as bases históricas úteis.
+- Instalador completo e patch verdadeiro da **nova** 1.0.0 de 30/10/2026. O hash da base correta está em `scripts/build-patch-1.0.1.ps1`; a edição legada de mesmo número deve ser recusada.
+- Validação: `docs/VALIDATION-1.0.1.md`. Preparação: `scripts/prepare-release-101.mjs`. O teste do instalador usa a versão do manifesto e aceita `-BaseVersion`; os scripts da 1.0.0 legada continuam históricos.
+- O leitor/sensores não mudou de versão nem de arquivos: o recurso `sensors-1.0.0` permanece intencionalmente. A confirmação de instalação é assíncrona; não reintroduzir `blocking_show` na thread principal.
+- AMD físico e o computador Intel/NVIDIA que relatou a falha ainda precisam de validação do usuário. GitHub continua pendente de publicação.
+
 ## Organização atual do Drive — 30/10/2026
 
 - A pedido do usuário, a nova distribuição segue o padrão observado na versão oficial do DownloadPilot: `G:\Meu Drive\PROGRAMAS\Deck Studio\Oficial - DeckStudio-1.0.0`. Esse caminho substitui `G:\Meu Drive\PROGRAMAS\Deck Studio\1.0.0` nas próximas operações sobre esta entrega.

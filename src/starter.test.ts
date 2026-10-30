@@ -6,7 +6,7 @@ import {
   newWidget,
   addWidget,
 } from "./model";
-import { free, resolveLayout, size } from "./layout";
+import { free, resolveLayout, size, shortcutSlot } from "./layout";
 it("ships a self-contained starter page only on a fresh configuration", () => {
   const c = initialConfig(),
     page = c.profiles[0].pages[0];
@@ -58,4 +58,18 @@ it("blocks each widget kind once per page and allows re-add after removal", () =
       addWidget(newProfile("Other").pages[0], newWidget(w.kind)).widgets,
     ).toHaveLength(1);
   }
+});
+it("fills the initial grid except for exactly two full shortcut spaces", () => {
+  const page = initialConfig().profiles[0].pages[0];
+  const layout = resolveLayout(page);
+  expect(Object.values(layout).reduce((area, r) => area + r.w * r.h, 0)).toBe(
+    24 * 14 - 18,
+  );
+  const first = shortcutSlot(layout);
+  expect(first).toEqual({ x: 18, y: 4, w: 3, h: 3 });
+  layout.first = first;
+  const second = shortcutSlot(layout);
+  expect(second).toEqual({ x: 21, y: 4, w: 3, h: 3 });
+  layout.second = second;
+  expect(shortcutSlot(layout).y).toBeGreaterThanOrEqual(14);
 });

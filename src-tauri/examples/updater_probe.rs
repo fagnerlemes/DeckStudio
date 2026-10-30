@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use tauri_plugin_updater::UpdaterExt;
 
 fn main() {
-    assert!(cfg!(debug_assertions), "The integration runner is debug-only");
+    const { assert!(cfg!(debug_assertions), "The integration runner is debug-only") };
     let args: Vec<String> = std::env::args().collect();
     assert_eq!(args.len(), 3, "Expected local feed URL and isolated installation path");
     let endpoint = url::Url::parse(&args[1]).unwrap();

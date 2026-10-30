@@ -1,0 +1,16 @@
+{
+  "version": "1.0.1",
+  "origin": "Validated NSIS installed payload",
+  "files": [
+    {
+      "file": "deck-studio.exe",
+      "bytes": 10591232,
+      "sha256": "CE902F1D63DE3C246EF0EB0A85B2FDB401DF7E741A02E99BEA2B7F53F31DA000"
+    },
+    {
+      "file": "uninstall.exe",
+      "bytes": 79813,
+      "sha256": "78035AFC8037E20AD90319E3C026DE3DF46F9EA3F856A0E0BAE650156B40A578"
+    }
+  ]
+}

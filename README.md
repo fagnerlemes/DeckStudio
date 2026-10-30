@@ -1,8 +1,10 @@
 # Deck Studio
 
-**Nova edição 1.0.0 preparada em 30/10/2026.** Instalador completo `.exe`, **sem patch**, com atualizador integrado e restauração local do painel da prévia. A publicação no GitHub permanece pendente de acesso. Os pacotes anteriores de mesmo número foram arquivados como `1.0.0-legado-20261029`, preservados por hash. Veja as [instruções da nova edição](docs/RELEASE-OFFICIAL-1.0.0.md) e a [validação realizada](docs/VALIDATION-OFFICIAL-1.0.0.md).
+**Versão atual: 1.0.1, de 30/10/2026.** Corrige a confirmação de sensores, define a janela inicial em 1600 × 900 adaptada à tela, preserva a geometria manual e deixa dois espaços utilizáveis no painel novo. Instalador completo e patch da nova edição 1.0.0. Veja as [instruções](docs/RELEASE-1.0.1.md) e a [validação](docs/VALIDATION-1.0.1.md). O canal GitHub continua pendente de publicação; AMD físico e o computador que apresentou a falha precisam de confirmação no uso.
 
-**Pasta oficial no Drive:** `G:\Meu Drive\PROGRAMAS\Deck Studio\Oficial - DeckStudio-1.0.0`, no mesmo padrão da versão oficial do DownloadPilot. O guia `LEIA-ME.txt` na raiz identifica a edição atual e o histórico preservado.
+**Pasta oficial no Drive:** `G:\Meu Drive\PROGRAMAS\Deck Studio\Oficial - DeckStudio-1.0.1`, no mesmo padrão das entregas anteriores. A nova edição 1.0.0 e a pasta histórica `1.0.0-legado-20261029` estão preservadas.
+
+**Marco anterior:** a nova edição 1.0.0 foi entregue com instalador completo, sem patch, por decisão do usuário. Ver [lançamento 1.0.0](docs/RELEASE-OFFICIAL-1.0.0.md) e [validação anterior](docs/VALIDATION-OFFICIAL-1.0.0.md). Os scripts pessoais de instalação da prévia continuam vinculados àquela versão; não foram executados nesta correção.
 
 Os [refinamentos mais recentes da prévia](docs/evolution-1.1.0/REFINAMENTOS-ETAPA-4.md) estabilizam as configurações, ampliam a capa e a leitura dos menus, corrigem avisos sobre o navegador e o volume compacto, e melhoram os indicadores e o ícone da bandeja.
 
@@ -39,7 +41,7 @@ Na primeira abertura sem dados salvos, Design recebe o tema inicial com seis sit
 
 Use as instruções da nova edição. Os documentos antigos de patch são apenas históricos.
 
-1. Feche a versão anterior pela bandeja e execute `output/1.0.0/DeckStudio-1.0.0-x64-setup.exe`. Para transferir os dados pessoais da prévia, use o procedimento local indicado acima.
+1. Feche a versão anterior pela bandeja e execute `output/1.0.1/DeckStudio-1.0.1-x64-setup.exe`. Para atualizar a nova edição 1.0.0, também há o patch em `output/1.0.1`. O procedimento pessoal de transferência da prévia indicado acima continua específico da 1.0.0.
 2. Em **Configurações**, selecione o monitor e, se desejar, marque **Abrir em tela cheia**.
 3. Use **Adicionar botão** (ou clique direito na grade), escolha a ação e o destino, personalize e salve.
 4. Clique no botão para abrir. Use **Organizar** para arrastar ou editar com um clique.

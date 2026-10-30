@@ -242,6 +242,9 @@ pub async fn install_update(
     if crate::lifecycle::is_editing() {
         return Err("Conclua ou cancele a organização do painel antes de atualizar.".into());
     }
+    if let Some(window) = app.get_window("main") {
+        crate::window_placement::record(&window);
+    }
     let update = state
         .pending
         .lock()

@@ -61,7 +61,7 @@ export default function DeckCanvas({
   save: (page: Page) => Promise<boolean>;
   execute: (b: DeckButton) => void;
   editButton: (b: DeckButton) => void;
-  addButton: () => void;
+  addButton: (slot?: GridRect) => void;
   context: (e: React.MouseEvent, b?: DeckButton) => void;
   applicationStates: Record<string, ApplicationState>;
   copyItem: (id: string) => void;
@@ -349,11 +349,14 @@ export default function DeckCanvas({
       </button>
     </div>
   );
-  let addRect: GridRect | undefined;
-  if (page.buttons.length < 12) {
-    addRect = shortcutSlot(layout);
-    // A full composition still has the top Add button; do not create an off-canvas tile.
-    if (addRect.y + addRect.h > rows) addRect = undefined;
+  const addRects: GridRect[] = [];
+  const occupied = { ...layout };
+  for (let i = 0; i < Math.min(2, 12 - page.buttons.length); i++) {
+    const rect = shortcutSlot(occupied);
+    // Add prompts occupy only real available space, never an extra blank row.
+    if (rect.y + rect.h > rows) break;
+    addRects.push(rect);
+    occupied[`__add-slot-${i}`] = rect;
   }
   return (
     <>
@@ -532,14 +535,23 @@ export default function DeckCanvas({
                 )}
               </div>
             ))}
-            {addRect && !query && (
-              <div className="canvas-item" style={style(addRect)}>
-                <button className="add-tile" onClick={addButton}>
-                  <Plus size={34} />
-                  <strong>Adicionar botão</strong>
-                </button>
-              </div>
-            )}
+            {!query &&
+              addRects.map((rect, index) => (
+                <div
+                  key={`add-${index}`}
+                  className="canvas-item"
+                  style={style(rect)}
+                >
+                  <button
+                    className="add-tile"
+                    aria-label={`Adicionar botão neste espaço ${index + 1}`}
+                    onClick={() => addButton(rect)}
+                  >
+                    <Plus size={34} />
+                    <strong>Adicionar botão</strong>
+                  </button>
+                </div>
+              ))}
             {drag?.moved && !drag.edge && (
               <div
                 className={`drop-preview ${drag.valid ? "" : "invalid"}`}

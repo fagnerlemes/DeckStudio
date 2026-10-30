@@ -972,6 +972,7 @@ function TemperatureWidget({
   state: DeviceState;
 }) {
   const [installError, setInstallError] = useState("");
+  const [installing, setInstalling] = useState(false);
   const [authorizing, setAuthorizing] = useState(false);
   useEffect(() => {
     setAuthorizing(false);
@@ -1026,14 +1027,17 @@ function TemperatureWidget({
       {!value && desktop && !state.hardware?.driverInstalled && (
         <button
           className="sensor-setup"
+          disabled={installing}
           onClick={() => {
+            setInstalling(true);
             setInstallError("");
             void devices
               .installSensorDriver()
-              .catch((e) => setInstallError(String(e)));
+              .catch((e) => setInstallError(String(e)))
+              .finally(() => setInstalling(false));
           }}
         >
-          Ativar sensores
+          {installing ? "Aguardando confirmação…" : "Ativar sensores"}
         </button>
       )}
       {installError && <small role="alert">{installError}</small>}
