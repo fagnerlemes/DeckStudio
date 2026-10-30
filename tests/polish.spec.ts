@@ -1,6 +1,6 @@
 import { test, expect } from "./fixtures";
 
-test("sidebar profile options, centered search, compact music and two-column blur settings persist", async ({
+test("sidebar profile options, aligned search, compact music and two-column blur settings persist", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1707, height: 1067 });
@@ -48,11 +48,12 @@ test("sidebar profile options, centered search, compact music and two-column blu
   });
   await page.reload();
   await expect(page.locator(".deck-tile")).toHaveCount(12);
-  const top = (await page.locator(".topbar").boundingBox())!,
+  const tab = (await page
+      .getByRole("tab", { name: "Principal" })
+      .boundingBox())!,
     search = (await page.locator(".search").boundingBox())!;
-  expect(
-    Math.abs(search.x + search.width / 2 - top.x - top.width / 2),
-  ).toBeLessThan(1);
+  expect(Math.abs(search.x - tab.x)).toBeLessThan(1);
+  expect(search.y + search.height).toBeLessThan(tab.y);
   await expect(
     page
       .locator(".topbar")
@@ -77,7 +78,7 @@ test("sidebar profile options, centered search, compact music and two-column blu
   const saved = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("deck-studio-preview")!),
   );
-  expect(saved.schemaVersion).toBe(10);
+  expect(saved.schemaVersion).toBe(11);
   expect(saved.profiles[0].pages[0].layout.media).toEqual({
     x: 0,
     y: 10,

@@ -170,6 +170,9 @@ fn display_state(window: Window) -> Result<serde_json::Value, String> {
 pub fn run() {
     #[allow(unused_mut)]
     let mut context = tauri::generate_context!();
+    for window in &mut context.config_mut().app.windows {
+        window.additional_browser_args = Some(browser::WEBVIEW_ARGUMENTS.into());
+    }
     #[cfg(debug_assertions)]
     if let Some(path) = std::env::var_os("DECK_STUDIO_TEST_DATA_DIR") {
         use std::hash::{Hash, Hasher};

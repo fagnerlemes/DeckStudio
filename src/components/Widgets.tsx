@@ -862,7 +862,7 @@ export function WidgetCard({
   }
   return (
     <article
-      className={`widget-card widget-${widget.kind} ${compactNetwork ? "network-compact" : ""}`}
+      className={`widget-card widget-${widget.kind} ${compactNetwork ? "network-compact" : ""} ${widget.kind === "storage" && gridHeight <= 3 ? "storage-compact" : ""}`}
       style={
         {
           ...surfaceStyle(widget.surface),
@@ -919,12 +919,7 @@ export function WidgetCard({
       ) : widget.kind === "cputemp" || widget.kind === "gputemp" ? (
         <TemperatureWidget kind={widget.kind} state={state} />
       ) : widget.kind === "storage" ? (
-        <StorageWidget
-          widget={widget}
-          state={state}
-          change={change}
-          busy={busy}
-        />
+        <StorageWidget widget={widget} state={state} />
       ) : (
         <Metric kind={widget.kind} state={state} />
       )}
@@ -1051,13 +1046,9 @@ const capacity = (bytes: number) => {
 function StorageWidget({
   widget,
   state,
-  change,
-  busy,
 }: {
   widget: Widget;
   state: DeviceState;
-  change: (w: Widget) => Promise<boolean>;
-  busy: boolean;
 }) {
   const fresh = state.hardware && Date.now() - state.hardware.sampledAt < 15000;
   const drives = fresh ? state.hardware?.drives || [] : [];
@@ -1071,27 +1062,6 @@ function StorageWidget({
       : null;
   return (
     <div className="storage-widget">
-      <select
-        className="drive-select"
-        aria-label="Unidade de armazenamento"
-        value={widget.drive || ""}
-        disabled={busy}
-        onChange={(e) =>
-          void change({ ...widget, drive: e.target.value || null })
-        }
-      >
-        <option value="">
-          Automático{selected && !widget.drive ? ` · ${selected.id}` : ""}
-        </option>
-        {drives.map((d) => (
-          <option key={d.id} value={d.id}>
-            {d.id} {d.name}
-          </option>
-        ))}
-        {widget.drive && !drives.some((d) => d.id === widget.drive) && (
-          <option value={widget.drive}>{widget.drive} · indisponível</option>
-        )}
-      </select>
       {selected ? (
         <div className="storage-summary">
           <div
@@ -1135,5 +1105,53 @@ function StorageWidget({
         </p>
       )}
     </div>
+  );
+}
+
+export function StorageDriveChoice({
+  widget,
+  state,
+  change,
+  busy,
+}: {
+  widget: Widget;
+  state: DeviceState;
+  change: (w: Widget) => Promise<boolean>;
+  busy: boolean;
+}) {
+  const fresh = state.hardware && Date.now() - state.hardware.sampledAt < 15000;
+  const drives = fresh ? state.hardware?.drives || [] : [];
+  const selected = widget.drive
+    ? drives.find((d) => d.id === widget.drive)
+    : drives.find((d) => d.id === "C:\\") || drives[0];
+  return (
+    <label className="storage-drive-choice">
+      Unidade de armazenamento
+      <select
+        className="drive-select"
+        aria-label="Unidade de armazenamento"
+        value={widget.drive || ""}
+        disabled={busy}
+        onChange={(e) =>
+          void change({ ...widget, drive: e.target.value || null })
+        }
+      >
+        <option value="">
+          Automático{selected && !widget.drive ? ` · ${selected.id}` : ""}
+        </option>
+        {drives.map((d) => (
+          <option key={d.id} value={d.id}>
+            {d.id} {d.name}
+          </option>
+        ))}
+        {widget.drive && !drives.some((d) => d.id === widget.drive) && (
+          <option value={widget.drive}>{widget.drive} · indisponível</option>
+        )}
+      </select>
+      <span className="field-hint">
+        Automático usa C: ou a primeira unidade disponível. A escolha fica salva
+        neste widget.
+      </span>
+    </label>
   );
 }

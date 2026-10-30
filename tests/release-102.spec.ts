@@ -1,0 +1,150 @@
+import { test, expect, type Page } from "@playwright/test";
+
+const config = (page: Page) =>
+  page.evaluate(() => JSON.parse(localStorage.getItem("deck-studio-preview")!));
+const settings = (page: Page) =>
+  page.getByRole("button", { name: "Configurações", exact: true }).click();
+
+test("compact search stays above Principal, expands and contains its empty state", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const search = page.getByLabel("Buscar botões");
+  const compact = (await page.locator(".search").boundingBox())!;
+  const tab = (await page
+    .getByRole("tab", { name: "Principal" })
+    .boundingBox())!;
+  expect(Math.abs(compact.x - tab.x)).toBeLessThan(1);
+  expect(compact.y + compact.height).toBeLessThan(tab.y);
+  await search.fill("nenhum-atalho-com-este-nome");
+  const expanded = (await page.locator(".search").boundingBox())!;
+  expect(expanded.width).toBeGreaterThan(compact.width);
+  const empty = page.locator(".panel-search").getByRole("status");
+  await expect(empty).toHaveText("Nenhum resultado encontrado");
+  const box = (await empty.boundingBox())!;
+  expect(box.x).toBe(expanded.x);
+  expect(box.y).toBeGreaterThanOrEqual(expanded.y + expanded.height);
+  await search.press("Escape");
+  await expect(empty).toHaveCount(0);
+  await expect(search).toHaveValue("");
+  expect((await page.locator(".search").boundingBox())!.width).toBe(
+    compact.width,
+  );
+});
+
+test("duplicated profile keeps content and changes its own theme; reset supports cancel and apply", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator(".deck-tile")).toHaveCount(6);
+  const original = (await config(page)).profiles[0];
+  for (const p of original.pages) p.locked ??= [];
+  await page
+    .locator(".profile-row.selected")
+    .getByRole("button", { name: "Opções do perfil" })
+    .click();
+  await page.getByRole("menuitem", { name: "Duplicar perfil" }).click();
+  await page.getByLabel("Nome", { exact: true }).fill("Cópia independente");
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.locator(".profile-row.selected")).toContainText(
+    "Cópia independente",
+  );
+  await expect(page.locator(".deck-tile")).toHaveCount(6);
+  await settings(page);
+  await page.getByRole("button", { name: /Neon Glass/ }).click();
+  await page.getByRole("button", { name: "Aplicar configurações" }).click();
+  const themed = await config(page);
+  expect(themed.profiles[0]).toEqual(original);
+  expect(
+    themed.profiles.find((p: any) => p.id === themed.activeProfileId).appearance
+      .theme,
+  ).toBe("neon");
+  await settings(page);
+  await expect(page.locator(".desktop-root")).toHaveAttribute(
+    "data-theme",
+    "neon",
+  );
+  await page
+    .getByRole("button", { name: "Restaurar tema original", exact: true })
+    .click();
+  await expect(page.locator(".desktop-root")).toHaveAttribute(
+    "data-theme",
+    "liquid",
+  );
+  await page.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await expect(page.locator(".desktop-root")).toHaveAttribute(
+    "data-theme",
+    "neon",
+  );
+  await settings(page);
+  await expect(page.locator(".settings-dialog .dialog-footer")).toHaveCSS(
+    "background-color",
+    "rgba(0, 0, 0, 0)",
+  );
+  await page
+    .getByRole("button", { name: "Restaurar tema original", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Aplicar configurações" }).click();
+  await page.reload();
+  await expect(page.locator(".desktop-root")).toHaveAttribute(
+    "data-theme",
+    "liquid",
+  );
+  const reset = await config(page);
+  expect(reset.profiles[0]).toEqual(original);
+  expect(
+    reset.profiles.find((p: any) => p.id === reset.activeProfileId).pages,
+  ).toEqual(
+    themed.profiles.find((p: any) => p.id === themed.activeProfileId).pages,
+  );
+});
+
+test("storage accepts three rows; drive selection moves to options; browser chrome persists", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator(".widget-storage")).toBeVisible();
+  await page.evaluate(() => {
+    const c = JSON.parse(localStorage.getItem("deck-studio-preview")!);
+    const p = c.profiles[0].pages[0];
+    const storage = p.widgets.find((w: any) => w.kind === "storage");
+    p.layout[storage.id].h = 3;
+    storage.drive = "D:\\";
+    localStorage.setItem("deck-studio-preview", JSON.stringify(c));
+  });
+  await page.reload();
+  const storage = page.locator(".widget-storage");
+  await expect(storage).toHaveClass(/storage-compact/);
+  await expect(storage.locator("select")).toHaveCount(0);
+  await storage.getByRole("button", { name: /Opções/ }).click();
+  await expect(page.getByLabel("Unidade de armazenamento")).toHaveValue("D:\\");
+  await page.getByLabel("Unidade de armazenamento").selectOption("");
+  await page.getByRole("button", { name: "Voltar ao painel" }).click();
+  const hide = page.getByRole("button", {
+    name: "Recolher controles do navegador",
+    exact: true,
+  });
+  const touchBox = (await hide.boundingBox())!;
+  expect(touchBox.width).toBeGreaterThanOrEqual(43.9);
+  expect(touchBox.height).toBeGreaterThanOrEqual(43.9);
+  const before = (await page.locator(".browser-surface").boundingBox())!;
+  await hide.click();
+  await expect(page.locator(".browser-toolbar")).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Mostrar controles do navegador" }),
+  ).toBeVisible();
+  expect(
+    (await page.locator(".browser-surface").boundingBox())!.height,
+  ).toBeGreaterThan(before.height);
+  await page.reload();
+  await expect(page.locator(".browser-toolbar")).toBeHidden();
+  await page
+    .getByRole("button", { name: "Mostrar controles do navegador" })
+    .click();
+  await expect(page.locator(".browser-toolbar")).toBeVisible();
+  const saved = (await config(page)).profiles[0].pages[0];
+  expect(saved.widgets.find((w: any) => w.kind === "storage").drive).toBeNull();
+  expect(
+    saved.layout[saved.widgets.find((w: any) => w.kind === "storage").id].h,
+  ).toBe(3);
+});

@@ -412,7 +412,7 @@
   height: 100%;
   aspect-ratio: auto;
   outline: none;
-  border-radius: 0;
+  border-radius: calc(var(--studio-radius) - 2px);
 }
 .deck-canvas .task-row {
   border-bottom: 1px solid #b4d0ff12;

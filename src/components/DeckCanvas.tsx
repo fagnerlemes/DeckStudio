@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Plus, Wrench, LockKeyhole, Copy } from "lucide-react";
 import { toggleLock } from "../editing";
 import { Icon } from "./Icon";
-import { WidgetCard, widgetCatalog } from "./Widgets";
+import { WidgetCard, widgetCatalog, StorageDriveChoice } from "./Widgets";
 import Dialog from "./Dialog";
 import { surfaceStyle } from "../appearance";
 import SurfaceDialog from "./SurfaceDialog";
@@ -373,11 +373,14 @@ export default function DeckCanvas({
           <div
             ref={canvas}
             className={`deck-canvas ${editing ? "is-editing" : ""}`}
-            style={{
-              width: COLS * CELL,
-              height: rows * CELL,
-              transform: `scale(${scale})`,
-            }}
+            style={
+              {
+                "--canvas-scale": scale,
+                width: COLS * CELL,
+                height: rows * CELL,
+                transform: `scale(${scale})`,
+              } as CSSProperties
+            }
           >
             {page.widgets.map((widget) => {
               const resizing = drag?.id === widget.id && !!drag.edge;
@@ -624,6 +627,21 @@ export default function DeckCanvas({
             teclado, use Alt + Shift + setas para ajustar o tamanho do widget em
             foco.
           </p>
+          {widgetMenu.kind === "storage" && (
+            <StorageDriveChoice
+              widget={page.widgets.find((w) => w.id === widgetMenu.id)!}
+              state={state}
+              busy={busy}
+              change={(w) =>
+                save({
+                  ...page,
+                  widgets: page.widgets.map((item) =>
+                    item.id === w.id ? w : item,
+                  ),
+                })
+              }
+            />
+          )}
           {widgetMenu.kind === "tasks" && (
             <p>Ao remover, as tarefas deste widget também serão excluídas.</p>
           )}

@@ -12,6 +12,9 @@ use tauri::{
 
 const LABEL: &str = "browser-surface";
 const EXIT_LABEL: &str = "browser-video-exit";
+// Keep Wry's default browser behavior, but never register Deck's own WebViews
+// as Windows media-key players. All views sharing a data folder need identical args.
+pub const WEBVIEW_ARGUMENTS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,HardwareMediaKeyHandling --autoplay-policy=no-user-gesture-required";
 pub fn close_active(app: &tauri::AppHandle) {
     if let Some(view) = app.get_webview(EXIT_LABEL) {
         let _ = view.close();
@@ -50,10 +53,12 @@ pub struct Bounds {
     y: f64,
     width: f64,
     height: f64,
+    #[serde(default)]
+    radius: f64,
 }
 impl Bounds {
     fn rect(&self) -> Result<tauri::Rect, String> {
-        if ![self.x, self.y, self.width, self.height]
+        if ![self.x, self.y, self.width, self.height, self.radius]
             .iter()
             .all(|v| v.is_finite() && *v >= 0.0 && *v < 20000.0)
             || self.width < 50.0
@@ -66,6 +71,51 @@ impl Bounds {
             size: tauri::LogicalSize::new(self.width, self.height).into(),
         })
     }
+}
+// CSS cannot clip a native child WebView. Apply the same rounded region to
+// Wry's dedicated container HWND (never to the application's main window).
+#[cfg(windows)]
+fn clip_surface(
+    app: &tauri::AppHandle,
+    view: &tauri::Webview,
+    bounds: &Bounds,
+) -> Result<(), String> {
+    use windows::Win32::{
+        Foundation::{HWND, RECT},
+        Graphics::Gdi::{CreateRoundRectRgn, DeleteObject, SetWindowRgn},
+        UI::WindowsAndMessaging::{GetClientRect, IsChild},
+    };
+    let main = app
+        .get_window("main")
+        .ok_or("Janela indisponível")?
+        .hwnd()
+        .map_err(|e| e.to_string())?
+        .0 as usize;
+    let bounds = bounds.clone();
+    view.with_webview(move |platform| unsafe {
+        let mut child = HWND::default();
+        if platform.controller().ParentWindow(&mut child).is_err()
+            || child.0 as usize == main
+            || !IsChild(HWND(main as *mut _), child).as_bool()
+        {
+            return;
+        }
+        let mut rect = RECT::default();
+        if GetClientRect(child, &mut rect).is_err() {
+            return;
+        }
+        let width = rect.right - rect.left;
+        let height = rect.bottom - rect.top;
+        let scale = f64::from(width) / bounds.width;
+        let diameter = (bounds.radius * scale * 2.0)
+            .round()
+            .clamp(0.0, f64::from(width.min(height))) as i32;
+        let region = CreateRoundRectRgn(0, 0, width + 1, height + 1, diameter, diameter);
+        if !region.is_invalid() && SetWindowRgn(child, Some(region), true) == 0 {
+            let _ = DeleteObject(region.into());
+        }
+    })
+    .map_err(|e| e.to_string())
 }
 pub fn validate_url(value: &str) -> Result<url::Url, String> {
     if value.len() > 8192 || value.chars().any(char::is_control) {
@@ -253,6 +303,7 @@ fn create_exit_overlay(app: &tauri::AppHandle, widget_id: &str) -> Result<(), St
         EXIT_LABEL,
         tauri::WebviewUrl::App("browser-exit.html".into()),
     )
+    .additional_browser_args(WEBVIEW_ARGUMENTS)
     .transparent(true)
     .disable_drag_drop_handler()
     .on_navigation(move |u| u.origin() == origin && u.path() == "/browser-exit.html")
@@ -393,6 +444,8 @@ pub async fn browser_attach(
     let download_app = app.clone();
     let builder = WebviewBuilder::new(LABEL, tauri::WebviewUrl::External(validate_url(&start)?))
         .data_directory(path.parent().unwrap().join("browser-data"))
+        // Keep the embedded video out of Windows' global media-key session.
+        .additional_browser_args(WEBVIEW_ARGUMENTS)
         .disable_drag_drop_handler()
         .initialization_script_for_all_frames(include_str!("browser_fullscreen.js"))
         .on_navigation(move |u| {
@@ -439,6 +492,7 @@ pub async fn browser_attach(
     webview.set_zoom(config.zoom).map_err(|e| e.to_string())?;
     #[cfg(windows)]
     {
+        clip_surface(&app, &webview, &bounds)?;
         observe_fullscreen(&app, &webview, &widget_id)?;
         video_messages(&app, &webview, &widget_id, false)?;
         create_exit_overlay(&app, &widget_id)?;
@@ -470,6 +524,8 @@ pub fn browser_bounds(
         if visible {
             settings(&app, &widget_id)?;
             w.set_bounds(bounds.rect()?).map_err(|e| e.to_string())?;
+            #[cfg(windows)]
+            clip_surface(&app, &w, &bounds)?;
             w.show().map_err(|e| e.to_string())?;
         } else {
             w.hide().map_err(|e| e.to_string())?;

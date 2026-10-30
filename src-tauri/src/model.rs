@@ -16,6 +16,8 @@ pub struct Config {
 #[derive(Clone, Serialize, Deserialize, Debug)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Profile {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub appearance: Option<Appearance>,
     pub id: String,
     pub name: String,
     pub icon: String,
@@ -83,6 +85,8 @@ pub struct BrowserSettings {
     pub zoom: f64,
     #[serde(default)]
     pub fill: bool,
+    #[serde(default)]
+    pub controls_hidden: bool,
 }
 impl Default for BrowserSettings {
     fn default() -> Self {
@@ -91,6 +95,7 @@ impl Default for BrowserSettings {
             restore_last: false,
             zoom: 0.8,
             fill: false,
+            controls_hidden: false,
         }
     }
 }
@@ -288,8 +293,8 @@ pub fn upgrade(config: &mut Config) {
             }
         }
     }
-    if config.schema_version <= 10 {
-        config.schema_version = 10;
+    if config.schema_version <= 11 {
+        config.schema_version = 11;
     }
 }
 
@@ -326,36 +331,25 @@ pub fn validate_widget_additions(previous: Option<&Config>, next: &Config) -> Re
     }
     Ok(())
 }
-pub fn validate(config: &Config) -> Result<(), String> {
-    if config.schema_version != 10 {
-        return Err("Esta configuração pertence a outra versão. Atualize o Deck Studio; seus dados foram preservados.".into());
-    }
-    if config.profiles.is_empty() || config.profiles.len() > 30 {
-        return Err("Use de 1 a 30 perfis.".into());
-    }
-    if !(120..=260).contains(&config.appearance.tile_size)
-        || !(8..=32).contains(&config.appearance.gap)
-    {
+fn validate_appearance(appearance: &Appearance) -> Result<(), String> {
+    if !(120..=260).contains(&appearance.tile_size) || !(8..=32).contains(&appearance.gap) {
         return Err("Tamanho da grade inválido.".into());
     }
-    if config.monitor.as_ref().is_some_and(|s| s.len() > 256) {
-        return Err("Monitor inválido.".into());
-    }
-    if config.appearance.glow > 100
-        || config.appearance.blur > 60
-        || config.appearance.background.len() != 7
-        || !config.appearance.background.starts_with('#')
-        || !config.appearance.background[1..]
+    if appearance.glow > 100
+        || appearance.blur > 60
+        || appearance.background.len() != 7
+        || !appearance.background.starts_with('#')
+        || !appearance.background[1..]
             .chars()
             .all(|c| c.is_ascii_hexdigit())
     {
         return Err("Cor, intensidade ou desfoque do fundo inválido.".into());
     }
-    validate_surface(&config.appearance.surface)?;
-    if !valid_color(&config.appearance.accent) {
+    validate_surface(&appearance.surface)?;
+    if !valid_color(&appearance.accent) {
         return Err("Cor principal inválida.".into());
     }
-    if let Some(image) = &config.appearance.background_image {
+    if let Some(image) = &appearance.background_image {
         use base64::Engine;
         let raw = image
             .strip_prefix("data:image/webp;base64,")
@@ -370,6 +364,19 @@ pub fn validate(config: &Config) -> Result<(), String> {
             return Err("Imagem de fundo inválida ou muito grande.".into());
         }
     }
+    Ok(())
+}
+pub fn validate(config: &Config) -> Result<(), String> {
+    if config.schema_version != 11 {
+        return Err("Esta configuração pertence a outra versão. Atualize o Deck Studio; seus dados foram preservados.".into());
+    }
+    if config.profiles.is_empty() || config.profiles.len() > 30 {
+        return Err("Use de 1 a 30 perfis.".into());
+    }
+    if config.monitor.as_ref().is_some_and(|s| s.len() > 256) {
+        return Err("Monitor inválido.".into());
+    }
+    validate_appearance(&config.appearance)?;
     let mut ids = HashSet::new();
     let mut add_id = |id: &str| -> Result<(), String> {
         label(id, 100)?;
@@ -379,6 +386,9 @@ pub fn validate(config: &Config) -> Result<(), String> {
         Ok(())
     };
     for profile in &config.profiles {
+        if let Some(appearance) = &profile.appearance {
+            validate_appearance(appearance)?;
+        }
         add_id(&profile.id)?;
         label(&profile.name, 60)?;
         label(&profile.icon, 40)?;
@@ -526,9 +536,10 @@ pub fn validate(config: &Config) -> Result<(), String> {
 #[cfg(test)]
 pub fn sample() -> Config {
     Config {
-        schema_version: 10,
+        schema_version: 11,
         active_profile_id: "p".into(),
         profiles: vec![Profile {
+            appearance: None,
             id: "p".into(),
             name: "Design".into(),
             icon: "palette".into(),
@@ -561,6 +572,35 @@ pub fn sample() -> Config {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn profile_theme_and_browser_chrome_roundtrip_and_validate() {
+        let mut value = serde_json::to_value(super::sample()).unwrap();
+        value["profiles"][0]["appearance"] = value["appearance"].clone();
+        value["profiles"][0]["appearance"]["glow"] = 43.into();
+        value["profiles"][0]["pages"][0]["widgets"] = serde_json::json!([{
+            "id":"browser", "kind":"browser", "placement":"bottom", "tasks":[],
+            "browser":{"homeUrl":"https://www.youtube.com/", "restoreLast":false,
+            "zoom":0.8, "controlsHidden":true}
+        }]);
+        let config: super::Config = serde_json::from_value(value).unwrap();
+        super::validate(&config).unwrap();
+        let restored: super::Config =
+            serde_json::from_slice(&serde_json::to_vec(&config).unwrap()).unwrap();
+        assert_eq!(restored.profiles[0].appearance.as_ref().unwrap().glow, 43);
+        assert!(
+            restored.profiles[0].pages[0].widgets[0]
+                .browser
+                .controls_hidden
+        );
+        let mut invalid = restored;
+        invalid.profiles[0]
+            .appearance
+            .as_mut()
+            .unwrap()
+            .surface
+            .opacity = Some(101);
+        assert!(super::validate(&invalid).is_err());
+    }
+    #[test]
     fn surface_limits_and_unknown_fields_are_rejected() {
         let mut c = super::sample();
         c.appearance.surface.opacity = Some(9);
@@ -585,7 +625,7 @@ mod tests {
         let mut c = sample();
         c.schema_version = 99;
         assert!(validate(&c).is_err());
-        c.schema_version = 10;
+        c.schema_version = 11;
         c.active_profile_id = "missing".into();
         assert!(validate(&c).is_err());
     }

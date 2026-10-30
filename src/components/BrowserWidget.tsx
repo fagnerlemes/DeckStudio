@@ -10,6 +10,8 @@ import {
   Settings2,
   ArrowUpRight,
   Globe,
+  ChevronUp,
+  ChevronDown,
 } from "lucide-react";
 import { desktop } from "../api";
 import { browserUrl, type Widget } from "../model";
@@ -122,6 +124,10 @@ export default function BrowserWidget({
           y: Math.max(0, r.y),
           width: Math.max(50, r.width),
           height: Math.max(40, r.height),
+          radius:
+            ((parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0) *
+              r.width) /
+            Math.max(1, el.offsetWidth),
         };
         if (!ready && !obscured) {
           const next = await sequence(() =>
@@ -230,8 +236,39 @@ export default function BrowserWidget({
   };
   return (
     <div
-      className={`browser-widget ${widget.browser.fill ? "browser-fill" : ""} ${status.fullscreen && !organizing ? "browser-immersive" : ""}`}
+      className={`browser-widget ${widget.browser.fill ? "browser-fill" : ""} ${widget.browser.controlsHidden ? "browser-controls-hidden" : ""} ${status.fullscreen && !organizing ? "browser-immersive" : ""}`}
     >
+      <button
+        type="button"
+        className="browser-chrome-toggle icon-button"
+        aria-label={
+          widget.browser.controlsHidden
+            ? "Mostrar controles do navegador"
+            : "Recolher controles do navegador"
+        }
+        aria-expanded={!widget.browser.controlsHidden}
+        disabled={organizing || saving}
+        onClick={async () => {
+          setSaving(true);
+          try {
+            await change({
+              ...widget,
+              browser: {
+                ...widget.browser,
+                controlsHidden: !widget.browser.controlsHidden,
+              },
+            });
+          } finally {
+            setSaving(false);
+          }
+        }}
+      >
+        {widget.browser.controlsHidden ? (
+          <ChevronDown size={21} />
+        ) : (
+          <ChevronUp size={21} />
+        )}
+      </button>
       <form
         className="browser-toolbar"
         onSubmit={(e) => {

@@ -1,7 +1,15 @@
 import { test, expect, type Page } from "@playwright/test";
 import { settledCanvas } from "./layoutChecks";
 const stored = (page: Page) =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("deck-studio-preview")!));
+  page.evaluate(() => {
+    const c = JSON.parse(localStorage.getItem("deck-studio-preview")!);
+    return {
+      ...c,
+      appearance:
+        c.profiles.find((p: any) => p.id === c.activeProfileId).appearance ||
+        c.appearance,
+    };
+  });
 const range = async (page: Page, label: string, value: string) => {
   const input = page.getByRole("slider", { name: label, exact: true });
   await input.fill(value);

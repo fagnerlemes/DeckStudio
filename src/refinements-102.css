@@ -1,0 +1,135 @@
+/* 1.0.2: search stays aligned with the page tabs, without moving system controls. */
+.canvas-layout .topbar {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-inline: 24px;
+}
+.canvas-layout .dashboard {
+  padding-inline: 24px;
+}
+.canvas-layout .page-tabs {
+  padding-inline: 0;
+}
+.panel-search {
+  position: relative;
+  grid-column: 1;
+  grid-row: 1;
+  width: min(160px, 100%);
+  z-index: 6;
+}
+.panel-search.expanded {
+  width: min(520px, 100%);
+}
+.canvas-layout .panel-search .search {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  height: 44px;
+  padding-inline: 12px;
+}
+.panel-search:not(.expanded) kbd {
+  display: none;
+}
+.canvas-layout .topbar-actions {
+  grid-column: 2;
+  grid-row: 1;
+}
+.search-results {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  width: 100%;
+  padding: 16px;
+  border: 1px solid #a2c6f355;
+  border-radius: 12px;
+  background: #0b172cf5;
+  box-shadow: 0 10px 26px #0005;
+  font-size: 14px;
+}
+/* Footer controls remain in normal flow; no extra full-width strip. */
+.desktop-root .settings-dialog .dialog-footer {
+  position: static;
+  background: transparent;
+  border-top: 0;
+  padding: 12px 0 0;
+}
+.restore-theme {
+  grid-column: 1;
+  margin-top: 20px;
+}
+.restore-theme .field-hint {
+  line-height: 1.5;
+}
+.storage-drive-choice {
+  display: grid;
+  gap: 10px;
+  margin-block: 20px;
+}
+.deck-canvas .widget-storage.storage-compact .storage-gauge {
+  width: 70px;
+  height: 70px;
+  flex-basis: 70px;
+}
+.deck-canvas .widget-storage.storage-compact .storage-value {
+  font-size: 24px;
+}
+.deck-canvas .widget-storage.storage-compact .storage-details {
+  font-size: 12px;
+  gap: 3px;
+}
+.deck-canvas .widget-storage.storage-compact .storage-summary {
+  gap: 10px;
+}
+/* A reserved 44px touch target never sits behind the native child webview. */
+.deck-canvas .browser-widget {
+  position: relative;
+}
+.deck-canvas .browser-widget > .browser-chrome-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: calc(44px / var(--canvas-scale, 1));
+  height: calc(44px / var(--canvas-scale, 1));
+  min-width: 44px;
+  min-height: 44px;
+  z-index: 4;
+}
+.deck-canvas .browser-widget > .browser-toolbar {
+  padding-right: calc(50px / var(--canvas-scale, 1));
+  min-height: calc(44px / var(--canvas-scale, 1) + 36px);
+}
+.deck-canvas .browser-widget.browser-controls-hidden {
+  padding-top: calc(48px / var(--canvas-scale, 1));
+}
+.deck-canvas .browser-controls-hidden > .browser-toolbar {
+  display: none;
+}
+.deck-canvas .browser-controls-hidden .browser-surface {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+.deck-canvas .browser-immersive > .browser-chrome-toggle {
+  display: none;
+}
+.deck-canvas .browser-widget.browser-immersive {
+  position: absolute;
+  padding-top: 0;
+}
+@media (max-width: 760px) {
+  .canvas-layout .topbar {
+    padding-inline: 8px;
+    gap: 6px;
+  }
+  .canvas-layout .dashboard {
+    padding-inline: 8px;
+  }
+  .panel-search {
+    width: min(130px, 100%);
+  }
+  .panel-search.expanded {
+    width: 100%;
+  }
+  .panel-search kbd {
+    display: none;
+  }
+}

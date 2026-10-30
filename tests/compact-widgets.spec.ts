@@ -69,7 +69,7 @@ test("storage click, native-state colors, connection badges and Spotify cover", 
   // The full-card button receives clicks over the non-interactive text.
   await page.mouse.click(body!.x + body!.width / 2, body!.y + body!.height / 2);
   expect(await page.evaluate(() => (window as any).computerOpens)).toBe(1);
-  await page.getByLabel("Unidade de armazenamento").selectOption("D:\\");
+  await expect(page.getByLabel("Unidade de armazenamento")).toHaveCount(0);
   await page.getByRole("button", { name: "Opções de Armazenamento" }).click();
   expect(await page.evaluate(() => (window as any).computerOpens)).toBe(1);
   await page

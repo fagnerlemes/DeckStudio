@@ -113,6 +113,9 @@ fn snapshot(
         let Ok(id) = s.SourceAppUserModelId() else {
             continue;
         };
+        if is_deck_session(&id.to_string()) {
+            continue;
+        }
         let Ok(playback) = s.GetPlaybackInfo() else {
             continue;
         };
@@ -198,6 +201,7 @@ fn snapshot(
         });
     }
     covers.retain(&sessions.iter().map(|s| s.id.clone()).collect::<Vec<_>>());
+    let current = current.filter(|id| !is_deck_session(id));
     Ok(MediaSnapshot { current, sessions })
 }
 #[tauri::command]
@@ -249,6 +253,11 @@ fn control(
     action: String,
     mode: MediaMode,
 ) -> Result<(), String> {
+    if is_deck_session(&source) {
+        return Err(
+            "O vídeo do mini navegador tem controles independentes do widget Música.".into(),
+        );
+    }
     let session = manager
         .GetSessions()
         .map_err(|e| e.to_string())?
@@ -393,11 +402,37 @@ fn send_media_key(action: &str) -> Result<(), String> {
 }
 
 fn use_global_keys(mode: MediaMode, current: Option<&str>, selected: &str) -> bool {
-    mode == MediaMode::Keys && current == Some(selected)
+    !is_deck_session(selected) && mode == MediaMode::Keys && current == Some(selected)
+}
+fn is_deck_session(source: &str) -> bool {
+    let source = source.to_ascii_lowercase();
+    source.contains("com.fagnerlemes.deckstudio")
+        || source.contains("deck-studio")
+        || source.contains("deckstudio")
+        || source.contains("deck studio")
 }
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn own_sessions_are_excluded_even_when_selected_or_reported_active() {
+        for source in [
+            "DeckStudio.Video",
+            "com.fagnerlemes.deckstudio",
+            "C:\\Apps\\Deck Studio\\deck-studio.exe",
+        ] {
+            assert!(is_deck_session(source));
+            assert!(!use_global_keys(MediaMode::Keys, Some(source), source));
+        }
+        for source in [
+            "Spotify.exe",
+            "Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic",
+            "msedge.exe",
+            "YouTubeMusic",
+        ] {
+            assert!(!is_deck_session(source));
+        }
+    }
     #[test]
     fn embedded_video_never_receives_selected_music_keys() {
         assert!(!use_global_keys(

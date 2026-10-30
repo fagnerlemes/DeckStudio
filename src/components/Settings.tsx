@@ -6,6 +6,7 @@ import { themes } from "../themes";
 import { APP_VERSION } from "../version";
 import Dialog from "./Dialog";
 import Updates from "./Updates";
+import { restoreOriginalTheme } from "../profiles";
 import { api, desktop, type Backup } from "../api";
 import type { Config, Monitor as MonitorInfo } from "../model";
 export default function Settings({
@@ -199,6 +200,26 @@ export default function Settings({
                     })
                   }
                 />
+                <div className="restore-theme">
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={busy || working}
+                    onClick={() =>
+                      setDraft({
+                        ...draft,
+                        appearance: restoreOriginalTheme(draft.appearance),
+                      })
+                    }
+                  >
+                    Restaurar tema original
+                  </button>
+                  <p className="field-hint">
+                    Restaura o tema, as cores, o fundo e o material padrão deste
+                    perfil. Preserva conteúdos, posições e personalizações
+                    individuais dos quadros. Aplicar confirma; Cancelar desfaz.
+                  </p>
+                </div>
               </section>
 
               <section

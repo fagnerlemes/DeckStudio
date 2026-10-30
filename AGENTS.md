@@ -2,6 +2,15 @@
 
 Este aplicativo tem repositório próprio nesta pasta. As instruções do diretório pai específicas do TelaSync não mudam a raiz nem os arquivos do Deck Studio.
 
+## Candidata local 1.0.2 — 30/10/2026
+
+- Implementa os nove pontos do backlog do usuário. Código e manifestos em 1.0.2; configuração no esquema 11, com backup exato do esquema 10.
+- Aparência agora pode pertencer a cada perfil. A duplicação remapeia todos os identificadores; restaurar tema só afeta o visual padrão do perfil ativo, preservando conteúdo, posições e personalizações individuais.
+- O recorte do mini navegador é nativo, na janela filha Wry. Todas as WebViews usam `browser::WEBVIEW_ARGUMENTS` idênticos para não registrar mídia global e para manter compatibilidade com diretórios compartilhados de WebView2.
+- Pacotes em `output/1.0.2`, base instalada de teste em `releases/1.0.2`. Instalador e patch da 1.0.1 foram validados em cópias isoladas; a instalação real não foi atualizada.
+- Preparação: `scripts/prepare-release-102.mjs`. Evidências: `docs/VALIDATION-1.0.2.md`. Revisão com YouTube/player habituais, Spotify instalado e outras escalas físicas de monitor continua pendente.
+- **Não publicada no GitHub nem copiada para a pasta oficial do Drive nesta etapa.** A Latest pública continua 1.0.1. Não apresentar a candidata como atualização pública disponível. Preservar os pacotes publicados anteriores enquanto a candidata é revisada.
+
 ## Publicação GitHub concluída — 30/10/2026
 
 - `https://github.com/fagnerlemes/DeckStudio` é o repositório público de **distribuição**, com README, capturas e Releases. Não enviar para ele o código proprietário, o histórico Git local, dados pessoais ou chaves privadas.

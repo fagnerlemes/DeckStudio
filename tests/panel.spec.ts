@@ -50,7 +50,7 @@ test("CRUD, pages, profiles, reordering, persistence and safe browser preview", 
   await page.getByRole("button", { name: "Meu GitHub", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("aplicativo Windows");
   await page.getByRole("button", { name: "Fechar aviso" }).click();
-  await page.getByRole("button", { name: "Limpar busca" }).click();
+  await expect(page.getByLabel("Buscar botões")).toHaveValue("");
   await page
     .getByRole("button", { name: "Meu GitHub", exact: true })
     .click({ button: "right" });

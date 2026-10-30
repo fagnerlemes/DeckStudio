@@ -28,7 +28,7 @@ describe("surface inheritance and compatibility", () => {
     old.schemaVersion = 9;
     old.appearance.background = "#aa55bb";
     const next = migrateConfig(old);
-    expect(next.schemaVersion).toBe(10);
+    expect(next.schemaVersion).toBe(11);
     expect(next.profiles).toEqual(old.profiles);
     expect(next.appearance).toEqual(old.appearance);
   });

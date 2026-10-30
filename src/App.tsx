@@ -59,6 +59,7 @@ import {
 } from "./editing";
 import { appearanceStyle, AppearanceContext } from "./appearance";
 import CopyItemDialog from "./components/CopyItemDialog";
+import { duplicateProfile } from "./profiles";
 
 type Modal =
   | { type: "button"; button?: DeckButton; slot?: GridRect }
@@ -66,7 +67,12 @@ type Modal =
   | { type: "widgets" }
   | { type: "fit" }
   | { type: "copy"; itemId: string }
-  | { type: "name"; entity: "profile" | "page"; rename?: boolean }
+  | {
+      type: "name";
+      entity: "profile" | "page";
+      rename?: boolean;
+      duplicate?: boolean;
+    }
   | {
       type: "delete";
       entity: "button" | "profile" | "page";
@@ -100,6 +106,7 @@ export default function App() {
   const [menu, setMenu] = useState<Menu>(null);
   const [name, setName] = useState("");
   const [query, setQuery] = useState("");
+  const [searchExpanded, setSearchExpanded] = useState(false);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [executing, setExecuting] = useState<string | null>(null);
@@ -246,6 +253,7 @@ export default function App() {
       }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && !modal) {
         e.preventDefault();
+        setSearchExpanded(true);
         search.current?.focus();
       }
       if (e.key === "Escape") {
@@ -253,8 +261,11 @@ export default function App() {
         if (menu) {
           setMenu(null);
           returnFocus.current?.focus();
-        } else if (query) setQuery("");
-        else if (config?.fullscreen) {
+        } else if (query || searchExpanded) {
+          setQuery("");
+          setSearchExpanded(false);
+          search.current?.blur();
+        } else if (config?.fullscreen) {
           e.preventDefault();
           void fullscreen(false);
         } else if (editMode)
@@ -487,7 +498,8 @@ export default function App() {
       </main>
     );
   const menuButton = menu?.button;
-  const appearance = previewAppearance || config.appearance;
+  const appearance =
+    previewAppearance || profile.appearance || config.appearance;
   return (
     <AppearanceContext.Provider value={appearance}>
       <div
@@ -611,27 +623,51 @@ export default function App() {
           <div className="workspace">
             <header className="topbar">
               <WindowDragRegion fullscreen={config.fullscreen} />
-              <label className="search">
-                <Search size={19} />
-                <input
-                  ref={search}
-                  aria-label="Buscar botões"
-                  placeholder="Buscar neste painel…"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-                {query ? (
-                  <button
-                    className="icon-button"
-                    aria-label="Limpar busca"
-                    onClick={() => setQuery("")}
-                  >
-                    <X size={15} />
-                  </button>
-                ) : (
-                  <kbd>Ctrl K</kbd>
-                )}
-              </label>
+              <div
+                className={`panel-search ${searchExpanded ? "expanded" : ""}`}
+                onBlur={(e) => {
+                  if (
+                    !e.currentTarget.contains(e.relatedTarget as Node | null)
+                  ) {
+                    setSearchExpanded(false);
+                    setQuery("");
+                  }
+                }}
+              >
+                <label className="search">
+                  <Search size={19} />
+                  <input
+                    ref={search}
+                    aria-label="Buscar botões"
+                    placeholder={
+                      searchExpanded ? "Buscar neste painel…" : "Buscar…"
+                    }
+                    value={query}
+                    onFocus={() => setSearchExpanded(true)}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                  {query ? (
+                    <button
+                      className="icon-button"
+                      aria-label="Limpar busca"
+                      onClick={() => setQuery("")}
+                    >
+                      <X size={15} />
+                    </button>
+                  ) : (
+                    <kbd>Ctrl K</kbd>
+                  )}
+                </label>
+                {searchExpanded &&
+                  query &&
+                  !page.buttons.some((b) =>
+                    b.name.toLowerCase().includes(query.toLowerCase()),
+                  ) && (
+                    <div className="search-results" role="status">
+                      Nenhum resultado encontrado
+                    </div>
+                  )}
+              </div>
               <div className="topbar-actions">
                 <SystemActions state={deviceState} />
                 <span className="monitor-status">
@@ -827,12 +863,6 @@ export default function App() {
                 context={context}
                 copyItem={(itemId) => openModal({ type: "copy", itemId })}
               />
-              {query &&
-                !page.buttons.some((b) =>
-                  b.name.toLowerCase().includes(query.toLowerCase()),
-                ) && (
-                  <div className="no-results">Nenhum botão encontrado</div>
-                )}{" "}
             </main>
             <footer className="statusbar">
               <span>
@@ -964,6 +994,24 @@ export default function App() {
                 </>
               ) : menu.scope ? (
                 <>
+                  {menu.scope === "profile" && (
+                    <button
+                      role="menuitem"
+                      disabled={
+                        editMode || busy || config.profiles.length >= 30
+                      }
+                      onClick={() => {
+                        setName(`${profile.name.slice(0, 52)} (cópia)`);
+                        openModal({
+                          type: "name",
+                          entity: "profile",
+                          duplicate: true,
+                        });
+                      }}
+                    >
+                      <Copy size={16} /> Duplicar perfil
+                    </button>
+                  )}
                   <button
                     role="menuitem"
                     disabled={editMode}
@@ -1160,14 +1208,25 @@ export default function App() {
                 updateSession(null);
                 setQuery("");
               }}
-              config={config}
+              config={{
+                ...config,
+                appearance: profile.appearance || config.appearance,
+              }}
               dataDir={dataDir}
               busy={busy}
               saveError={notice?.error ? notice.text : undefined}
               close={closeModal}
               save={(next) =>
                 commit(
-                  next,
+                  {
+                    ...next,
+                    appearance: config.appearance,
+                    profiles: next.profiles.map((p) =>
+                      p.id === profile.id
+                        ? { ...p, appearance: next.appearance }
+                        : p,
+                    ),
+                  },
                   "Configurações salvas",
                   next.monitor !== config.monitor ||
                     next.fullscreen !== config.fullscreen,
@@ -1177,7 +1236,7 @@ export default function App() {
           )}
           {modal?.type === "name" && (
             <Dialog
-              title={`${modal.rename ? "Renomear" : "Criar"} ${modal.entity === "profile" ? "perfil" : "página"}`}
+              title={`${modal.duplicate ? "Duplicar" : modal.rename ? "Renomear" : "Criar"} ${modal.entity === "profile" ? "perfil" : "página"}`}
               close={() => !busy && closeModal()}
             >
               <form
@@ -1194,7 +1253,9 @@ export default function App() {
                         ),
                       };
                     else {
-                      const p = newProfile(name);
+                      const p = modal.duplicate
+                        ? duplicateProfile(config, profile, name)
+                        : newProfile(name);
                       next = {
                         ...config,
                         profiles: [...config.profiles, p],

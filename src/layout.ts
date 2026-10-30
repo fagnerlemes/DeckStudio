@@ -17,7 +17,7 @@ export const resizeEdges: ResizeEdge[] = [
 
 // Narrow widgets change composition rather than shrinking all of their text.
 export function widgetMinimum(kind: WidgetKind, width: number) {
-  if (kind === "storage") return { w: 4, h: 4 };
+  if (kind === "storage") return { w: 4, h: 3 };
   if (["cputemp", "gputemp"].includes(kind)) return { w: 3, h: 4 };
   if (kind === "browser") return { w: 6, h: 4 };
   if (kind === "calendar") return { w: 4, h: 4 };
