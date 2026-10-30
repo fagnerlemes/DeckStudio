@@ -1,0 +1,31 @@
+DECK STUDIO 1.0.0 — INSTALAÇÃO
+By Fagner Lemes
+
+Instalador completo: DeckStudio-1.0.0-x64-setup.exe
+
+1. Feche o Deck Studio pela bandeja do Windows.
+2. Execute o instalador completo e siga as instruções.
+3. Abra o Deck Studio e escolha o monitor em Configurações.
+
+Esta entrega não exige patch. O instalador é genérico e não contém dados pessoais.
+
+PARA MANTER O PAINEL PESSOAL DA PRÉVIA NESTE COMPUTADOR
+
+Execute o arquivo local:
+C:\Users\Fagner Lemes\Documents\ChatGPT\Eng Reverse\DeckStudio\Instalar Deck Studio 1.0.0 com meu painel.cmd
+
+Ele cria um backup atualizado da prévia, instala a versão 1.0.0 e restaura o painel
+e o perfil local do mini navegador. Mantenha a prévia fechada durante o processo.
+Os dados pessoais continuam guardados localmente, separados desta distribuição.
+
+ARQUIVOS DE APOIO
+
+LEIA-ME.md: novidades, funcionamento e detalhes da instalação.
+VALIDACAO.md: testes realizados e limites conhecidos.
+TERCEIROS.zip: licenças e fontes dos componentes de terceiros.
+SHA256SUMS.txt: hashes de todos os demais arquivos desta pasta.
+SHA256.json: hashes do pacote original preparado para publicação.
+latest.json e .exe.sig: arquivos do mecanismo de atualização.
+
+O atualizador está incluído. A publicação do canal no GitHub continua pendente;
+isso não impede instalar e utilizar o programa localmente.

@@ -2,6 +2,13 @@
 
 Este aplicativo tem repositório próprio nesta pasta. As instruções do diretório pai específicas do TelaSync não mudam a raiz nem os arquivos do Deck Studio.
 
+## Organização atual do Drive — 30/10/2026
+
+- A pedido do usuário, a nova distribuição segue o padrão observado na versão oficial do DownloadPilot: `G:\Meu Drive\PROGRAMAS\Deck Studio\Oficial - DeckStudio-1.0.0`. Esse caminho substitui `G:\Meu Drive\PROGRAMAS\Deck Studio\1.0.0` nas próximas operações sobre esta entrega.
+- A raiz do Deck Studio no Drive contém `LEIA-ME.txt` com indicação da versão atual. A pasta oficial reúne instalador, guia de instalação, notas, validação, arquivos do atualizador, licenças e hashes. `SHA256SUMS.txt` confere todos os demais arquivos; `SHA256.json` conserva o manifesto do pacote original.
+- A pasta `1.0.0-legado-20261029` permanece preservada integralmente. Não confundir as duas edições que usam o mesmo número. Fontes, dados pessoais e chave de assinatura continuam locais.
+- Evidência da organização e dos hashes: `maintenance/drive-organization-20261030.json`. A organização no Drive não significa que a publicação no GitHub foi concluída.
+
 ## Lançamento em preparação — decisão de 30/10/2026
 
 Estado ao fim da preparação local: manifestos e binários em 1.0.0, atualizador implementado, instalador final testado em diretório isolado. Ver `docs/RELEASE-OFFICIAL-1.0.0.md` e `docs/VALIDATION-OFFICIAL-1.0.0.md`. A publicação remota ainda depende de acesso; não afirmar que o canal GitHub foi publicado ou validado.
