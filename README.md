@@ -2,6 +2,8 @@
 
 **Candidata local 1.0.2:** os nove ajustes do novo backlog estão implementados, com instalador completo e patch 1.0.1 → 1.0.2 em `output/1.0.2`. Veja [novidades e alcance](docs/RELEASE-1.0.2.md) e [validação](docs/VALIDATION-1.0.2.md). A publicação pública continua na 1.0.1; a candidata ainda precisa da revisão do usuário.
 
+**Cópia da 1.0.2 no Drive:** [Oficial - DeckStudio-1.0.2](https://drive.google.com/drive/folders/1MFS4KJ-Aj3Dih5hcCbOI33OfOkmB-V9d), dentro de PROGRAMAS → Deck Studio. Os 11 arquivos foram conferidos por SHA-256. Versões anteriores preservadas; isso não altera o canal público do GitHub.
+
 **Versão atual: 1.0.1, de 30/10/2026.** Corrige a confirmação de sensores, define a janela inicial em 1600 × 900 adaptada à tela, preserva a geometria manual e deixa dois espaços utilizáveis no painel novo. Instalador completo e patch da nova edição 1.0.0. Veja as [instruções](docs/RELEASE-1.0.1.md) e a [validação](docs/VALIDATION-1.0.1.md). O [canal público GitHub](https://github.com/fagnerlemes/DeckStudio/releases/latest) está publicado e validado; AMD físico e o computador que apresentou a falha precisam de confirmação no uso.
 
 **Atualização pelo programa:** Configurações → Atualizações → Verificar atualizações → Baixar atualização → Instalar e reiniciar. A consulta é manual. A [validação pública](docs/PUBLICACAO-GITHUB.md) conferiu os 22 anexos originais das duas versões e o download assinado da 1.0.1 para um cliente 1.0.0, sem alterar a instalação ativa.
