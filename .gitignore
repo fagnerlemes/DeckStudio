@@ -17,3 +17,4 @@ sensor-reader/obj/
 src-tauri/sensors/
 maintenance/*.json
 maintenance/preview-1.1/
+maintenance/private/

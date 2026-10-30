@@ -1,10 +1,14 @@
-# Deck Studio 1.0.0 — versão oficial
+# Deck Studio
+
+**Nova edição 1.0.0 preparada em 30/10/2026.** Instalador completo `.exe`, **sem patch**, com atualizador integrado e restauração local do painel da prévia. A publicação no GitHub permanece pendente de acesso. Os pacotes anteriores de mesmo número foram arquivados como `1.0.0-legado-20261029`, preservados por hash. Veja as [instruções da nova edição](docs/RELEASE-OFFICIAL-1.0.0.md) e a [validação realizada](docs/VALIDATION-OFFICIAL-1.0.0.md).
 
 Os [refinamentos mais recentes da prévia](docs/evolution-1.1.0/REFINAMENTOS-ETAPA-4.md) estabilizam as configurações, ampliam a capa e a leitura dos menus, corrigem avisos sobre o navegador e o volume compacto, e melhoram os indicadores e o ícone da bandeja.
 
-**Em desenvolvimento:** a prévia está em `1.1.0-alpha.4.2`, no branch `codex/evolution-1.1.0`. Os [ajustes da etapa 4](docs/evolution-1.1.0/AJUSTES-ETAPA-4.md) acrescentam widgets compactos, configurações com categorias e prévia de sliders, capa nativa e preferência por Spotify. A [etapa 4](docs/evolution-1.1.0/ETAPA-4.md) entrega três temas, vidro translúcido ajustável, personalização por quadro e imagem de fundo incluída no backup. Mantém a [busca de logos coloridos](docs/evolution-1.1.0/ICONES-COLORIDOS.md), a [edição reversível da etapa 3](docs/evolution-1.1.0/ETAPA-3.md), o [controle de aplicativos e temperaturas combinadas da etapa 2](docs/evolution-1.1.0/ETAPA-2.md) e a [composição da etapa 1](docs/evolution-1.1.0/ETAPA-1.md). Consulte o [plano completo](docs/PLAN-1.1.0.md). Ela não substitui a distribuição oficial abaixo. Para abrir a compilação local com dados separados, execute **Abrir prévia 1.1.cmd**.
+**Histórico das prévias:** o refinamento anterior à renumeração foi `1.1.0-alpha.4.2`, no branch `codex/evolution-1.1.0`. Os [ajustes da etapa 4](docs/evolution-1.1.0/AJUSTES-ETAPA-4.md) acrescentam widgets compactos, configurações com categorias e prévia de sliders, capa nativa e preferência por Spotify. A [etapa 4](docs/evolution-1.1.0/ETAPA-4.md) entrega três temas, vidro translúcido ajustável, personalização por quadro e imagem de fundo incluída no backup. Mantém a [busca de logos coloridos](docs/evolution-1.1.0/ICONES-COLORIDOS.md), a [edição reversível da etapa 3](docs/evolution-1.1.0/ETAPA-3.md), o [controle de aplicativos e temperaturas combinadas da etapa 2](docs/evolution-1.1.0/ETAPA-2.md) e a [composição da etapa 1](docs/evolution-1.1.0/ETAPA-1.md). Consulte o [plano completo](docs/PLAN-1.1.0.md). Esses documentos preservam os marcos anteriores à nova edição 1.0.0. Para abrir a compilação local com dados separados, execute **Abrir prévia 1.1.cmd**.
 
-Veja [novidades, sensores e atualização por patch](docs/RELEASE-1.0.0.md), [validação](docs/VALIDATION-1.0.0.md) e [possibilidades futuras](docs/XENEON-IDEAS.md).
+**Fechamento das etapas 5 e 6:** atualizador implementado, instalador e fluxo assinado testados em instalação isolada, backup pessoal conferido e transferência do navegador validada. Falta publicar e conferir o canal no GitHub. Spotify real, toque e DPI físico continuam explicitamente pendentes. A assinatura privada e os dados pessoais ficam em `maintenance/private`, fora do Git e da distribuição. Para instalar neste computador preservando a prévia, execute **Instalar Deck Studio 1.0.0 com meu painel.cmd**.
+
+Os documentos de [novidades, sensores e atualização por patch](docs/RELEASE-1.0.0.md) e [validação](docs/VALIDATION-1.0.0.md) registram a 1.0.0 anterior. Não descrevem os pacotes do novo lançamento. Veja também as [possibilidades futuras](docs/XENEON-IDEAS.md).
 
 
 Painel desktop para transformar um monitor Windows em uma central pessoal de aplicativos, arquivos, pastas e sites. Interface em português, desenvolvida para mouse, com tema azul escuro inspirado nas referências fornecidas pelo usuário.
@@ -18,7 +22,7 @@ Painel desktop para transformar um monitor Windows em uma central pessoal de apl
 - Seleção de monitor, tela cheia (F11), saída por Esc e recuperação no monitor principal após mudança de topologia.
 - Dados em `%LOCALAPPDATA%\com.fagnerlemes.deckstudio`, fora da instalação, com gravação atômica e backup anterior.
 - Instância única e instalador Windows `.exe` NSIS por usuário.
-- Widgets opcionais por página: CPU, GPU, RAM, relógio/calendário, música, controles rápidos, tarefas, navegador, Rede, temperaturas de CPU/GPU e armazenamento com seleção de unidade.
+- Widgets opcionais por página: CPU e GPU com temperatura, RAM, relógio/calendário, música, controles rápidos, tarefas, navegador, rede e armazenamento com seleção de unidade.
 - Redimensionamento dos widgets pelas bordas/cantos em Organizar, com encaixe em células livres e limites por conteúdo. Rede pode ser vertical; controles compactos mantêm ícones, dicas e volume.
 - **12 atalhos quadrados em 6 × 2**. O navegador novo usa **9 × 6 células**, com área de vídeo em **16:9**; em Ajustar espaços, fica abaixo das duas fileiras de atalhos, ao lado dos demais widgets. Composição completa verificada de 1280 × 800 a 2560 × 1600; janelas muito pequenas e páginas mais densas usam rolagem; Organizar mantém a mesma composição.
 - Barra de título integrada, lateral arredondada, sete modelos de fundo com cor, iluminação e desfoque ajustáveis, superfícies com desfoque e maior contraste na pesquisa e nos botões. Ícones e textos permanecem nítidos.
@@ -31,7 +35,9 @@ Na primeira abertura sem dados salvos, Design recebe o tema inicial com seis sit
 
 ## Uso
 
-1. Feche a versão anterior pela bandeja e aplique o patch **0.5.0 → 1.0.0**, instale `Deck Studio_1.0.0_x64-setup.exe`, ou extraia todo o ZIP sem instalador em `output/1.0.0`. Mantenha a pasta `sensors-1.0.0` ao lado do executável.
+Use as instruções da nova edição. Os documentos antigos de patch são apenas históricos.
+
+1. Feche a versão anterior pela bandeja e execute `output/1.0.0/DeckStudio-1.0.0-x64-setup.exe`. Para transferir os dados pessoais da prévia, use o procedimento local indicado acima.
 2. Em **Configurações**, selecione o monitor e, se desejar, marque **Abrir em tela cheia**.
 3. Use **Adicionar botão** (ou clique direito na grade), escolha a ação e o destino, personalize e salve.
 4. Clique no botão para abrir. Use **Organizar** para arrastar ou editar com um clique.
@@ -73,7 +79,7 @@ Abra o YouTube Music e inicie uma música para publicar a sessão no Windows. O 
 
 ## Temperaturas e armazenamento
 
-Adicione **Temp. CPU**, **Temp. GPU** ou **Armazenamento** pelo catálogo. O leitor integrado dispensa TURZX, HWiNFO e o aplicativo gráfico Libre Hardware Monitor. Para CPU, use **Ativar sensores** para instalar o driver PawnIO oficial incluído, uma vez em cada PC que ainda não o tenha. Se necessário, use **Autorizar leitura** para elevar apenas o leitor durante a sessão. A interface permanece sem elevação. Não há instalação automática do driver.
+Adicione **CPU**, **GPU** ou **Armazenamento** pelo catálogo. Uso e temperatura ficam no mesmo widget. O leitor integrado dispensa TURZX, HWiNFO e o aplicativo gráfico Libre Hardware Monitor. Para CPU, use **Ativar sensores** para instalar o driver PawnIO oficial incluído, uma vez em cada PC que ainda não o tenha. Se necessário, use **Autorizar leitura** para elevar apenas o leitor durante a sessão. A interface permanece sem elevação. Não há instalação automática do driver.
 
 GPU NVIDIA tenta primeiro o driver NVML; outros sensores usam o leitor integrado e dependem de suporte do hardware. Ausência de leitura aparece como traço. Armazenamento mostra espaço livre/usado/total dos volumes locais/removíveis, salva a unidade escolhida e informa quando estiver desconectada. Veja os [limites e instruções completos](docs/RELEASE-1.0.0.md).
 
@@ -107,6 +113,8 @@ npm test
 npm run test:ui
 cargo test --manifest-path src-tauri/Cargo.toml
 cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings
+$env:TAURI_SIGNING_PRIVATE_KEY = (Resolve-Path maintenance/private/signing/deck-studio.key).Path
+$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ''
 npm run package
 ```
 
@@ -116,7 +124,7 @@ O instalador será gerado em `src-tauri/target/release/bundle/nsis/`. O executá
 
 ### Pacotes das próximas versões
 
-A partir da próxima versão após 0.3.0, cada entrega incluirá **instalador completo e patch de atualização**, ambos `.exe`. O patch atualizará a instalação existente sem exigir desinstalação manual, preservando perfis e configurações. Cada patch indicará a versão de origem compatível e a versão de destino. Os dois pacotes, instruções e hashes ficam em `output/<versão>/`. Desde 29/10/2026, manter somente as duas versões mais recentes e suas bases. A distribuição oficial também é copiada para `G:\Meu Drive\PROGRAMAS\Deck Studio\<versão>`, sem mover a raiz de desenvolvimento.
+A nova 1.0.0 tem **instalador completo `.exe`, sem patch**, por decisão do usuário em 30/10/2026. O backup pessoal está separado dos pacotes públicos. O atualizador foi implementado e testado localmente; falta publicar o canal GitHub. Pacotes, instruções e hashes ficam em `output/<versão>/`, com cópia verificada em `G:\Meu Drive\PROGRAMAS\Deck Studio\<versão>`. A distribuição anterior de mesmo número está identificada como `1.0.0-legado-20261029`. Preserve as distribuições e bases úteis, sem mover a raiz de desenvolvimento.
 
 ### Código e dados
 
@@ -126,10 +134,10 @@ Configurações e caminhos de aplicativos são locais ao usuário. Transferir o 
 
 ## Ainda fora desta versão
 
-Atalhos personalizados de teclado para outros aplicativos, gerenciamento de foco externo, macros, PowerShell, perfis automáticos, capas de álbuns e acesso pelo celular. A única emissão externa de teclas implementada é o conjunto fixo de três teclas multimídia no modo de compatibilidade; a PWA YouTube Music também tem controle direcionado via acessibilidade.
+Atalhos personalizados de teclado para outros aplicativos, macros, PowerShell, perfis automáticos, mixer por aplicativo e acesso pelo celular. A única emissão externa de teclas implementada é o conjunto fixo de três teclas multimídia no modo de compatibilidade; a PWA YouTube Music também tem controle direcionado via acessibilidade.
 
-Veja [arquitetura](docs/ARCHITECTURE.md), [decisões](docs/DECISIONS.md), [validação oficial](docs/VALIDATION-1.0.0.md) e [manutenção e limpeza](docs/MAINTENANCE.md).
+Veja [arquitetura](docs/ARCHITECTURE.md), [decisões](docs/DECISIONS.md), [validação da nova edição](docs/VALIDATION-OFFICIAL-1.0.0.md) e [manutenção e limpeza](docs/MAINTENANCE.md).
 
 
 
-Procedimento para reproduzir o pacote 1.0.0: `scripts/prepare-sensors.ps1`, `npm run package`, `scripts/test-release-1.0.0.ps1 -StageOnly` (com o instalador oficial 0.5.0 arquivado), `scripts/build-patch-1.0.0.ps1`, `scripts/test-release-1.0.0.ps1`. O staging conserva em output o executável exatamente como instalado pelo NSIS, porque o Tauri restaura o marcador UNK no binário de target depois de empacotar. Fontes/licenças dos componentes acompanham a entrega em `sources/` e `third-party/`; o SDK de compilação não é distribuído com o aplicativo.
+Procedimento histórico para reproduzir o pacote 1.0.0 anterior, a revisar antes de reutilizar no novo lançamento: `scripts/prepare-sensors.ps1`, `npm run package`, `scripts/test-release-1.0.0.ps1 -StageOnly` (com o instalador oficial 0.5.0 arquivado), `scripts/build-patch-1.0.0.ps1`, `scripts/test-release-1.0.0.ps1`. A nova entrega não exige a etapa de patch. O staging conserva em output o executável exatamente como instalado pelo NSIS, porque o Tauri restaura o marcador UNK no binário de target depois de empacotar. Fontes/licenças dos componentes acompanham a entrega em `sources/` e `third-party/`; o SDK de compilação não é distribuído com o aplicativo.

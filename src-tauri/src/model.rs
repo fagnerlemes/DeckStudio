@@ -264,7 +264,7 @@ pub fn upgrade(config: &mut Config) {
                         page.layout.remove(&page.widgets[i].id);
                         page.widgets.remove(i);
                     } else {
-                        page.widgets[i].kind = combined.clone();
+                        page.widgets[i].kind = combined;
                         page.widgets[i].placement = Placement::Top;
                         exists = true;
                     }

@@ -13,6 +13,7 @@ mod model;
 mod network;
 mod storage;
 mod system;
+mod updates;
 use model::Config;
 use std::sync::Mutex;
 use tauri::{Manager, State, Window};
@@ -180,6 +181,8 @@ pub fn run() {
             lifecycle::restore(app);
         }))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updates::Updates::default())
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 lifecycle::on_close(window, api);
@@ -247,6 +250,10 @@ pub fn run() {
                 list_monitors,
                 set_display,
                 display_state,
+                updates::update_state,
+                updates::check_update,
+                updates::download_update,
+                updates::install_update,
                 assets::check_targets,
                 assets::application_icon,
                 assets::export_backup,

@@ -5,6 +5,7 @@ import SurfaceControls from "./SurfaceControls";
 import { themes } from "../themes";
 import { APP_VERSION } from "../version";
 import Dialog from "./Dialog";
+import Updates from "./Updates";
 import { api, desktop, type Backup } from "../api";
 import type { Config, Monitor as MonitorInfo } from "../model";
 export default function Settings({
@@ -112,11 +113,13 @@ export default function Settings({
               { id: "background", label: "Fundo", icon: Image },
               { id: "system", label: "Tela e inicialização", icon: Monitor },
               { id: "backup", label: "Backup e dados", icon: Archive },
+              { id: "updates", label: "Atualizações", icon: RefreshCw },
             ].map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
                 type="button"
                 aria-pressed={section === id}
+                disabled={working || busy}
                 onClick={() => setSection(id)}
               >
                 <Icon size={20} />
@@ -125,6 +128,13 @@ export default function Settings({
             ))}
           </nav>
           <div className="settings-body" key={section}>
+            {section === "updates" && (
+              <Updates
+                working={setWorking}
+                disabled={busy}
+                prepareInstall={() => save(draft)}
+              />
+            )}
             <div className="settings-column">
               <section
                 className="settings-section appearance-settings"

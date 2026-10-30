@@ -1232,6 +1232,64 @@
 .settings-body .backup-settings {
   order: -1;
 }
+.settings-body .update-settings {
+  grid-column: 1 / -1;
+  max-width: 840px;
+  width: 100%;
+}
+.update-version,
+.update-status,
+.update-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.update-version {
+  justify-content: space-between;
+  padding: 18px 0;
+  border-bottom: 1px solid #a2c6f330;
+}
+.update-version strong {
+  font-size: 20px;
+}
+.update-version span {
+  color: var(--studio-muted);
+}
+.update-actions {
+  flex-wrap: wrap;
+  margin: 24px 0 16px;
+}
+.update-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.update-notes {
+  margin: 20px 0;
+  padding: 18px;
+  border: 1px solid #a2c6f330;
+  border-radius: 14px;
+}
+.update-notes h4 {
+  margin: 0 0 10px;
+}
+.update-notes p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 180px;
+  overflow-y: auto;
+}
+.update-progress progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.update-progress span {
+  display: block;
+  text-align: right;
+  color: var(--studio-muted);
+  font-variant-numeric: tabular-nums;
+}
 .desktop-root .settings-section {
   align-self: start;
 }

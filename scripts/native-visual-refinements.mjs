@@ -12,7 +12,7 @@ const directory = path.join(
 );
 const data = path.join(directory, "data");
 await fs.mkdir(data, { recursive: true });
-const report = { passed: false, version: "1.1.0-alpha.4.2", checks: [] };
+const report = { passed: false, version: JSON.parse(await fs.readFile(path.join(root, "package.json"), "utf8")).version, checks: [] };
 const server = createServer((req, res) => {
   res.setHeader("Content-Type", "text/html");
   res.end(
@@ -239,6 +239,7 @@ try {
     await expect
       .poll(() =>
         fs.readFile(helper.replace(/\.exe$/, ".ack"), "utf8").catch(() => ""),
+        { timeout: 20000 },
       )
       .toBe(value);
   };

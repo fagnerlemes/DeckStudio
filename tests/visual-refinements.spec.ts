@@ -29,6 +29,7 @@ test("settings categories keep identical frame, navigation and footer positions"
       "Fundo",
       "Tela e inicialização",
       "Backup e dados",
+      "Atualizações",
       "Aparência",
     ]) {
       await page.getByRole("button", { name, exact: true }).click();

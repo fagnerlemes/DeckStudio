@@ -1,6 +1,9 @@
 use crate::model::CloseBehavior;
 use std::sync::atomic::{AtomicBool, Ordering};
 static EDITING: AtomicBool = AtomicBool::new(false);
+pub fn is_editing() -> bool {
+    EDITING.load(Ordering::Relaxed)
+}
 #[tauri::command]
 pub fn set_editing_active(active: bool) {
     EDITING.store(active, Ordering::Relaxed);

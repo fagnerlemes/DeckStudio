@@ -2,7 +2,25 @@
 
 Este aplicativo tem repositório próprio nesta pasta. As instruções do diretório pai específicas do TelaSync não mudam a raiz nem os arquivos do Deck Studio.
 
-## Entrega de próximas versões
+## Lançamento em preparação — decisão de 30/10/2026
+
+Estado ao fim da preparação local: manifestos e binários em 1.0.0, atualizador implementado, instalador final testado em diretório isolado. Ver `docs/RELEASE-OFFICIAL-1.0.0.md` e `docs/VALIDATION-OFFICIAL-1.0.0.md`. A publicação remota ainda depende de acesso; não afirmar que o canal GitHub foi publicado ou validado.
+
+- A chave privada persistente do atualizador fica em `maintenance/private/signing/deck-studio.key`, ignorada pelo Git. Nunca imprimir, publicar, incluir na distribuição nem regenerar essa chave para uma atualização comum. `tauri.conf.json` contém somente a chave pública.
+- `scripts/prepare-official-100.mjs` prepara o pacote genérico; `scripts/install-personal-100.ps1` é o procedimento local, iniciado pelo usuário, para instalar e restaurar o painel da prévia. Não executar esse último como teste da instalação real.
+- Artefatos antigos de mesmo número estão em `output/1.0.0-legado-20261029`, `releases/1.0.0-legado-20261029` e na pasta homônima do Drive. Os antigos scripts `test-release-1.0.0.ps1`, `build-patch-1.0.0.ps1` e `clean-obsolete-1.0.0.ps1` pertencem à edição anterior: não executá-los sobre a nova distribuição.
+
+- O usuário definiu o produto atual, desenvolvido sob o identificador de prévia `1.1.0-alpha.4.2`, como a nova **1.0.0 oficial**. Manter todas as funcionalidades e o visual atuais; a mudança de número não é retorno ao código da antiga 1.0.0.
+- Para este lançamento, entregar **somente instalador completo `.exe`, sem patch**. O usuário instalará do zero. Esta decisão substitui a exigência anterior dos dois pacotes para esta entrega.
+- Preservar os dados atuais do usuário na prévia `maintenance/preview-1.1/data` e seus dados de navegador. Antes da instalação final, com a prévia fechada, criar e conferir backup local completo; validar restauração do painel na candidata e transferência local dos dados do navegador. Não presumir que instalar no AppData recuperará automaticamente os dados separados da prévia.
+- Dados pessoais, imagens, atalhos, configurações e sessões do usuário ficam em backup local separado, fora do Git, do instalador genérico e dos artefatos públicos do GitHub. Não sobrescrever os dados atuais com o modelo inicial ou com o painel da instalação antiga.
+- Implementar e validar o atualizador via GitHub Releases no fechamento, antes de gerar a nova 1.0.0. As etapas 5 e 6 permanecem reunidas, com os testes reais do Spotify adiados conforme o plano.
+- Há artefatos de uma 1.0.0 anterior. Antes de gerar os novos, separar e identificar a distribuição anterior como histórica, mantendo hashes e evidências; não sobrescrever silenciosamente `output/1.0.0`, `releases/1.0.0` nem sua cópia no Drive. Revisar os scripts antigos antes de reutilizá-los. Preservar as duas distribuições mais recentes e as bases úteis.
+- A renumeração dos manifestos, executáveis e textos visíveis será feita em conjunto na preparação da candidata. Até lá, a prévia e os relatórios históricos conservam seus identificadores, sem serem apresentados como lançamento concluído.
+
+## Histórico da política de pacotes (26/10/2026)
+
+As regras abaixo documentam a política anterior. Para o lançamento em preparação, prevalece a decisão de 30/10/2026 acima, com instalação completa e sem patch.
 
 Por solicitação do usuário em 26/10/2026, toda próxima versão deve incluir **os dois pacotes**:
 

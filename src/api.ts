@@ -7,6 +7,16 @@ export type Loaded = {
   dataDir: string;
 };
 export type Backup = { format: string; version: number; config: Config };
+export type UpdateStatus = {
+  phase: string;
+  currentVersion: string;
+  version: string | null;
+  notes: string;
+  downloadedBytes: number;
+  totalBytes: number | null;
+  error: string;
+  canInstall: boolean;
+};
 export type AppWindow = {
   token: string;
   title: string;
@@ -27,6 +37,10 @@ export type ApplicationState = {
   count: number;
 };
 export const api = {
+  updateState: (): Promise<UpdateStatus> => invoke("update_state"),
+  checkUpdate: (): Promise<UpdateStatus> => invoke("check_update"),
+  downloadUpdate: (): Promise<UpdateStatus> => invoke("download_update"),
+  installUpdate: (): Promise<void> => invoke("install_update"),
   editing: (active: boolean): Promise<void> =>
     desktop ? invoke("set_editing_active", { active }) : Promise.resolve(),
   checkTargets: (pageId: string): Promise<Record<string, string>> =>
