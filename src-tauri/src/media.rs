@@ -27,6 +27,7 @@ impl Drop for Apartment {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Session {
+    pub artwork: Option<String>,
     pub id: String,
     pub title: String,
     pub artist: String,
@@ -58,6 +59,7 @@ pub fn start(app: &tauri::AppHandle) {
     std::thread::spawn(move || {
         let apartment = Apartment::new();
         let mut manager = None;
+        let mut covers = crate::media_cover::Covers::default();
         while let Ok(request) = rx.recv() {
             // Reacquire the broker to avoid retaining a provider's retired session
             // after Chromium replaces it during a track/transport transition.
@@ -75,7 +77,7 @@ pub fn start(app: &tauri::AppHandle) {
             match request {
                 Request::Read(reply) => {
                     let result = initialized.and_then(|_| {
-                        snapshot(manager.as_ref().unwrap()).map_err(|e| e.to_string())
+                        snapshot(manager.as_ref().unwrap(), &mut covers).map_err(|e| e.to_string())
                     });
                     if result.is_err() {
                         manager = None;
@@ -99,6 +101,7 @@ pub fn start(app: &tauri::AppHandle) {
 }
 fn snapshot(
     manager: &GlobalSystemMediaTransportControlsSessionManager,
+    covers: &mut crate::media_cover::Covers,
 ) -> windows::core::Result<MediaSnapshot> {
     let current = manager
         .GetCurrentSession()
@@ -156,18 +159,31 @@ fn snapshot(
                 }
             }
         }
+        let title = properties
+            .as_ref()
+            .and_then(|p| p.Title().ok())
+            .map(|v| v.to_string())
+            .unwrap_or_default();
+        let artist = properties
+            .as_ref()
+            .and_then(|p| p.Artist().ok())
+            .map(|v| v.to_string())
+            .unwrap_or_default();
+        let album = properties
+            .as_ref()
+            .and_then(|p| p.AlbumTitle().ok())
+            .map(|v| v.to_string())
+            .unwrap_or_default();
+        let artwork = covers.get(
+            &id.to_string(),
+            format!("{title}\0{artist}\0{album}"),
+            properties.as_ref(),
+        );
         sessions.push(Session {
+            artwork,
             id: id.to_string(),
-            title: properties
-                .as_ref()
-                .and_then(|p| p.Title().ok())
-                .map(|v| v.to_string())
-                .unwrap_or_default(),
-            artist: properties
-                .as_ref()
-                .and_then(|p| p.Artist().ok())
-                .map(|v| v.to_string())
-                .unwrap_or_default(),
+            title,
+            artist,
             playing,
             can_toggle: controls.IsPlayPauseToggleEnabled().unwrap_or(false)
                 || if playing {
@@ -181,6 +197,7 @@ fn snapshot(
             duration,
         });
     }
+    covers.retain(&sessions.iter().map(|s| s.id.clone()).collect::<Vec<_>>());
     Ok(MediaSnapshot { current, sessions })
 }
 #[tauri::command]

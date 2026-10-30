@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <link rel="stylesheet" href="/src/glass.css" />
+    <link rel="stylesheet" href="/src/canvas.css" />
+    <link rel="stylesheet" href="/src/material.css" />
+    <link rel="stylesheet" href="/src/resize.css" />
+  </head>
+  <body>
+    <div class="desktop-root"><div class="deck-canvas" id="fixture"></div></div>
+    <script type="module">
+      import React from "react";
+      import { createRoot } from "react-dom/client";
+      import { WidgetCard } from "/src/components/Widgets.tsx";
+      import { devices } from "/src/devices.ts";
+      import { newWidget } from "/src/model.ts";
+      const root = createRoot(document.getElementById("fixture"));
+      let state = {
+        metrics: {
+          connection: "ethernet",
+          downloadBps: 1234567,
+          uploadBps: 987654,
+          sampledAt: Date.now(),
+        },
+        hardware: {
+          sampledAt: Date.now(),
+          drives: [
+            {
+              id: "C:\\",
+              name: "Sistema",
+              freeBytes: 100e9,
+              totalBytes: 500e9,
+            },
+            { id: "D:\\", name: "Dados", freeBytes: 200e9, totalBytes: 400e9 },
+          ],
+        },
+        audio: { volume: 0.3, muted: false, micMuted: false },
+        radios: [{ name: "Teste", state: "on" }],
+        media: {
+          current: "spotify.exe",
+          sessions: [
+            {
+              id: "spotify.exe",
+              title: "Faixa de teste",
+              artist: "Artista de teste",
+              playing: true,
+              canToggle: true,
+              canNext: true,
+              canPrevious: true,
+              position: 40,
+              duration: 200,
+              artwork: "/landscapes/day.png",
+            },
+          ],
+        },
+        errors: {},
+        refresh: () => {},
+      };
+      let widgets = ["storage", "controls", "network", "media"].map(newWidget);
+      let organizing = false;
+      window.computerOpens = 0;
+      devices.openComputer = async () => {
+        window.computerOpens++;
+      };
+      devices.mediaControl = async (source, action) => {
+        window.mediaCommand = { source, action };
+      };
+      function render() {
+        root.render(
+          React.createElement(
+            React.Fragment,
+            null,
+            ...widgets.map((widget, i) =>
+              React.createElement(
+                "div",
+                {
+                  key: widget.id,
+                  className: "widget-item",
+                  style: {
+                    position: "relative",
+                    width: i === 2 ? 168 : 348,
+                    height: i === 2 ? 168 : 228,
+                    margin: 12,
+                    display: "inline-block",
+                    verticalAlign: "top",
+                  },
+                },
+                React.createElement(WidgetCard, {
+                  widget,
+                  gridWidth: i === 2 ? 3 : 6,
+                  gridHeight: i === 2 ? 3 : 4,
+                  state,
+                  organizing,
+                  busy: false,
+                  resize: () => {
+                    window.optionsOpened = true;
+                  },
+                  change: async (w) => {
+                    widgets = widgets.map((old) => (old.id === w.id ? w : old));
+                    render();
+                    return true;
+                  },
+                }),
+              ),
+            ),
+          ),
+        );
+      }
+      window.setDeviceFixture = (next) => {
+        state = { ...state, ...next };
+        render();
+      };
+      window.setFixtureEditing = (value) => {
+        organizing = value;
+        render();
+      };
+      render();
+    </script>
+  </body>
+</html>

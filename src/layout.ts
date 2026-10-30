@@ -20,8 +20,8 @@ export function widgetMinimum(kind: WidgetKind, width: number) {
   if (kind === "storage") return { w: 4, h: 4 };
   if (["cputemp", "gputemp"].includes(kind)) return { w: 3, h: 4 };
   if (kind === "browser") return { w: 6, h: 4 };
-  if (kind === "calendar") return { w: 6, h: width < 9 ? 7 : 4 };
-  if (kind === "network") return { w: 3, h: width < 6 ? 4 : 2 };
+  if (kind === "calendar") return { w: 4, h: 4 };
+  if (kind === "network") return { w: 3, h: width < 6 ? 3 : 2 };
   if (kind === "media") return { w: 3, h: width < 5 ? 5 : 3 };
   if (kind === "tasks") return { w: 3, h: width < 4 ? 4 : 3 };
   return { w: 3, h: 3 };

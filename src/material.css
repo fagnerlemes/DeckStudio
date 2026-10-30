@@ -1023,6 +1023,87 @@
 .desktop-root .dialog label {
   font-size: 14px;
 }
+.desktop-root .dialog .upload-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  min-height: 42px;
+  line-height: 1.2;
+}
+.upload-label svg {
+  flex: none;
+}
+.desktop-root .settings-dialog.range-adjusting {
+  background: transparent;
+  backdrop-filter: none;
+  border-color: transparent;
+  box-shadow: none;
+  scrollbar-color: transparent transparent;
+}
+.desktop-root .settings-dialog.range-adjusting::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+.settings-dialog.range-adjusting * {
+  visibility: hidden;
+  scrollbar-color: transparent transparent;
+}
+.settings-dialog.range-adjusting .range-preview-active,
+.settings-dialog.range-adjusting .range-preview-active * {
+  visibility: visible;
+}
+.settings-dialog.range-adjusting .range-preview-active {
+  position: relative;
+  background: #0b192ff2;
+  box-shadow:
+    0 0 0 12px #0b192ff2,
+    0 8px 24px 12px #0008;
+  border-radius: 6px;
+}
+.settings-dialog.range-adjusting .range-preview-active small {
+  visibility: hidden;
+}
+.deck-canvas .quick-controls button[data-off="true"] svg {
+  color: #ff6b7c;
+}
+.deck-canvas .storage-open {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  box-shadow: none;
+  z-index: 1;
+}
+.deck-canvas .storage-open:focus-visible {
+  outline-offset: -4px;
+}
+.widget-storage .widget-header,
+.widget-storage .storage-widget,
+.storage-open-error {
+  pointer-events: none;
+}
+.widget-storage .widget-options,
+.widget-storage .drive-select {
+  pointer-events: auto;
+  position: relative;
+  z-index: 3;
+}
+.network-connection {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--studio-muted);
+  font-size: 12px;
+  min-height: 16px;
+  margin: -2px 0 6px;
+}
+.network-connection svg {
+  flex: none;
+}
 .desktop-root .dialog :is(.field-hint, .widget-intro) {
   font-size: 13px;
   line-height: 1.6;
@@ -1060,10 +1141,111 @@
   z-index: 4;
 }
 .desktop-root .settings-dialog {
-  width: min(1120px, calc(100vw - 40px));
+  width: min(1440px, calc(100vw - 40px));
+}
+.settings-shell {
+  min-height: 0;
+  flex: 1;
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 26px;
+}
+.settings-nav {
+  background: #11203860;
+  border: 1px solid #a2c6f340;
+  border-radius: 20px;
+  padding: 18px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.settings-nav > span {
+  padding: 8px 10px 18px;
+  font-size: 13px;
+  color: var(--studio-muted);
+}
+.settings-nav button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  min-height: 50px;
+  border-radius: 12px;
+  padding: 12px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--studio-ink);
+}
+.settings-nav button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 35%, #10233b);
+  border-color: #a2c6f380;
+  box-shadow: inset 0 1px 7px #74c5ff40;
 }
 .desktop-root .settings-body {
-  gap: 30px;
+  gap: 24px;
+  min-height: min(570px, calc(100vh - 230px));
+}
+.desktop-root .settings-column {
+  display: contents;
+}
+.desktop-root .settings-body [hidden] {
+  display: none;
+}
+.desktop-root .appearance-settings {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(320px, 1.15fr);
+  column-gap: 28px;
+  align-content: start;
+}
+.appearance-settings > h3,
+.appearance-settings > p {
+  grid-column: 1 / -1;
+}
+.appearance-settings .material-presets,
+.appearance-settings .custom-color {
+  grid-column: 1;
+}
+.appearance-settings > .surface-controls {
+  grid-column: 2;
+  grid-row: 3 / span 3;
+  margin-top: 18px;
+}
+.settings-body .backup-settings {
+  order: -1;
+}
+.desktop-root .settings-section {
+  align-self: start;
+}
+@media (max-width: 1100px) {
+  .settings-shell {
+    grid-template-columns: 170px minmax(0, 1fr);
+    gap: 16px;
+  }
+  .desktop-root .settings-body {
+    grid-template-columns: 1fr;
+  }
+  .desktop-root .appearance-settings {
+    display: block;
+  }
+}
+@media (max-width: 700px) {
+  .settings-shell {
+    display: block;
+  }
+  .settings-nav {
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 8px;
+    margin-bottom: 14px;
+  }
+  .settings-nav > span {
+    display: none;
+  }
+  .settings-nav button {
+    flex: 0 0 auto;
+    min-height: 44px;
+  }
 }
 .desktop-root .settings-section {
   padding-bottom: 26px;

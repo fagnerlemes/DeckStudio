@@ -6,6 +6,7 @@ mod display;
 mod hardware;
 mod lifecycle;
 mod media;
+mod media_cover;
 mod media_target;
 mod metrics;
 mod model;
@@ -258,6 +259,7 @@ pub fn run() {
                 system::bluetooth_snapshot,
                 system::bluetooth_set,
                 system::open_system_settings,
+                system::open_computer,
                 system::shutdown_computer,
                 browser::browser_attach,
                 browser::browser_bounds,

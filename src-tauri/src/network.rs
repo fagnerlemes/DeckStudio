@@ -1,13 +1,43 @@
 use std::{collections::HashMap, time::Instant};
 use windows::Win32::NetworkManagement::{
-    IpHelper::{FreeMibTable, GetIfTable2, MIB_IF_TABLE2},
+    IpHelper::{
+        FreeMibTable, GetIfTable2, IF_TYPE_ETHERNET_CSMACD, IF_TYPE_IEEE80211, MIB_IF_TABLE2,
+    },
     Ndis::IfOperStatusUp,
 };
 
 type Counters = HashMap<u64, (u64, u64)>;
 
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Connection {
+    Wifi,
+    Ethernet,
+    Mixed,
+    Other,
+    Disconnected,
+}
+
+fn connection(types: impl Iterator<Item = u32>) -> Connection {
+    let (mut wifi, mut ethernet, mut other) = (false, false, false);
+    for kind in types {
+        match kind {
+            IF_TYPE_IEEE80211 => wifi = true,
+            IF_TYPE_ETHERNET_CSMACD => ethernet = true,
+            _ => other = true,
+        }
+    }
+    match (wifi, ethernet, other) {
+        (true, true, _) => Connection::Mixed,
+        (true, false, _) => Connection::Wifi,
+        (false, true, _) => Connection::Ethernet,
+        (false, false, true) => Connection::Other,
+        _ => Connection::Disconnected,
+    }
+}
+
 // Count hardware adapters once; VPNs, filters and loopback would duplicate traffic.
-fn counters() -> Option<Counters> {
+fn counters() -> Option<(Counters, Connection)> {
     unsafe {
         let mut table = std::ptr::null_mut();
         GetIfTable2(&mut table).ok().ok()?;
@@ -33,16 +63,21 @@ fn counters() -> Option<Counters> {
                 .cast::<windows::Win32::NetworkManagement::IpHelper::MIB_IF_ROW2>(),
             count,
         );
-        Some(
-            rows.iter()
-                .filter(|r| {
-                    r.OperStatus == IfOperStatusUp
-                        && r.InterfaceAndOperStatusFlags._bitfield & 3 == 1
-                        && ![24, 131].contains(&r.Type)
-                })
+        let active: Vec<_> = rows
+            .iter()
+            .filter(|r| {
+                r.OperStatus == IfOperStatusUp
+                    && r.InterfaceAndOperStatusFlags._bitfield & 3 == 1
+                    && ![24, 131].contains(&r.Type)
+            })
+            .collect();
+        Some((
+            active
+                .iter()
                 .map(|r| (r.InterfaceLuid.Value, (r.InOctets, r.OutOctets)))
                 .collect(),
-        )
+            connection(active.iter().map(|r| r.Type)),
+        ))
     }
 }
 
@@ -68,13 +103,16 @@ fn delta(before: &Counters, after: &Counters, elapsed: f64) -> Option<(f64, f64)
 #[derive(Default)]
 pub struct Network {
     previous: Option<(Instant, Counters)>,
+    pub connection: Option<Connection>,
 }
 impl Network {
     pub fn sample(&mut self) -> Option<(f64, f64)> {
-        let Some(current) = counters() else {
+        let Some((current, connection)) = counters() else {
             self.previous = None;
+            self.connection = None;
             return None;
         };
+        self.connection = Some(connection);
         let now = Instant::now();
         let result = self
             .previous
@@ -88,6 +126,14 @@ impl Network {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn connection_reports_all_active_link_types_without_guessing_internet_access() {
+        assert_eq!(connection([71].into_iter()), Connection::Wifi);
+        assert_eq!(connection([6].into_iter()), Connection::Ethernet);
+        assert_eq!(connection([71, 6].into_iter()), Connection::Mixed);
+        assert_eq!(connection([243].into_iter()), Connection::Other);
+        assert_eq!(connection([].into_iter()), Connection::Disconnected);
+    }
     #[test]
     fn rates_use_elapsed_time_and_matching_adapters() {
         let old = HashMap::from([(1, (100, 50)), (2, (300, 600)), (4, (9, 9))]);

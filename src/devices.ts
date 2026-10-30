@@ -4,6 +4,7 @@ import { desktop } from "./api";
 import type { Widget } from "./model";
 
 export type Metrics = {
+  connection?: "wifi" | "ethernet" | "mixed" | "other" | "disconnected" | null;
   downloadBps: number | null;
   uploadBps: number | null;
   cpu: number | null;
@@ -32,6 +33,7 @@ export type Radio = {
   state: "on" | "off" | "disabled" | "unknown";
 };
 export type MediaSession = {
+  artwork?: string | null;
   id: string;
   title: string;
   artist: string;
@@ -43,6 +45,23 @@ export type MediaSession = {
   duration: number;
 };
 export type MediaState = { current: string | null; sessions: MediaSession[] };
+export function selectMediaSession(
+  state: MediaState,
+  source: string | null,
+  previous: string | null,
+) {
+  if (source === "prefer:spotify")
+    return state.sessions.find((s) => /spotify/i.test(s.id));
+  if (source === "prefer:youtube")
+    return state.sessions.find((s) => /youtube|music\.youtube/i.test(s.id));
+  if (source) return state.sessions.find((s) => s.id === source);
+  return (
+    state.sessions.find((s) => s.id === previous) ||
+    state.sessions.find((s) => /youtube|music\.youtube/i.test(s.id)) ||
+    state.sessions.find((s) => s.id === state.current) ||
+    state.sessions[0]
+  );
+}
 async function native<T>(
   command: string,
   args?: Record<string, unknown>,
@@ -52,6 +71,7 @@ async function native<T>(
   return invoke<T>(command, args);
 }
 export const devices = {
+  openComputer: () => native<void>("open_computer"),
   authorizeSensors: () => native<void>("authorize_sensor_access"),
   installSensorDriver: () => native<boolean>("install_sensor_driver"),
   hardware: () => native<Hardware>("hardware_snapshot"),
@@ -163,10 +183,12 @@ export function useDevices(widgets: Widget[]) {
 }
 export type DeviceState = ReturnType<typeof useDevices>;
 export const sourceName = (source: string) =>
-  /youtube|music\.youtube/i.test(source)
-    ? "YouTube Music"
-    : /msedge/i.test(source)
-      ? "Microsoft Edge"
-      : /chrome/i.test(source)
-        ? "Google Chrome"
-        : source.split("!")[0].slice(0, 48);
+  /spotify/i.test(source)
+    ? "Spotify"
+    : /youtube|music\.youtube/i.test(source)
+      ? "YouTube Music"
+      : /msedge/i.test(source)
+        ? "Microsoft Edge"
+        : /chrome/i.test(source)
+          ? "Google Chrome"
+          : source.split("!")[0].slice(0, 48);

@@ -1,0 +1,18 @@
+{
+  "version": "1.1.0-alpha.4.1",
+  "date": "2026-10-29",
+  "unitTests": 35,
+  "rustTests": 32,
+  "edgeScenarios": 36,
+  "edgeValidation": "36 scenarios passed in full run; three adjustment scenarios repeated after final unknown-state handling and small-window checks",
+  "nativePassed": true,
+  "nativeReport": "native-ajustes-etapa-4.json",
+  "sha256": "3BC45376A800414198F27EE51C4D2A9DB899727384405246DDB23CE5938EA27F",
+  "schemaVersion": 10,
+  "nativeMediaArtwork": "YouTube Music confirmed",
+  "spotifyValidation": "Simulated session only; no Spotify installation",
+  "officialInstallationChanged": false,
+  "releasePackagesProduced": false,
+  "physicalTouchValidated": false,
+  "nativeDpi150and200Validated": false
+}

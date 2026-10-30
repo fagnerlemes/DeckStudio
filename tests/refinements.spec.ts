@@ -142,6 +142,9 @@ test("helper text clears wrapped image and backup buttons", async ({
     await page
       .getByRole("button", { name: "Configurações", exact: true })
       .click();
+    await page
+      .getByRole("button", { name: "Backup e dados", exact: true })
+      .click();
     const backupGap = await page
       .locator(".backup-actions")
       .first()

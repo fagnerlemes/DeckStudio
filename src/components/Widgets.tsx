@@ -4,6 +4,8 @@ import {
   Thermometer,
   HardDrive,
   Network,
+  Wifi,
+  Unplug,
   ArrowDown,
   ArrowUp,
   Sun,
@@ -36,7 +38,12 @@ import Sparkline from "./Sparkline";
 import Dialog from "./Dialog";
 import { SystemActions } from "./SystemActions";
 import { desktop } from "../api";
-import { devices, sourceName, type DeviceState } from "../devices";
+import {
+  devices,
+  sourceName,
+  selectMediaSession,
+  type DeviceState,
+} from "../devices";
 import { id, newWidget, type Widget, type WidgetKind } from "../model";
 import "./widgets.css";
 
@@ -172,7 +179,7 @@ export function WidgetPicker({
     </Dialog>
   );
 }
-function ClockCalendar() {
+function ClockCalendar({ compact }: { compact: boolean }) {
   const [now, setNow] = useState(() => new Date());
   const [month, setMonth] = useState(
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
@@ -187,7 +194,7 @@ function ClockCalendar() {
     now.getFullYear() === month.getFullYear() &&
     now.getMonth() === month.getMonth();
   return (
-    <div className="clock-calendar">
+    <div className={`clock-calendar ${compact ? "clock-only" : ""}`}>
       <div
         className={`clock-face ${now.getHours() >= 6 && now.getHours() < 18 ? "day" : "night"}`}
       >
@@ -215,7 +222,7 @@ function ClockCalendar() {
         </strong>
         <small>Hora local</small>
       </div>
-      <div className="calendar">
+      <div className="calendar" hidden={compact}>
         <div className="calendar-nav">
           <button
             className="icon-button"
@@ -370,12 +377,16 @@ function Media({
   const [options, setOptions] = useState(false);
   const sessions = state.media.sessions;
   const automaticSource = useRef<string | null>(null);
-  const session = widget.source
-    ? sessions.find((s) => s.id === widget.source)
-    : sessions.find((s) => s.id === automaticSource.current) ||
-      sessions.find((s) => /youtube|music/i.test(s.id)) ||
-      sessions.find((s) => s.id === state.media.current) ||
-      sessions[0];
+  const session = selectMediaSession(
+    state.media,
+    widget.source,
+    automaticSource.current,
+  );
+  const [failedArtwork, setFailedArtwork] = useState<string | null>(null);
+  const artwork =
+    session?.artwork && session.artwork !== failedArtwork
+      ? session.artwork
+      : null;
   useEffect(() => {
     if (!widget.source && session) automaticSource.current = session.id;
     setError("");
@@ -407,19 +418,33 @@ function Media({
     <div className="media-widget">
       <div className="now-playing">
         <div
-          className={`album-placeholder ${session?.playing ? "playing" : ""}`}
+          className={`album-placeholder ${artwork ? "with-artwork" : ""} ${session?.playing ? "playing" : ""}`}
+          title={
+            !artwork && session
+              ? "Este player não forneceu uma capa disponível."
+              : undefined
+          }
         >
-          <Music2 size={16} />
+          {artwork ? (
+            <img
+              src={artwork}
+              alt={`Capa de ${session?.title || "música"}`}
+              onError={() => setFailedArtwork(artwork)}
+            />
+          ) : (
+            <Music2 size={16} />
+          )}
         </div>
         <div>
           <strong title={session?.title}>
             {session?.title ||
               (widget.source && !session
-                ? "Sessão desconectada"
+                ? `${sourceName(widget.source)} desconectado`
                 : "Sua próxima trilha")}
           </strong>
           <span>
-            {session?.artist || "Abra o YouTube Music e reproduza uma música."}
+            {session?.artist ||
+              `Abra o ${widget.source ? sourceName(widget.source) : "YouTube Music ou Spotify"} e reproduza uma música.`}
           </span>
         </div>
       </div>
@@ -443,16 +468,24 @@ function Media({
             }
           >
             <option value="">Automático · preferência YouTube Music</option>
+            <option value="prefer:youtube">
+              YouTube Music · detectar automaticamente
+            </option>
+            <option value="prefer:spotify">
+              Spotify · detectar automaticamente
+            </option>
             {sessions.map((s) => (
               <option value={s.id} key={s.id}>
                 {sourceName(s.id)}
               </option>
             ))}
-            {widget.source && !sessions.some((s) => s.id === widget.source) && (
-              <option value={widget.source}>
-                {sourceName(widget.source)} · desconectado
-              </option>
-            )}
+            {widget.source &&
+              !widget.source.startsWith("prefer:") &&
+              !sessions.some((s) => s.id === widget.source) && (
+                <option value={widget.source}>
+                  {sourceName(widget.source)} · desconectado
+                </option>
+              )}
           </select>
           <label
             className="media-mode"
@@ -564,6 +597,9 @@ function Controls({ state }: { state: DeviceState }) {
           aria-label={state.audio?.muted ? "Ativar áudio" : "Silenciar áudio"}
           title={state.audio?.muted ? "Ativar áudio" : "Silenciar áudio"}
           aria-pressed={state.audio?.muted ?? false}
+          data-off={
+            (!state.errors.audio && state.audio?.muted === true) || undefined
+          }
           disabled={busy || state.audio?.muted == null}
           onClick={() =>
             void act(() =>
@@ -582,6 +618,9 @@ function Controls({ state }: { state: DeviceState }) {
             state.audio?.micMuted ? "Ativar microfone" : "Silenciar microfone"
           }
           aria-pressed={state.audio?.micMuted ?? false}
+          data-off={
+            (!state.errors.audio && state.audio?.micMuted === true) || undefined
+          }
           disabled={busy || state.audio?.micMuted == null}
           onClick={() =>
             void act(() =>
@@ -787,6 +826,8 @@ function NetworkWidget({ state }: { state: DeviceState }) {
 }
 export function WidgetCard({
   widget,
+  gridWidth,
+  gridHeight,
   state,
   organizing,
   resize,
@@ -794,6 +835,8 @@ export function WidgetCard({
   busy,
 }: {
   widget: Widget;
+  gridWidth: number;
+  gridHeight: number;
   state: DeviceState;
   organizing: boolean;
   resize: () => void;
@@ -801,9 +844,25 @@ export function WidgetCard({
   busy: boolean;
 }) {
   const { name, icon: WidgetIcon, color } = widgetCatalog[widget.kind];
+  const [openingComputer, setOpeningComputer] = useState(false);
+  const [openError, setOpenError] = useState("");
+  const compactNetwork =
+    widget.kind === "network" && gridWidth <= 5 && gridHeight <= 3;
+  async function openComputer() {
+    if (organizing || busy || openingComputer) return;
+    setOpeningComputer(true);
+    setOpenError("");
+    try {
+      await devices.openComputer();
+    } catch (e) {
+      setOpenError(String(e));
+    } finally {
+      setOpeningComputer(false);
+    }
+  }
   return (
     <article
-      className={`widget-card widget-${widget.kind}`}
+      className={`widget-card widget-${widget.kind} ${compactNetwork ? "network-compact" : ""}`}
       style={
         {
           ...surfaceStyle(widget.surface),
@@ -812,6 +871,15 @@ export function WidgetCard({
       }
       aria-label={name}
     >
+      {widget.kind === "storage" && (
+        <button
+          className="storage-open"
+          aria-label="Abrir Este Computador"
+          title="Abrir Este Computador"
+          disabled={organizing || busy || openingComputer}
+          onClick={() => void openComputer()}
+        />
+      )}
       <header className="widget-header">
         <h2>
           <span className="widget-icon">
@@ -830,6 +898,7 @@ export function WidgetCard({
           </button>
         )}
       </header>
+      {widget.kind === "network" && <NetworkConnection state={state} />}
       {widget.kind === "browser" ? (
         <BrowserWidget
           widget={widget}
@@ -840,7 +909,7 @@ export function WidgetCard({
       ) : widget.kind === "network" ? (
         <NetworkWidget state={state} />
       ) : widget.kind === "calendar" ? (
-        <ClockCalendar />
+        <ClockCalendar compact={gridWidth < 9} />
       ) : widget.kind === "media" ? (
         <Media widget={widget} state={state} change={change} />
       ) : widget.kind === "controls" ? (
@@ -859,7 +928,39 @@ export function WidgetCard({
       ) : (
         <Metric kind={widget.kind} state={state} />
       )}
+      {openError && (
+        <p className="widget-error storage-open-error" role="alert">
+          {openError}
+        </p>
+      )}
     </article>
+  );
+}
+
+function NetworkConnection({ state }: { state: DeviceState }) {
+  const connection = state.errors.metrics ? null : state.metrics?.connection;
+  const labels = {
+    wifi: "Wi‑Fi",
+    ethernet: "Cabo",
+    mixed: "Wi‑Fi + cabo",
+    other: "Outra rede",
+    disconnected: "Desconectado",
+  };
+  const ConnectionIcon =
+    connection === "wifi"
+      ? Wifi
+      : connection === "disconnected"
+        ? Unplug
+        : Network;
+  return (
+    <div
+      className="network-connection"
+      aria-label={`Conexão: ${connection ? labels[connection] : "indisponível"}`}
+      title="Adaptadores físicos conectados. O tráfego soma essas conexões; não indica acesso à internet."
+    >
+      <ConnectionIcon size={14} aria-hidden="true" />
+      <span>{connection ? labels[connection] : "Rede indisponível"}</span>
+    </div>
   );
 }
 

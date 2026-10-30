@@ -1,0 +1,26 @@
+{
+  "passed": true,
+  "version": "1.1.0-alpha.4.1",
+  "directory": "C:\\Users\\Fagner Lemes\\Documents\\ChatGPT\\Eng Reverse\\DeckStudio\\test-results\\stage-four-adjustments-1793319682156",
+  "checks": [
+    "Native save/reload preserves clock 4x4 and network 3x3.",
+    "Connection label supplied by native adapter counters; physical adapter types recorded without addresses.",
+    "Storage card command opens Windows Explorer at This PC.",
+    "Real Windows media thumbnail renders in WebView2 under the application CSP.",
+    "Settings sidebar switches all categories; background slider persists through native save."
+  ],
+  "connection": "wifi",
+  "networkAdapters": [
+    {
+      "InterfaceType": 71,
+      "Status": "Up"
+    }
+  ],
+  "media": [
+    {
+      "id": "music.youtube.com-5929F88E_vezhnr0wkvrcy!App",
+      "hasArtwork": true,
+      "artworkBytes": 27666
+    }
+  ]
+}

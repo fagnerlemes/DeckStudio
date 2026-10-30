@@ -103,8 +103,9 @@ test("sidebar profile options, centered search, compact music and two-column blu
   await page
     .getByRole("button", { name: "Configurações", exact: true })
     .click();
+  await page.getByRole("button", { name: "Fundo", exact: true }).click();
   const columns = await page
-    .locator(".settings-column")
+    .locator(".settings-body .settings-section:not([hidden])")
     .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
   expect(Math.abs(columns[0].y - columns[1].y)).toBeLessThan(1);
   expect(columns[1].x).toBeGreaterThan(columns[0].x + columns[0].width);
@@ -124,6 +125,7 @@ test("sidebar profile options, centered search, compact music and two-column blu
   await page
     .getByRole("button", { name: "Configurações", exact: true })
     .click();
+  await page.getByRole("button", { name: "Fundo", exact: true }).click();
   await page.getByRole("slider", { name: "Desfoque do fundo" }).fill("60");
   await page.getByRole("button", { name: "Aplicar configurações" }).click();
   await page.reload();
@@ -188,8 +190,9 @@ test("sidebar profile options, centered search, compact music and two-column blu
   await page
     .getByRole("button", { name: "Configurações", exact: true })
     .click();
+  await page.getByRole("button", { name: "Fundo", exact: true }).click();
   const narrow = await page
-    .locator(".settings-column")
+    .locator(".settings-body .settings-section:not([hidden])")
     .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
   expect(narrow[1].x).toBe(narrow[0].x);
   expect(narrow[1].y).toBeGreaterThan(narrow[0].y);

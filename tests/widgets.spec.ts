@@ -174,6 +174,9 @@ test("optional widgets, tasks, calendar, layout and lifecycle preferences persis
     .getByRole("button", { name: "Configurações", exact: true })
     .click();
   await page
+    .getByRole("button", { name: "Tela e inicialização", exact: true })
+    .click();
+  await page
     .getByRole("combobox", { name: "Ao fechar a janela" })
     .selectOption("tray");
   await page.getByRole("button", { name: "Aplicar configurações" }).click();
@@ -193,6 +196,9 @@ test("optional widgets, tasks, calendar, layout and lifecycle preferences persis
   ).toBeChecked();
   await page
     .getByRole("button", { name: "Configurações", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Tela e inicialização", exact: true })
     .click();
   await expect(
     page.getByRole("combobox", { name: "Ao fechar a janela" }),

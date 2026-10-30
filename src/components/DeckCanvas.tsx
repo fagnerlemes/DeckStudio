@@ -391,6 +391,8 @@ export default function DeckCanvas({
                 >
                   <WidgetCard
                     widget={widget}
+                    gridWidth={rect.w}
+                    gridHeight={rect.h}
                     state={state}
                     resize={() => setWidgetMenu(widget)}
                     organizing={editing}

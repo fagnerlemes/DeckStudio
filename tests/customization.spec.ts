@@ -63,6 +63,7 @@ test("free position persists, presets save and clock follows day/night without g
   await page
     .getByRole("button", { name: "Configurações", exact: true })
     .click();
+  await page.getByRole("button", { name: "Fundo", exact: true }).click();
   await expect(page.locator(".theme-preset")).toHaveCount(7);
   await page
     .getByRole("button", { name: "Aurora violeta", exact: true })

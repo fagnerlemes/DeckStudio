@@ -16,6 +16,7 @@ use windows::{
 #[derive(Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
+    pub connection: Option<crate::network::Connection>,
     pub download_bps: Option<f64>,
     pub upload_bps: Option<f64>,
     pub cpu: Option<f64>,
@@ -201,6 +202,7 @@ pub fn start(app: tauri::AppHandle) {
                 None
             };
             let snapshot = Snapshot {
+                connection: network.connection,
                 download_bps: rates.map(|r| r.0),
                 upload_bps: rates.map(|r| r.1),
                 cpu,

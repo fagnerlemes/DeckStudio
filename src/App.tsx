@@ -590,7 +590,7 @@ export default function App() {
             <div className="sidebar-bottom">
               <div className="local-status">
                 <span />
-                Tudo no seu computador<small>Sem conta. Sem assinatura.</small>
+                Tudo no seu computador<small>Seu espaço. Do seu jeito.</small>
               </div>
               <button
                 className="profile-button"

@@ -172,6 +172,9 @@
   }
 }
 @container widget (height < 138px) {
+  .deck-canvas .widget-network .widget-header {
+    display: none;
+  }
   .deck-canvas .network-rates .sparkline {
     display: none;
   }
@@ -290,28 +293,28 @@
     display: none;
   }
 }
+.deck-canvas .clock-calendar.clock-only {
+  grid-template-columns: 1fr;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+}
+.deck-canvas .clock-only .calendar {
+  display: none;
+}
+.deck-canvas .widget-calendar .clock-only .clock-face {
+  border-radius: calc(var(--surface-radius) - 1px);
+  border-right: 0;
+  padding: 12px;
+}
 @container widget (width < 528px) {
-  .deck-canvas .clock-calendar {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(150px, 1fr) minmax(200px, 1.2fr);
-    gap: 0;
+  .deck-canvas .clock-only .clock-face time {
+    font-size: clamp(48px, 24cqw, 76px);
   }
-  .deck-canvas .widget-calendar .clock-face {
-    border-radius: 25px 25px 0 0;
-    border-right: 0;
-    padding: 12px;
-  }
-  .deck-canvas .clock-face time {
-    font-size: 64px;
-  }
-  .deck-canvas .clock-face > span {
+  .deck-canvas .clock-only .clock-face > span {
     font-size: 15px;
   }
-  .deck-canvas .clock-face strong {
+  .deck-canvas .clock-only .clock-face strong {
     font-size: 17px;
-  }
-  .deck-canvas .calendar {
-    padding: 12px;
   }
 }
 @container widget (height < 180px) {
@@ -358,4 +361,47 @@
   border-radius: 9px;
   background: #15335980;
   color: #e8f6ff;
+}
+.deck-canvas .album-placeholder.with-artwork {
+  width: 58px;
+  height: 58px;
+  flex: 0 0 58px;
+  overflow: hidden;
+}
+.album-placeholder img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@container widget (height < 180px) {
+  .deck-canvas .album-placeholder.with-artwork {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+  }
+}
+.deck-canvas .network-compact .widget-header {
+  display: none;
+}
+.deck-canvas .network-compact .network-connection {
+  margin: 0 0 4px;
+  font-size: 11px;
+}
+.deck-canvas .network-compact .network-rates {
+  gap: 6px;
+  justify-content: space-evenly;
+}
+.deck-canvas .network-compact .network-rates > div + div {
+  padding-top: 6px;
+}
+.deck-canvas .network-compact .network-rates strong {
+  font-size: 21px;
+  line-height: 1.15;
+}
+.deck-canvas .network-compact .network-rates span {
+  font-size: 12px;
+}
+.deck-canvas .network-compact .network-rates .sparkline {
+  display: none;
 }

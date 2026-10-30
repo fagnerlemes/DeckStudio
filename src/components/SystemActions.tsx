@@ -22,7 +22,12 @@ export function SystemActions({
   const [bluetoothOpen, setBluetoothOpen] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  const enabled = state.radios.some((r) => r.state === "on");
+  const enabled =
+    !state.errors.bluetooth && state.radios.some((r) => r.state === "on");
+  const disabled =
+    !state.errors.bluetooth &&
+    state.radios.length > 0 &&
+    state.radios.every((r) => ["off", "disabled"].includes(r.state));
   async function act(action: () => Promise<unknown>) {
     if (busy) return;
     setBusy(true);
@@ -41,7 +46,14 @@ export function SystemActions({
       {mode === "bluetooth" && (
         <button
           className={`bluetooth-control ${enabled ? "active" : ""}`}
-          title={enabled ? "Bluetooth ligado" : "Bluetooth"}
+          data-off={disabled || undefined}
+          title={
+            enabled
+              ? "Bluetooth ligado"
+              : disabled
+                ? "Bluetooth desligado"
+                : "Bluetooth indisponível"
+          }
           aria-label="Bluetooth"
           onClick={() => {
             setError("");

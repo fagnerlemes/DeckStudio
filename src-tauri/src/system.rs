@@ -145,6 +145,11 @@ pub async fn bluetooth_set(
     }).await.map_err(|e| e.to_string())?
 }
 #[tauri::command]
+pub fn open_computer() -> Result<(), String> {
+    // Fixed Shell namespace only. No path or command arguments from web content.
+    crate::actions::shell_open("shell:MyComputerFolder")
+}
+#[tauri::command]
 pub fn open_system_settings(section: String) -> Result<(), String> {
     let uri = match section.as_str() {
         "display" => "ms-settings:display",

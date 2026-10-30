@@ -62,6 +62,7 @@ test("wallpaper upload is previewed, saved and included in local configuration",
   await page
     .getByRole("button", { name: "Configurações", exact: true })
     .click();
+  await page.getByRole("button", { name: "Fundo", exact: true }).click();
   await page
     .getByLabel("Escolher imagem de fundo")
     .setInputFiles("public/landscapes/day.png");
