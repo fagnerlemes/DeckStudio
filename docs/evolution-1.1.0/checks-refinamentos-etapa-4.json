@@ -1,0 +1,15 @@
+{
+  "version": "1.1.0-alpha.4.2",
+  "typescriptTests": 35,
+  "rustTests": 33,
+  "edgeScenarios": 38,
+  "nativeReport": "native-refinamentos-etapa-4.json",
+  "build": "debug --no-bundle",
+  "exeSha256": "8170255001487B127AD5F01AFE1AC328ADF79170C41C26F8553570579A8411F9",
+  "installed": false,
+  "userDataModified": false,
+  "limitations": [
+    "Steam recolhida totalmente na bandeja ainda requer confirmação real",
+    "Ícone da bandeja validado por renderização em 16/24/32 px; aguarda observação na bandeja do usuário"
+  ]
+}

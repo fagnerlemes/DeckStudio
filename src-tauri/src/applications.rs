@@ -33,6 +33,7 @@ pub struct AppWindow {
 #[derive(Clone, Default)]
 struct Catalogue {
     windows: Vec<AppWindow>,
+    hidden_windows: Vec<AppWindow>,
     processes: Vec<String>,
 }
 #[derive(Default)]
@@ -115,7 +116,10 @@ unsafe fn app_id(hwnd: HWND, pid: u32) -> Option<String> {
         .then(|| String::from_utf16_lossy(&buffer[..length as usize - 1]))
 }
 unsafe fn window(hwnd: HWND) -> Option<AppWindow> {
-    if !IsWindow(Some(hwnd)).as_bool() || !IsWindowVisible(hwnd).as_bool() {
+    inspect_window(hwnd, true)
+}
+unsafe fn inspect_window(hwnd: HWND, visible_only: bool) -> Option<AppWindow> {
+    if !IsWindow(Some(hwnd)).as_bool() || (visible_only && !IsWindowVisible(hwnd).as_bool()) {
         return None;
     }
     let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
@@ -152,15 +156,20 @@ unsafe fn window(hwnd: HWND) -> Option<AppWindow> {
 }
 fn collect() -> Catalogue {
     unsafe extern "system" fn visit(hwnd: HWND, param: LPARAM) -> windows::core::BOOL {
-        if let Some(window) = window(hwnd) {
-            (&mut *(param.0 as *mut Vec<AppWindow>)).push(window);
+        if let Some(window) = inspect_window(hwnd, false) {
+            let result = &mut *(param.0 as *mut Catalogue);
+            if IsWindowVisible(hwnd).as_bool() {
+                result.windows.push(window);
+            } else {
+                result.hidden_windows.push(window);
+            }
         }
         true.into()
     }
     unsafe {
         let com = CoInitializeEx(None, COINIT_MULTITHREADED).is_ok();
         let mut result = Catalogue::default();
-        let _ = EnumWindows(Some(visit), LPARAM(&mut result.windows as *mut _ as isize));
+        let _ = EnumWindows(Some(visit), LPARAM(&mut result as *mut _ as isize));
         if let Ok(snapshot) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) {
             let mut entry = PROCESSENTRY32W {
                 dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
@@ -307,6 +316,8 @@ fn status(button: &DeckButton, data: &Catalogue, active: Option<&str>) -> Applic
         "minimized"
     } else if !windows.is_empty() {
         "running"
+    } else if data.hidden_windows.iter().any(|w| matches(button, w)) {
+        "background"
     } else if button.application.app_id.is_some() {
         "unavailable"
     } else if data.processes.contains(&path_key(&button.target)) {
@@ -536,5 +547,21 @@ mod tests {
         assert!(identity_needed(&b, &[w.clone()]));
         b.application.app_id = w.app_id.clone();
         assert!(!identity_needed(&b, &[w]));
+    }
+    #[test]
+    fn tray_identity_remains_running_without_matching_another_profile() {
+        let mut b = button();
+        b.application.app_id = Some("Valve.Steam.Client".into());
+        let mut w = view();
+        w.app_id = b.application.app_id.clone();
+        let mut data = Catalogue::default();
+        data.hidden_windows.push(w);
+        let state = status(&b, &data, None);
+        assert_eq!(state.state, "background");
+        assert_eq!(state.count, 0);
+        b.application.app_id = Some("Other.Profile".into());
+        assert_eq!(status(&b, &data, None).state, "unavailable");
+        data.hidden_windows.clear();
+        assert_eq!(status(&b, &data, None).state, "unavailable");
     }
 }

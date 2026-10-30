@@ -231,6 +231,12 @@ pub fn run() {
                     .reject("Páginas web não têm acesso aos comandos do Deck Studio.");
                 return true;
             }
+            #[cfg(debug_assertions)]
+            if invoke.message.command() == "browser_native_visibility" {
+                let diagnostics: fn(tauri::ipc::Invoke<tauri::Wry>) -> bool =
+                    tauri::generate_handler![browser::browser_native_visibility];
+                return diagnostics(invoke);
+            }
             let handler: fn(tauri::ipc::Invoke<tauri::Wry>) -> bool = tauri::generate_handler![
                 load_config,
                 save_config,

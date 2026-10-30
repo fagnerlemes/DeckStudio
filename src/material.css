@@ -613,8 +613,8 @@
   position: absolute;
   left: 16px;
   bottom: 13px;
-  width: 9px;
-  height: 9px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
   background: #8893a8;
   box-shadow: 0 0 0 2px #071222b0;
@@ -632,7 +632,7 @@
   background: #6abaff;
 }
 .deck-canvas .application-indicator.app-background {
-  background: #eac875;
+  background: #6abaff;
 }
 .deck-canvas .application-indicator.app-ambiguous {
   background: #eac875;
@@ -1008,20 +1008,32 @@
   backdrop-filter: blur(3px);
 }
 .desktop-root .dialog {
-  font-size: 15px;
+  font-size: 16px;
 }
 .desktop-root .dialog-heading h2 {
-  font-size: 22px;
+  font-size: 23px;
   font-weight: 600;
   letter-spacing: -0.4px;
 }
 .desktop-root .dialog legend {
-  font-size: 15px;
+  font-size: 16px;
   color: #e6f0ff;
   font-weight: 600;
 }
 .desktop-root .dialog label {
-  font-size: 14px;
+  font-size: 15px;
+}
+.desktop-root .dialog :is(button, summary) {
+  font-size: 15px;
+}
+.desktop-root .dialog :is(input:not([type="range"]), select) {
+  font-size: 16px;
+}
+.desktop-root .dialog :is(.settings-section > p, .data-note p) {
+  font-size: 15px;
+}
+.desktop-root .settings-dialog .settings-section h3 {
+  font-size: 19px;
 }
 .desktop-root .dialog .upload-label {
   display: inline-flex;
@@ -1105,7 +1117,7 @@
   flex: none;
 }
 .desktop-root .dialog :is(.field-hint, .widget-intro) {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
 }
 .desktop-root
@@ -1118,7 +1130,7 @@
   padding: 8px;
 }
 .desktop-root .context-menu > button {
-  font-size: 14px;
+  font-size: 15px;
   min-height: 42px;
   border-radius: 9px;
 }
@@ -1142,6 +1154,11 @@
 }
 .desktop-root .settings-dialog {
   width: min(1440px, calc(100vw - 40px));
+  height: min(800px, calc(100dvh - 40px));
+  max-height: calc(100dvh - 40px);
+}
+.settings-dialog > form {
+  flex: 1;
 }
 .settings-shell {
   min-height: 0;
@@ -1183,7 +1200,8 @@
 }
 .desktop-root .settings-body {
   gap: 24px;
-  min-height: min(570px, calc(100vh - 230px));
+  min-height: 0;
+  align-content: start;
 }
 .desktop-root .settings-column {
   display: contents;
@@ -1231,7 +1249,9 @@
 }
 @media (max-width: 700px) {
   .settings-shell {
-    display: block;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0;
   }
   .settings-nav {
     flex-direction: row;
@@ -1319,7 +1339,7 @@
 }
 .surface-sliders output {
   float: none;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--studio-muted);
 }
 .surface-sliders input {
@@ -1328,7 +1348,7 @@
   margin: 6px 0 0;
 }
 .surface-sliders small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--studio-muted);
 }
 .surface-demo {

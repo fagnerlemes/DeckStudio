@@ -82,6 +82,22 @@ export default function BrowserWidget({
       pending = false;
     let timer: ReturnType<typeof setTimeout>;
     let lastGeometry = "";
+    const overlayCoversSurface = () => {
+      if (document.querySelector("dialog[open], .context-menu")) return true;
+      const rect = surface.current?.getBoundingClientRect();
+      if (!rect) return false;
+      return [...document.querySelectorAll(".toast")].some((notice) => {
+        const box = notice.getBoundingClientRect();
+        return (
+          box.width > 0 &&
+          box.height > 0 &&
+          box.left < rect.right &&
+          box.right > rect.left &&
+          box.top < rect.bottom &&
+          box.bottom > rect.top
+        );
+      });
+    };
     const update = async () => {
       if (stopped || pending) return;
       pending = true;
@@ -92,7 +108,7 @@ export default function BrowserWidget({
         const dashboard = (document.querySelector(".canvas-viewport") ||
           document.querySelector(".dashboard"))!.getBoundingClientRect();
         const obscured =
-          !!document.querySelector("dialog[open], .context-menu") ||
+          overlayCoversSurface() ||
           organizingRef.current ||
           r.width < 50 ||
           r.height < 40 ||
@@ -121,12 +137,15 @@ export default function BrowserWidget({
           if (!stopped) setStatus(next);
         }
         if (ready) {
-          const geometry = JSON.stringify([bounds, !obscured]);
+          // A notice may arrive while the native WebView is being created.
+          const visible = !obscured && !overlayCoversSurface();
+          setSuspended(!visible);
+          const geometry = JSON.stringify([bounds, visible]);
           if (geometry !== lastGeometry) {
             await invoke("browser_bounds", {
               widgetId: widget.id,
               bounds,
-              visible: !obscured,
+              visible,
             });
             lastGeometry = geometry;
           }
@@ -152,8 +171,9 @@ export default function BrowserWidget({
     const observer = new ResizeObserver(schedule);
     if (surface.current) observer.observe(surface.current);
     const mutations = new MutationObserver(() => {
-      // Native child surfaces must never cover a local modal.
-      if (document.querySelector("dialog[open], .context-menu") && ready) {
+      // Native child surfaces are above HTML, regardless of CSS z-index.
+      // Keep the session alive; reveal it again when the covering notice closes.
+      if (overlayCoversSurface() && ready) {
         void invoke("browser_bounds", {
           widgetId: widget.id,
           bounds: { x: 0, y: 0, width: 50, height: 40 },
@@ -317,7 +337,7 @@ export default function BrowserWidget({
             {!desktop
               ? "A página interativa abre no aplicativo Windows."
               : suspended
-                ? "Navegador oculto durante a edição"
+                ? "Navegador temporariamente oculto para exibir os controles"
                 : status.loading
                   ? "Carregando página…"
                   : "Navegador web"}

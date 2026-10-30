@@ -362,11 +362,37 @@
   background: #15335980;
   color: #e8f6ff;
 }
-.deck-canvas .album-placeholder.with-artwork {
-  width: 58px;
-  height: 58px;
-  flex: 0 0 58px;
+.deck-canvas .widget-media {
+  padding: 12px 14px;
+  --music-cover-size: clamp(44px, min(34cqw, calc(100cqh - 120px)), 160px);
+}
+.deck-canvas .widget-media .widget-header {
+  min-height: 26px;
+  margin-bottom: 6px;
+}
+.deck-canvas .widget-media .now-playing {
+  min-height: 0;
+  gap: 12px;
+  margin: 0 0 6px;
+}
+.deck-canvas .widget-media .now-playing strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  font-size: 20px;
+  line-height: 1.22;
+}
+.deck-canvas .widget-media .now-playing span {
+  font-size: 14px;
+  line-height: 1.35;
+}
+.deck-canvas .widget-media .album-placeholder.with-artwork {
+  width: var(--music-cover-size);
+  height: var(--music-cover-size);
+  flex: 0 0 var(--music-cover-size);
   overflow: hidden;
+  border-radius: 9px;
 }
 .album-placeholder img {
   display: block;
@@ -374,11 +400,61 @@
   height: 100%;
   object-fit: cover;
 }
+.deck-canvas .widget-media .track-progress progress {
+  height: 7px;
+}
+.deck-canvas .widget-media .track-progress > div {
+  margin-top: 4px;
+  line-height: 1.2;
+}
+.deck-canvas .widget-media .track-progress small {
+  font-size: 13px;
+}
+.deck-canvas .widget-media .playback-controls {
+  margin-top: 3px;
+  gap: 26px;
+}
+.deck-canvas .widget-media .playback-controls button {
+  width: 36px;
+  height: 36px;
+}
+.deck-canvas .widget-media .playback-controls svg {
+  width: 21px;
+  height: 21px;
+}
+@container widget (width < 288px) {
+  .deck-canvas .widget-media {
+    --music-cover-size: clamp(44px, min(52cqw, calc(100cqh - 172px)), 160px);
+  }
+  .deck-canvas .widget-media .now-playing {
+    gap: 8px;
+    justify-content: center;
+  }
+  .deck-canvas .widget-media .now-playing strong {
+    font-size: 18px;
+  }
+  .deck-canvas .widget-media .now-playing span {
+    -webkit-line-clamp: 1;
+  }
+}
 @container widget (height < 180px) {
-  .deck-canvas .album-placeholder.with-artwork {
-    width: 40px;
-    height: 40px;
-    flex-basis: 40px;
+  .deck-canvas .widget-media .now-playing strong {
+    font-size: 18px;
+    -webkit-line-clamp: 1;
+  }
+  .deck-canvas .widget-media .now-playing span {
+    font-size: 13px;
+    -webkit-line-clamp: 1;
+  }
+  .deck-canvas .widget-media .track-progress progress {
+    height: 6px;
+  }
+  .deck-canvas .widget-media .playback-controls button {
+    width: 32px;
+    height: 32px;
+  }
+  .deck-canvas .widget-media .playback-controls {
+    margin-top: 2px;
   }
 }
 .deck-canvas .network-compact .widget-header {
@@ -404,4 +480,35 @@
 }
 .deck-canvas .network-compact .network-rates .sparkline {
   display: none;
+}
+@container widget (width < 348px) and (height < 228px) {
+  .deck-canvas .widget-controls .widget-header {
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .deck-canvas .widget-controls .widget-header h2 {
+    font-size: 15px;
+    line-height: 1.15;
+  }
+  .deck-canvas .widget-controls .widget-options {
+    flex: 0 0 26px;
+    width: 26px;
+    height: 26px;
+  }
+  .deck-canvas .widget-controls .quick-controls {
+    min-height: 40px;
+    margin: 0 0 5px;
+  }
+  .deck-canvas .widget-controls .volume-label {
+    flex: none;
+    margin: 0;
+    line-height: 1.25;
+  }
+  .deck-canvas .widget-controls .volume-label input {
+    display: block;
+    height: 24px;
+    margin: 2px 0 0;
+    padding: 0;
+  }
 }

@@ -504,6 +504,32 @@ pub fn browser_snapshot(app: tauri::AppHandle, widget_id: String) -> Result<Stat
     }
     Ok(status)
 }
+// WebView2's document.visibilityState does not reliably reflect an embedded
+// controller being hidden. Native regression tests query the controller itself.
+// This read-only command is excluded from release builds and remote webviews.
+#[cfg(debug_assertions)]
+#[tauri::command]
+pub async fn browser_native_visibility(app: tauri::AppHandle) -> Result<bool, String> {
+    let view = app.get_webview(LABEL).ok_or("Navegador indisponível")?;
+    let (send, receive) = std::sync::mpsc::sync_channel(1);
+    view.with_webview(move |platform| unsafe {
+        let mut visible = windows::core::BOOL::default();
+        let result = platform
+            .controller()
+            .IsVisible(&mut visible)
+            .map(|_| visible.as_bool())
+            .map_err(|e| e.to_string());
+        let _ = send.send(result);
+    })
+    .map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        receive
+            .recv_timeout(Duration::from_secs(3))
+            .map_err(|e| e.to_string())?
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
 #[tauri::command]
 pub fn browser_action(
     app: tauri::AppHandle,

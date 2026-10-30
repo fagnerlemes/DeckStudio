@@ -60,7 +60,12 @@ pub fn setup(app: &tauri::AppHandle) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Abrir Deck Studio", true, None::<&str>)?;
     let exit = MenuItem::with_id(app, "exit", "Encerrar Deck Studio", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &exit])?;
-    let mut tray = TrayIconBuilder::with_id("deck-studio")
+    let tray = TrayIconBuilder::with_id("deck-studio")
+        .icon(tauri::image::Image::new(
+            include_bytes!("../icons/tray.rgba"),
+            32,
+            32,
+        ))
         .tooltip("Deck Studio")
         .menu(&menu)
         .show_menu_on_left_click(false)
@@ -88,9 +93,6 @@ pub fn setup(app: &tauri::AppHandle) -> tauri::Result<()> {
                 restore(tray.app_handle());
             }
         });
-    if let Some(icon) = app.default_window_icon() {
-        tray = tray.icon(icon.clone());
-    }
     tray.build(app)?;
     Ok(())
 }

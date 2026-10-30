@@ -7,7 +7,7 @@ export const applicationLabels: Record<ApplicationState["state"], string> = {
   running: "Aplicativo aberto",
   active: "Último aplicativo ativo",
   minimized: "Aplicativo minimizado",
-  background: "Em execução sem janela disponível",
+  background: "Em execução em segundo plano ou na bandeja",
   ambiguous: "Escolha a janela ou vincule uma identidade nas opções do botão",
   unavailable: "Janela vinculada indisponível",
 };
