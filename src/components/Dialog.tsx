@@ -14,7 +14,12 @@ export default function Dialog({
   className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const backdropPress = useRef(false);
   const titleId = useId();
+  function outside(x: number, y: number) {
+    const r = ref.current!.getBoundingClientRect();
+    return x < r.left || x > r.right || y < r.top || y > r.bottom;
+  }
   useEffect(() => {
     const el = ref.current!;
     el.showModal();
@@ -29,17 +34,28 @@ export default function Dialog({
         e.preventDefault();
         close();
       }}
+      onPointerDownCapture={(e) => {
+        // A text selection may start inside and end on the backdrop. Only a
+        // gesture that also starts outside is an intentional backdrop click.
+        backdropPress.current =
+          e.isPrimary &&
+          e.button === 0 &&
+          e.target === ref.current &&
+          outside(e.clientX, e.clientY);
+      }}
+      onPointerCancel={() => {
+        backdropPress.current = false;
+      }}
       onClick={(e) => {
-        if (e.target === ref.current) {
-          const r = ref.current.getBoundingClientRect();
-          if (
-            e.clientX < r.left ||
-            e.clientX > r.right ||
-            e.clientY < r.top ||
-            e.clientY > r.bottom
-          )
-            close();
-        }
+        const startedOutside = backdropPress.current;
+        backdropPress.current = false;
+        if (
+          startedOutside &&
+          e.detail > 0 &&
+          e.target === ref.current &&
+          outside(e.clientX, e.clientY)
+        )
+          close();
       }}
     >
       <header className="dialog-heading">

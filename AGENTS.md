@@ -2,6 +2,13 @@
 
 Este aplicativo tem repositório próprio nesta pasta. As instruções do diretório pai específicas do TelaSync não mudam a raiz nem os arquivos do Deck Studio.
 
+## Correção preparada após Fix 5 — 31/10/2026
+
+- Usuário relatou fechamento intermitente somente de Adicionar botão ao renomear um atalho de pasta. Digitação normal não reproduziu; arrastar a seleção do nome para fora da janela reproduziu a perda do rascunho. Não afirmar que esse foi necessariamente o gesto feito pelo usuário.
+- `Dialog.tsx` agora exige início e fim do clique no fundo externo para fechar. Arrastes iniciados dentro, cliques internos e arrastes do fundo para dentro não fecham. Esc, botão X e clique intencional fora continuam funcionando. Proteção compartilhada pelas janelas de diálogo.
+- `tests/dialog-interactions.spec.ts`: falha confirmada antes da correção em `test-results/dialog-investigation-b`; após corrigir, 3 cenários novos mais o teste de personalização passaram em `test-results/dialog-correction`.
+- **Somente código preparado; ainda não empacotado, instalado nem enviado ao Drive.** O Patch Fix 5 entregue abaixo permanece intacto. Incorporar esta correção no próximo patch solicitado, preservando todas as bases anteriores.
+
 ## Patch Fix 5 sobre 1.0.2 — 31/10/2026
 
 - Somente patch cumulativo, mantendo **1.0.2**, para a base original e Fixes 1–4. Pacote em `output/1.0.2-fix5`, base e hashes em `releases/1.0.2-fix5/BASE.json`. Preserve as seis bases necessárias aos próximos patches.
