@@ -2,6 +2,14 @@
 
 Este aplicativo tem repositório próprio nesta pasta. As instruções do diretório pai específicas do TelaSync não mudam a raiz nem os arquivos do Deck Studio.
 
+## Patch Fix 1 sobre 1.0.2 — 30/10/2026
+
+- A pedido explícito do usuário, entregar **somente patch**, sem novo instalador completo e sem mudar a versão 1.0.2. Corrige o espaço reservado ao recolher o navegador e o menu cortado nas bordas.
+- Pacote em `output/1.0.2-fix1`; base corrigida em `releases/1.0.2-fix1`. A base original `releases/1.0.2` e os pacotes anteriores permanecem intactos. Futuras atualizações precisam aceitar/distinguir as bases original e Fix 1 por hash, pois ambas têm versão 1.0.2.
+- Ver `docs/PATCH-FIX-1.0.2.md`, scripts `build-patch-1.0.2-fix1.ps1` e `test-patch-1.0.2-fix1.ps1`. A instalação real não foi atualizada. Não publicar no GitHub sem instrução do usuário.
+- O botão restaurar controles reutiliza a WebView local do botão sair de vídeo, com mensagem restrita à origem local. Não sobrepor apenas HTML ao conteúdo nativo: ele ficaria oculto pela janela filha.
+- Copiado ao Drive em `Oficial - DeckStudio-1.0.2/Patch Fix 1`, pasta `1QsK6jEU4XMdeL-xZqXI8keCjB-LZ5I7w`: somente o patch, guia e hashes. Os três arquivos foram conferidos por SHA-256; evidência em `maintenance/drive-1.0.2-fix1-verification.json`.
+
 ## Candidata local 1.0.2 — 30/10/2026
 
 - Implementa os nove pontos do backlog do usuário. Código e manifestos em 1.0.2; configuração no esquema 11, com backup exato do esquema 10.

@@ -79,7 +79,7 @@
 .deck-canvas .widget-storage.storage-compact .storage-summary {
   gap: 10px;
 }
-/* A reserved 44px touch target never sits behind the native child webview. */
+/* Collapsed controls float above the native page; they reserve no header row. */
 .deck-canvas .browser-widget {
   position: relative;
 }
@@ -87,18 +87,32 @@
   position: absolute;
   top: 0;
   right: 0;
-  width: calc(44px / var(--canvas-scale, 1));
-  height: calc(44px / var(--canvas-scale, 1));
-  min-width: 44px;
-  min-height: 44px;
+  width: 30px;
+  height: 30px;
+  min-width: 0;
+  min-height: 0;
   z-index: 4;
 }
 .deck-canvas .browser-widget > .browser-toolbar {
-  padding-right: calc(50px / var(--canvas-scale, 1));
-  min-height: calc(44px / var(--canvas-scale, 1) + 36px);
+  padding-right: 34px;
 }
 .deck-canvas .browser-widget.browser-controls-hidden {
-  padding-top: calc(48px / var(--canvas-scale, 1));
+  padding-top: 0;
+  gap: 0;
+}
+.deck-canvas .browser-controls-hidden > .browser-chrome-toggle {
+  top: calc(4px / var(--canvas-scale, 1));
+  right: calc(4px / var(--canvas-scale, 1));
+  width: calc(44px / var(--canvas-scale, 1));
+  height: calc(44px / var(--canvas-scale, 1));
+  background: transparent;
+}
+.deck-canvas .browser-controls-hidden > .browser-chrome-toggle svg {
+  box-sizing: content-box;
+  padding: 5px;
+  border-radius: 8px;
+  background: #0b132bed;
+  border: 1px solid #c7e6ffa0;
 }
 .deck-canvas .browser-controls-hidden > .browser-toolbar {
   display: none;
@@ -114,6 +128,12 @@
 .deck-canvas .browser-widget.browser-immersive {
   position: absolute;
   padding-top: 0;
+}
+.desktop-root .context-menu {
+  min-width: min(250px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
 }
 @media (max-width: 760px) {
   .canvas-layout .topbar {

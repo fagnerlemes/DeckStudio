@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Check,
   Copy,
@@ -184,6 +184,24 @@ export default function App() {
     const timer = setTimeout(() => setNotice(null), 4000);
     return () => clearTimeout(timer);
   }, [notice]);
+  useLayoutEffect(() => {
+    const element = menuRef.current;
+    if (!menu || !element) return;
+    const place = () => {
+      const { width, height } = element.getBoundingClientRect();
+      const margin = 12;
+      element.style.left = `${Math.max(margin, Math.min(menu.x, window.innerWidth - width - margin))}px`;
+      element.style.top = `${Math.max(margin, Math.min(menu.y, window.innerHeight - height - margin))}px`;
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(element);
+    window.addEventListener("resize", place);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", place);
+    };
+  }, [menu]);
   useEffect(() => {
     if (menu) {
       menuRef.current?.querySelector("button")?.focus();
@@ -444,11 +462,8 @@ export default function App() {
     e.stopPropagation();
     returnFocus.current = e.currentTarget as HTMLElement;
     setMenu({
-      x: Math.min(e.clientX, window.innerWidth - 238),
-      y: Math.max(
-        8,
-        Math.min(e.clientY, window.innerHeight - (button ? 280 : 170)),
-      ),
+      x: e.clientX,
+      y: e.clientY,
       button,
       scope,
     });

@@ -62,6 +62,24 @@ export default function BrowserWidget({
   const [suspended, setSuspended] = useState(false);
   const organizingRef = useRef(organizing);
   organizingRef.current = organizing;
+  const controlsHiddenRef = useRef(widget.browser.controlsHidden);
+  controlsHiddenRef.current = widget.browser.controlsHidden;
+  useEffect(() => {
+    if (!desktop) return;
+    const unlisten = listen<{ id: string }>(
+      "browser-restore-controls",
+      ({ payload }) => {
+        if (payload.id === widget.id && !organizing && !saving)
+          void change({
+            ...widget,
+            browser: { ...widget.browser, controlsHidden: false },
+          });
+      },
+    );
+    return () => {
+      void unlisten.then((stop) => stop());
+    };
+  }, [widget, organizing, saving, change]);
   useEffect(() => {
     if (!desktop) return;
     let disposed = false;
@@ -120,6 +138,7 @@ export default function BrowserWidget({
           r.bottom > dashboard.bottom + 1;
         setSuspended(obscured);
         const bounds = {
+          controls_hidden: controlsHiddenRef.current,
           x: Math.max(0, r.x),
           y: Math.max(0, r.y),
           width: Math.max(50, r.width),

@@ -178,12 +178,27 @@ try {
     report.regions[0].surface.height + 10,
   );
   expect(await web.evaluate(() => performance.timeOrigin)).toBe(startTime);
-  await page
+  const overlay = browser
+    .contexts()[0]
+    .pages()
+    .find((p) => p.url().includes("browser-exit.html"));
+  const collapsedSurface = await page.locator(".browser-surface").boundingBox();
+  const collapsedWidget = await page.locator(".browser-widget").boundingBox();
+  expect(Math.abs(collapsedSurface.y - collapsedWidget.y)).toBeLessThan(2);
+  if (process.env.DECK_TEST_VISUAL_COLLAPSED === "1") {
+    console.log(JSON.stringify({ visualPreviewPid: child.pid, dir }));
+    for (let i = 0; i < 120; i++) {
+      if (await fs.stat(path.join(dir, "visual-done")).catch(() => null)) break;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+  }
+  await overlay
     .getByRole("button", {
       name: "Mostrar controles do navegador",
       exact: true,
     })
-    .click();
+    .click({ force: true });
+  await expect(page.locator(".browser-toolbar")).toBeVisible();
   await web
     .getByRole("button", { name: "Ampliar vídeo", exact: true })
     .click({ force: true });
@@ -265,7 +280,7 @@ try {
     "Native rounded HWND regions match actual surface bounds in normal, collapsed and HTML video fullscreen modes.",
   );
   report.checks.push(
-    "Collapse/expand preserves the loaded native page; 44px toggle remains outside the WebView.",
+    "Collapse/expand preserves the loaded native page; native floating restore control works without reserving any header row.",
   );
   report.checks.push(
     "External Edge SMTC is detected and paused/resumed directly; embedded media is absent and keeps playing. Pausing embedded media leaves external player playing.",

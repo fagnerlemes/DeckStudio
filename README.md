@@ -1,5 +1,9 @@
 # Deck Studio
 
+**1.0.2 · Patch Fix 1:** correção do botão de recolher do navegador (sem faixa vazia) e do menu de páginas cortado nas bordas. Entrega somente por patch em `output/1.0.2-fix1`, mantendo a versão **1.0.2** e preservando os pacotes originais. [Instruções e validação](docs/PATCH-FIX-1.0.2.md).
+
+[Patch Fix 1 no Drive](https://drive.google.com/drive/folders/1QsK6jEU4XMdeL-xZqXI8keCjB-LZ5I7w), dentro da pasta oficial 1.0.2. Patch, guia e hashes conferidos; aplicação manual sobre a 1.0.2 original.
+
 **Candidata local 1.0.2:** os nove ajustes do novo backlog estão implementados, com instalador completo e patch 1.0.1 → 1.0.2 em `output/1.0.2`. Veja [novidades e alcance](docs/RELEASE-1.0.2.md) e [validação](docs/VALIDATION-1.0.2.md). A publicação pública continua na 1.0.1; a candidata ainda precisa da revisão do usuário.
 
 **Cópia da 1.0.2 no Drive:** [Oficial - DeckStudio-1.0.2](https://drive.google.com/drive/folders/1MFS4KJ-Aj3Dih5hcCbOI33OfOkmB-V9d), dentro de PROGRAMAS → Deck Studio. Os 11 arquivos foram conferidos por SHA-256. Versões anteriores preservadas; isso não altera o canal público do GitHub.

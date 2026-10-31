@@ -55,6 +55,8 @@ pub struct Bounds {
     height: f64,
     #[serde(default)]
     radius: f64,
+    #[serde(default)]
+    controls_hidden: bool,
 }
 impl Bounds {
     fn rect(&self) -> Result<tauri::Rect, String> {
@@ -215,16 +217,22 @@ fn refresh_exit(app: &tauri::AppHandle) {
     let Ok(mut guard) = app.state::<BrowserState>().inner().0.lock() else {
         return;
     };
-    let visible = guard.status.fullscreen
-        && guard.visible
-        && (guard.exit_held || guard.exit_until.is_some_and(|until| until > Instant::now()));
+    let restore = !guard.status.fullscreen
+        && guard.bounds.as_ref().is_some_and(|b| b.controls_hidden);
+    let visible = guard.visible && (restore || (guard.status.fullscreen
+        && (guard.exit_held || guard.exit_until.is_some_and(|until| until > Instant::now()))));
     guard.status.exit_visible = visible;
     let bounds = guard.bounds.clone();
     drop(guard);
     if visible {
         if let Some(b) = bounds {
+            let _ = overlay.eval(if restore {
+                "window.deckSetControlMode?.(true)"
+            } else {
+                "window.deckSetControlMode?.(false)"
+            });
             let _ = overlay.set_bounds(tauri::Rect {
-                position: tauri::LogicalPosition::new(b.x + b.width - 56.0, b.y + 8.0).into(),
+                position: tauri::LogicalPosition::new(b.x + b.width - 52.0, b.y + 4.0).into(),
                 size: tauri::LogicalSize::new(48.0, 48.0).into(),
             });
             let _ = overlay.show();
@@ -263,7 +271,15 @@ fn video_messages(
             let Ok(message) = serde_json::from_str::<VideoUiMessage>(&encoded) else { return Ok(()) };
             let state = app.state::<BrowserState>();
             let Ok(mut guard) = state.0.lock() else { return Ok(()) };
-            if guard.status.id != id || !guard.status.fullscreen { return Ok(()) }
+            if guard.status.id != id { return Ok(()) }
+            if local && message.kind == "restore-controls" && guard.visible
+                && !guard.status.fullscreen
+                && guard.bounds.as_ref().is_some_and(|b| b.controls_hidden) {
+                drop(guard);
+                let _ = app.emit_to("main", "browser-restore-controls", serde_json::json!({ "id": id }));
+                return Ok(());
+            }
+            if !guard.status.fullscreen { return Ok(()) }
             match (local, message.kind.as_str()) {
                 (false, "deck-studio:reveal-video-exit") | (true, "release") => {
                     guard.exit_until = Some(Instant::now() + Duration::from_millis(3500));

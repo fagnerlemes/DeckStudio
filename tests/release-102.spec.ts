@@ -124,15 +124,21 @@ test("storage accepts three rows; drive selection moves to options; browser chro
     name: "Recolher controles do navegador",
     exact: true,
   });
-  const touchBox = (await hide.boundingBox())!;
-  expect(touchBox.width).toBeGreaterThanOrEqual(43.9);
-  expect(touchBox.height).toBeGreaterThanOrEqual(43.9);
+  const toggleBox = (await hide.boundingBox())!;
+  const navigationBox = (await page
+    .getByRole("button", { name: "Voltar no navegador", exact: true })
+    .boundingBox())!;
+  expect(toggleBox.height).toBeLessThanOrEqual(navigationBox.height + 1);
   const before = (await page.locator(".browser-surface").boundingBox())!;
   await hide.click();
   await expect(page.locator(".browser-toolbar")).toBeHidden();
   await expect(
     page.getByRole("button", { name: "Mostrar controles do navegador" }),
   ).toBeVisible();
+  const collapsed = (await page.locator(".browser-surface").boundingBox())!;
+  const widget = (await page.locator(".browser-widget").boundingBox())!;
+  expect(Math.abs(collapsed.y - widget.y)).toBeLessThan(2);
+  expect(Math.abs(collapsed.height - widget.height)).toBeLessThan(2);
   expect(
     (await page.locator(".browser-surface").boundingBox())!.height,
   ).toBeGreaterThan(before.height);
@@ -147,4 +153,38 @@ test("storage accepts three rows; drive selection moves to options; browser chro
   expect(
     saved.layout[saved.widgets.find((w: any) => w.kind === "storage").id].h,
   ).toBe(3);
+});
+
+test("page menu stays inside the viewport when opened at the edge and resized", async ({
+  page,
+}) => {
+  await page.goto("/");
+  for (const width of [1920, 1280, 900]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page
+      .getByRole("button", { name: "Opções da página", exact: true })
+      .click();
+    const menu = page.getByRole("menu");
+    await expect(
+      menu.getByRole("menuitem", { name: "Renomear página" }),
+    ).toBeVisible();
+    await expect(
+      menu.getByRole("menuitem", { name: "Excluir página" }),
+    ).toBeVisible();
+    for (const resized of [width, width - 120]) {
+      await page.setViewportSize({ width: resized, height: 700 });
+      await expect
+        .poll(async () => {
+          const b = (await menu.boundingBox())!;
+          return (
+            b.x >= 11 &&
+            b.y >= 11 &&
+            b.x + b.width <= resized - 11 &&
+            b.y + b.height <= 689
+          );
+        })
+        .toBe(true);
+    }
+    await page.keyboard.press("Escape");
+  }
 });
