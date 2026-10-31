@@ -65,12 +65,18 @@ test("lighting is opt-in, controls Visor independently and persists", async ({
     .click();
   const widget = page.getByRole("article", { name: "Iluminação", exact: true });
   await expect(widget.getByText("SignalRGB conectado")).toBeVisible();
-  await expect(widget.getByRole("combobox")).toHaveValue("visor");
+  await expect(widget.getByRole("combobox")).toHaveAttribute(
+    "data-value",
+    "visor",
+  );
   await widget.getByRole("button", { name: "Cor ciano", exact: true }).click();
   await expect(
     widget.getByRole("button", { name: "Cor ciano", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
-  await expect(widget.getByRole("combobox")).toHaveValue("visor");
+  await expect(widget.getByRole("combobox")).toHaveAttribute(
+    "data-value",
+    "visor",
+  );
   await widget
     .getByRole("button", { name: "Apagar iluminação", exact: true })
     .click();
@@ -94,7 +100,10 @@ test("lighting is opt-in, controls Visor independently and persists", async ({
   await page.reload();
   await mockSignal(page);
   await expect(widget).toBeVisible();
-  await expect(widget.getByRole("combobox")).toHaveValue("visor");
+  await expect(widget.getByRole("combobox")).toHaveAttribute(
+    "data-value",
+    "visor",
+  );
 });
 
 test("3x3 lighting keeps the slider inside and exposes full controls in options", async ({
@@ -130,7 +139,10 @@ test("3x3 lighting keeps the slider inside and exposes full controls in options"
   await widget.screenshot({ path: "test-results/lighting-compact.png" });
   await widget.getByRole("button", { name: "Opções de Iluminação" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("combobox")).toHaveValue("visor");
+  await expect(dialog.getByRole("combobox")).toHaveAttribute(
+    "data-value",
+    "visor",
+  );
   await expect(dialog.getByText(/mantém|preserva/)).toBeVisible();
   await page.evaluate(() => {
     (window as any).signalFixture.offline = true;
@@ -148,4 +160,82 @@ test("3x3 lighting keeps the slider inside and exposes full controls in options"
   await expect(
     dialog.getByRole("button", { name: "Apagar iluminação", exact: true }),
   ).toBeEnabled();
+});
+
+test("progressive sizes keep controls visible and effect menus inside the widget", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await page.goto("/");
+  await mockSignal(page);
+  await page
+    .getByRole("button", { name: "Adicionar widget", exact: true })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /Iluminação/ })
+    .click();
+  for (const [w, h] of [3, 4, 5, 6].flatMap((w) =>
+    [3, 4, 5, 6, 7].map((h) => [w, h]),
+  )) {
+    await page.evaluate(
+      ([w, h]) => {
+        const c = JSON.parse(localStorage.getItem("deck-studio-preview")!);
+        const pg = c.profiles[0].pages[0];
+        pg.layout[
+          pg.widgets.find((v: { kind: string }) => v.kind === "lighting").id
+        ] = { x: 0, y: 0, w, h };
+        localStorage.setItem("deck-studio-preview", JSON.stringify(c));
+      },
+      [w, h],
+    );
+    await page.reload();
+    const widget = page.getByRole("article", {
+      name: "Iluminação",
+      exact: true,
+    });
+    await expect(widget.getByRole("slider")).toBeEnabled();
+    const box = (await widget.boundingBox())!;
+    for (const selector of [
+      ".lighting-power-icon",
+      ".lighting-brightness",
+      ".lighting-effect",
+      ".lighting-colors",
+      ".lighting-apply-color",
+    ]) {
+      const el = widget.locator(selector);
+      if (!(await el.count())) continue;
+      const b = (await el.boundingBox())!;
+      expect(b.y, `${w}x${h} ${selector} top`).toBeGreaterThanOrEqual(
+        box.y + 3,
+      );
+      expect(
+        b.y + b.height,
+        `${w}x${h} ${selector} bottom`,
+      ).toBeLessThanOrEqual(box.y + box.height - 3);
+      expect(b.x + b.width, `${w}x${h} ${selector} right`).toBeLessThanOrEqual(
+        box.x + box.width - 3,
+      );
+    }
+    if (w >= 5) {
+      const trigger = widget.getByRole("combobox");
+      await trigger.click();
+      const list = widget.getByRole("listbox");
+      await expect(list).toBeVisible();
+      const b = (await list.boundingBox())!;
+      expect(b.x).toBeGreaterThanOrEqual(box.x + 3);
+      expect(b.x + b.width).toBeLessThanOrEqual(box.x + box.width - 3);
+      expect(b.y).toBeGreaterThanOrEqual(box.y + 3);
+      expect(b.y + b.height).toBeLessThanOrEqual(box.y + box.height - 3);
+      await trigger.press("End");
+      await trigger.press("Enter");
+      await expect(trigger).toHaveAttribute("data-value", "rainbow");
+      await trigger.click();
+      await trigger.press("Escape");
+      await expect(list).toHaveCount(0);
+    }
+    await widget.screenshot({
+      path: `test-results/fix5-lighting-${w}x${h}.png`,
+    });
+  }
 });

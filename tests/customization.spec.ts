@@ -1,3 +1,4 @@
+import { selectValue } from "./select-helper";
 import { test, expect } from "./fixtures";
 test("free position persists, presets save and clock follows day/night without geometry changes", async ({
   page,
@@ -8,7 +9,7 @@ test("free position persists, presets save and clock follows day/night without g
     .getByRole("button", { name: "Adicionar botão", exact: true })
     .first()
     .click();
-  await page.getByLabel("Tipo de ação").selectOption("url");
+  await selectValue(page.getByLabel("Tipo de ação"), "url");
   await page.getByLabel("Endereço do site").fill("https://example.org");
   await page.getByLabel("Nome do botão").fill("Um atalho com nome comprido");
   await page.getByRole("button", { name: "Salvar botão" }).click();

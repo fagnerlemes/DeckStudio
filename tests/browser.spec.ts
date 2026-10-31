@@ -1,3 +1,4 @@
+import { selectValue } from "./select-helper";
 import { test, expect } from "./fixtures";
 import { settledCanvas } from "./layoutChecks";
 test("browser preferences and navigation remain editable while 12 shortcuts fit", async ({
@@ -164,7 +165,7 @@ test("browser preferences and navigation remain editable while 12 shortcuts fit"
   await page
     .getByRole("checkbox", { name: "Restaurar a última página visitada" })
     .check();
-  await page.getByLabel("Zoom do navegador").selectOption("1");
+  await selectValue(page.getByLabel("Zoom do navegador"), "1");
   await page.getByRole("button", { name: "Salvar navegador" }).click();
   await page.reload();
   await page

@@ -1,3 +1,4 @@
+import { selectValue } from "./select-helper";
 import { test, expect } from "./fixtures";
 test("reference composition fits 12 shortcuts plus 7 widgets at monitor scale sizes", async ({
   page,
@@ -176,9 +177,10 @@ test("optional widgets, tasks, calendar, layout and lifecycle preferences persis
   await page
     .getByRole("button", { name: "Tela e inicialização", exact: true })
     .click();
-  await page
-    .getByRole("combobox", { name: "Ao fechar a janela" })
-    .selectOption("tray");
+  await selectValue(
+    page.getByRole("combobox", { name: "Ao fechar a janela" }),
+    "tray",
+  );
   await page.getByRole("button", { name: "Aplicar configurações" }).click();
   await page.reload();
   await page
@@ -202,10 +204,11 @@ test("optional widgets, tasks, calendar, layout and lifecycle preferences persis
     .click();
   await expect(
     page.getByRole("combobox", { name: "Ao fechar a janela" }),
-  ).toHaveValue("tray");
-  await page
-    .getByRole("combobox", { name: "Ao fechar a janela" })
-    .selectOption("ask");
+  ).toHaveAttribute("data-value", "tray");
+  await selectValue(
+    page.getByRole("combobox", { name: "Ao fechar a janela" }),
+    "ask",
+  );
   await page.getByRole("button", { name: "Aplicar configurações" }).click();
   await page.getByRole("button", { name: "Organizar", exact: true }).click();
   await page

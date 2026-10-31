@@ -1,3 +1,4 @@
+import { selectValue } from "./select-helper";
 import { test, expect, type Page } from "@playwright/test";
 import { settledCanvas } from "./layoutChecks";
 const stored = (p: Page) =>
@@ -133,7 +134,7 @@ test("locks survive automatic fit and copy uses new ids, with duplicate widgets 
     await page
       .getByRole("button", { name: "Copiar para outra página", exact: true })
       .click();
-    await page.getByLabel("Página de destino").selectOption(destination);
+    await selectValue(page.getByLabel("Página de destino"), destination);
     await page
       .getByRole("button", { name: "Copiar elemento", exact: true })
       .click();

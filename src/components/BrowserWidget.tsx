@@ -1,3 +1,4 @@
+import Select from "./Select";
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -470,7 +471,7 @@ export default function BrowserWidget({
             </button>
             <label className="browser-field">
               Zoom da página
-              <select
+              <Select
                 aria-label="Zoom do navegador"
                 value={draft.zoom}
                 onChange={(e) => setDraft({ ...draft, zoom: +e.target.value })}
@@ -480,7 +481,7 @@ export default function BrowserWidget({
                     {Math.round(v * 100)}%
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <p className="field-hint">
               O login feito aqui fica nesta sessão do Deck Studio. Abrir fora

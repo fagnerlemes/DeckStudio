@@ -1,3 +1,4 @@
+import { selectValue } from "./select-helper";
 import { test, expect } from "@playwright/test";
 
 test("first launch has local site icons, reference widgets and aligned browser; duplicate options are disabled per page", async ({
@@ -117,7 +118,7 @@ test("the two initial spaces create a shortcut in the clicked slot", async ({
   await page.goto("/");
   await expect(page.locator(".add-tile")).toHaveCount(2);
   await page.locator(".add-tile").nth(1).click();
-  await page.getByLabel("Tipo de ação").selectOption("url");
+  await selectValue(page.getByLabel("Tipo de ação"), "url");
   await page.getByLabel("Endereço do site").fill("https://example.org");
   await page.getByLabel("Nome do botão").fill("Novo espaço");
   await page.getByRole("button", { name: "Salvar botão" }).click();

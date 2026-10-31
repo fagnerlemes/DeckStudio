@@ -1,3 +1,4 @@
+import Select from "./Select";
 import { useState } from "react";
 import type { Config, Page } from "../model";
 import { copyItem } from "../editing";
@@ -28,7 +29,7 @@ export default function CopyItemDialog({
       </p>
       <label>
         Página de destino
-        <select
+        <Select
           value={destination}
           onChange={(e) => {
             setDestination(e.target.value);
@@ -47,7 +48,7 @@ export default function CopyItemDialog({
                 ))}
             </optgroup>
           ))}
-        </select>
+        </Select>
       </label>
       {error && (
         <p role="alert" className="form-error">

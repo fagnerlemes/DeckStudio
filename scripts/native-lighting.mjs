@@ -25,7 +25,7 @@ try {
   await page.getByRole("dialog").getByRole("button",{name:/Iluminação/}).click();
   const widget=page.getByRole("article",{name:"Iluminação",exact:true});
   await expect(widget.getByText("SignalRGB conectado")).toBeVisible({timeout:12000});
-  await expect(widget.getByRole("combobox")).toHaveValue(original.effectId);
+  await expect(widget.getByRole("combobox")).toHaveAttribute("data-value", original.effectId);
   const brightness=original.brightness===70?71:70;
   await invoke("lighting_control",{action:{kind:"brightness",value:brightness}});
   await expect(widget.getByRole("slider")).toHaveValue(String(brightness),{timeout:8000});

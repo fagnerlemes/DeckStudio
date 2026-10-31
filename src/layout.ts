@@ -22,9 +22,14 @@ export function widgetMinimum(kind: WidgetKind, width: number) {
   if (kind === "browser") return { w: 6, h: 4 };
   if (kind === "calendar") return { w: 4, h: 4 };
   if (kind === "network") return { w: 3, h: width < 6 ? 3 : 2 };
-  if (kind === "media") return { w: 3, h: width < 5 ? 5 : 3 };
+  if (kind === "media") return { w: 3, h: 3 };
   if (kind === "tasks") return { w: 3, h: width < 4 ? 4 : 3 };
   return { w: 3, h: 3 };
+}
+export function widgetMaximum(kind: WidgetKind | "button") {
+  if (kind === "lighting") return { w: 6, h: 7 };
+  if (kind === "controls") return { w: 9, h: 4 };
+  return { w: COLS, h: 80 };
 }
 export function resizeWidget(
   layout: Layout,
@@ -36,11 +41,14 @@ export function resizeWidget(
 ): Layout | null {
   if (locked.includes(id)) return null;
   const min = widgetMinimum(kind, rect.w);
+  const max = widgetMaximum(kind);
   if (
     !layout[id] ||
     !Object.values(rect).every(Number.isInteger) ||
     rect.w < min.w ||
     rect.h < min.h ||
+    rect.w > max.w ||
+    rect.h > max.h ||
     rect.y + rect.h > rows
   )
     return null;
@@ -159,7 +167,7 @@ export function resizeFromEdge(
 export const overlaps = (a: GridRect, b: GridRect) =>
   a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 export function size(kind: WidgetKind | "button"): Pick<GridRect, "w" | "h"> {
-  if (kind === "lighting") return { w: 7, h: 7 };
+  if (kind === "lighting") return { w: 6, h: 7 };
   if (kind === "button") return { w: 3, h: 3 };
   if (kind === "calendar") return { w: 12, h: 4 };
   if (kind === "network") return { w: 6, h: 2 };
@@ -212,7 +220,13 @@ export function resolveLayout(page: Page): Layout {
   const result: Layout = {};
   // Restore every explicit position first, including intentional empty spaces.
   for (const item of items) {
-    const r = page.layout?.[item.id];
+    const saved = page.layout?.[item.id];
+    const max = widgetMaximum(item.kind);
+    const r = saved && {
+      ...saved,
+      w: Math.min(saved.w, max.w),
+      h: Math.min(saved.h, max.h),
+    };
     if (r && free(result, r)) result[item.id] = { ...r };
   }
   const top = page.widgets.filter((w) =>

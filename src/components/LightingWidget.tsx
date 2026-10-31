@@ -1,3 +1,4 @@
+import Select from "./Select";
 import { useEffect, useRef, useState } from "react";
 import { Power, RefreshCw, Plus, SlidersHorizontal } from "lucide-react";
 import {
@@ -19,20 +20,24 @@ const colors = [
 ];
 
 export default function LightingWidget({
-  compact,
+  width,
+  height,
   optionsOpen,
   openOptions,
   closeOptions,
   organize,
   organizing,
 }: {
-  compact: boolean;
+  width: number;
+  height: number;
   optionsOpen: boolean;
   openOptions: () => void;
   closeOptions: () => void;
   organize: () => void;
   organizing: boolean;
 }) {
+  const compact = width < 4 || height < 5;
+  const horizontal = width >= 5 && height <= 4;
   const [state, setState] = useState<LightingState | null>(null);
   const [effects, setEffects] = useState<LightingEffect[]>([]);
   const [error, setError] = useState("");
@@ -107,10 +112,20 @@ export default function LightingWidget({
       if (alive.current) setBusy(false);
     }
   }
-  const controls = (small: boolean) => (
+  const controls = (dialog = false) => (
     <LightingControls
       state={state}
-      compact={small}
+      compact={!dialog && compact}
+      horizontal={!dialog && horizontal}
+      showEffect={dialog || width >= 5 || height >= 4}
+      showColors={dialog || (width >= 5 && height >= 4) || height >= 6}
+      showCustom={
+        dialog ||
+        (width >= 5 && height >= 5) ||
+        (width >= 4 && height >= 6) ||
+        height >= 7
+      }
+      more={openOptions}
       disabled={busy || organizing}
       effects={effects}
       send={send}
@@ -149,21 +164,23 @@ export default function LightingWidget({
   );
   return (
     <>
-      <div className={`lighting-body ${compact ? "lighting-compact" : ""}`}>
+      <div
+        className={`lighting-body ${compact ? "lighting-compact" : ""} ${horizontal ? "lighting-horizontal" : ""} ${height < 6 ? "lighting-short" : ""} ${width <= 4 ? "lighting-narrow" : ""}`}
+      >
         {status}
-        {controls(compact)}
-        {compact && (error || actionError) ? (
-          <button
-            className="lighting-problem"
-            onClick={openOptions}
-            title={error || actionError}
-          >
-            Ver conexão nas opções
-          </button>
-        ) : (
-          errors
-        )}
-        {!compact && !error && !actionError && (
+        {controls()}
+        {compact && (error || actionError)
+          ? height > 3 && (
+              <button
+                className="lighting-problem"
+                onClick={openOptions}
+                title={error || actionError}
+              >
+                Ver conexão nas opções
+              </button>
+            )
+          : errors}
+        {!compact && height >= 7 && !error && !actionError && (
           <p className="lighting-hint">
             {state?.color
               ? "Altera a cor principal e mantém o efeito ativo."
@@ -178,7 +195,7 @@ export default function LightingWidget({
           className="lighting-dialog"
         >
           {status}
-          {controls(false)}
+          {controls(true)}
           {errors}
           <p className="lighting-hint">
             As cores alteram a cor principal do efeito atual. No Visor, a
@@ -210,12 +227,22 @@ export default function LightingWidget({
 function LightingControls({
   state,
   compact,
+  horizontal,
+  showEffect,
+  showColors,
+  showCustom,
+  more,
   disabled,
   effects,
   send,
 }: {
   state: LightingState | null;
   compact: boolean;
+  horizontal: boolean;
+  showEffect: boolean;
+  showColors: boolean;
+  showCustom: boolean;
+  more: () => void;
   disabled: boolean;
   effects: LightingEffect[];
   send: (action: LightingAction) => Promise<void>;
@@ -229,7 +256,9 @@ function LightingControls({
     setDraft(null);
   }
   return (
-    <div className={`lighting-controls ${compact ? "is-compact" : ""}`}>
+    <div
+      className={`lighting-controls ${compact ? "is-compact" : ""} ${horizontal ? "is-horizontal" : ""}`}
+    >
       <button
         className={`secondary lighting-power ${state && !state.enabled ? "is-off" : ""}`}
         disabled={unavailable}
@@ -271,54 +300,56 @@ function LightingControls({
           onPointerCancel={() => setDraft(null)}
         />
       </label>
-      {!compact && (
-        <>
-          <label className="lighting-effect">
-            Efeito atual
-            <select
-              aria-label="Efeito de iluminação"
-              disabled={unavailable || !effects.length}
-              value={state?.effectId ?? ""}
-              onChange={(e) =>
-                void send({ kind: "effect", value: e.target.value })
-              }
-            >
-              {!state && <option value="">Sem conexão</option>}
-              {state && !effects.some((e) => e.id === state.effectId) && (
-                <option value={state.effectId}>{state.effectName}</option>
-              )}
-              {effects.map((effect) => (
-                <option key={effect.id} value={effect.id}>
-                  {effect.id === "Solid Color.html" ? "Cor fixa" : effect.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <fieldset
-            className="lighting-colors"
-            disabled={unavailable || !state?.color}
+      {showEffect && (
+        <label className="lighting-effect">
+          Efeito atual
+          <Select
+            aria-label="Efeito de iluminação"
+            disabled={unavailable || !effects.length}
+            value={state?.effectId ?? ""}
+            onChange={(e) =>
+              void send({ kind: "effect", value: e.target.value })
+            }
           >
-            <legend>Cores rápidas</legend>
-            <div>
-              {colors.map(([name, color]) => (
-                <button
-                  key={color}
-                  className="lighting-swatch"
-                  style={{ "--swatch": color } as React.CSSProperties}
-                  aria-label={`Cor ${name.toLowerCase()}`}
-                  aria-pressed={state?.color === color}
-                  title={name}
-                  onClick={() =>
-                    state &&
-                    void send({
-                      kind: "color",
-                      value: { effectId: state.effectId, color },
-                    })
-                  }
-                >
-                  <span />
-                </button>
-              ))}
+            {!state && <option value="">Sem conexão</option>}
+            {state && !effects.some((e) => e.id === state.effectId) && (
+              <option value={state.effectId}>{state.effectName}</option>
+            )}
+            {effects.map((effect) => (
+              <option key={effect.id} value={effect.id}>
+                {effect.id === "Solid Color.html" ? "Cor fixa" : effect.name}
+              </option>
+            ))}
+          </Select>
+        </label>
+      )}
+      {showColors && (
+        <fieldset
+          className="lighting-colors"
+          disabled={unavailable || !state?.color}
+        >
+          <legend>Cores rápidas</legend>
+          <div>
+            {colors.map(([name, color]) => (
+              <button
+                key={color}
+                className="lighting-swatch"
+                style={{ "--swatch": color } as React.CSSProperties}
+                aria-label={`Cor ${name.toLowerCase()}`}
+                aria-pressed={state?.color === color}
+                title={name}
+                onClick={() =>
+                  state &&
+                  void send({
+                    kind: "color",
+                    value: { effectId: state.effectId, color },
+                  })
+                }
+              >
+                <span />
+              </button>
+            ))}
+            {showCustom ? (
               <label
                 className="lighting-custom"
                 title="Escolher cor personalizada"
@@ -331,22 +362,36 @@ function LightingControls({
                   onChange={(e) => setCustom(e.target.value)}
                 />
               </label>
-            </div>
-          </fieldset>
-          <button
-            className="secondary lighting-apply-color"
-            disabled={unavailable || !state?.color}
-            onClick={() =>
-              state &&
-              void send({
-                kind: "color",
-                value: { effectId: state.effectId, color: custom },
-              })
-            }
-          >
-            <i style={{ background: custom }} /> Aplicar cor personalizada
-          </button>
-        </>
+            ) : (
+              <button
+                type="button"
+                className="lighting-custom"
+                aria-label="Escolher cor personalizada"
+                title="Escolher cor personalizada"
+                onClick={more}
+              >
+                <Plus size={23} />
+              </button>
+            )}
+          </div>
+        </fieldset>
+      )}
+      {showCustom && (
+        <button
+          className="secondary lighting-apply-color"
+          aria-label="Aplicar cor personalizada"
+          disabled={unavailable || !state?.color}
+          onClick={() =>
+            state &&
+            void send({
+              kind: "color",
+              value: { effectId: state.effectId, color: custom },
+            })
+          }
+        >
+          <i style={{ background: custom }} />{" "}
+          {compact ? "Aplicar cor" : "Aplicar cor personalizada"}
+        </button>
       )}
     </div>
   );

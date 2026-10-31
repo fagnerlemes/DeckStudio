@@ -1,3 +1,45 @@
+import { selectValue } from "./select-helper";
+
+test("network side charts and cover-only mini player use the compact space", async ({
+  page,
+}) => {
+  await page.goto("/tests/fixtures/widget-states.html");
+  await page.evaluate(() => {
+    (window as any).setWidgetSize("network", 4, 4);
+    (window as any).setWidgetSize("media", 3, 3);
+  });
+  const net = page.locator(".widget-network"),
+    media = page.locator(".widget-media");
+  await expect(
+    net.getByRole("img", { name: "Histórico de download" }),
+  ).toBeVisible();
+  for (const row of await net.locator(".network-rates > div").all()) {
+    const chart = (await row.locator(".sparkline").boundingBox())!,
+      value = (await row.locator("strong").boundingBox())!;
+    expect(chart.x).toBeGreaterThan(value.x + value.width);
+  }
+  const cover = media.getByAltText("Capa de Faixa de teste");
+  await expect(cover).toBeVisible();
+  const m = (await media.boundingBox())!,
+    c = (await cover.boundingBox())!;
+  expect(c.width).toBeGreaterThan(m.width * 0.9);
+  expect(c.height).toBeGreaterThan(m.height * 0.9);
+  for (const b of await media.locator(".playback-controls button").all()) {
+    const r = (await b.boundingBox())!;
+    expect(r.y + r.height).toBeLessThan(m.y + m.height - 3);
+  }
+  await media.getByRole("button", { name: "Próxima música" }).click();
+  expect(await page.evaluate(() => (window as any).mediaCommand)).toEqual({
+    source: "spotify.exe",
+    action: "next",
+  });
+  await net.screenshot({ path: "test-results/fix5-network.png" });
+  await media.screenshot({ path: "test-results/fix5-media.png" });
+  await page.evaluate(() => (window as any).setWidgetSize("network", 3, 3));
+  await expect(
+    net.getByRole("img", { name: "Histórico de download" }),
+  ).toBeHidden();
+});
 import { test, expect } from "@playwright/test";
 import { settledCanvas } from "./layoutChecks";
 
@@ -135,7 +177,7 @@ test("storage click, native-state colors, connection badges and Spotify cover", 
     .poll(() => cover.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
   await page.getByRole("button", { name: "Opções de música" }).click();
-  await page.getByLabel("Aplicativo de música").selectOption("prefer:spotify");
+  await selectValue(page.getByLabel("Aplicativo de música"), "prefer:spotify");
   await page.getByRole("button", { name: "Concluir", exact: true }).click();
   await page.getByRole("button", { name: "Próxima música" }).click();
   expect(await page.evaluate(() => (window as any).mediaCommand)).toEqual({

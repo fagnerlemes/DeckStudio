@@ -1,3 +1,4 @@
+import { selectValue } from "./select-helper";
 import { test, expect } from "./fixtures";
 test("CRUD, pages, profiles, reordering, persistence and safe browser preview", async ({
   page,
@@ -11,7 +12,7 @@ test("CRUD, pages, profiles, reordering, persistence and safe browser preview", 
       .getByRole("button", { name: "Adicionar botão", exact: true })
       .first()
       .click();
-    await page.getByLabel("Tipo de ação").selectOption("url");
+    await selectValue(page.getByLabel("Tipo de ação"), "url");
     await page.getByLabel("Endereço do site").fill(url);
     await page.getByLabel("Nome do botão").fill(name);
     await page.getByRole("button", { name: "Salvar botão" }).click();

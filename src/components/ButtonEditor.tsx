@@ -1,3 +1,4 @@
+import Select from "./Select";
 import { useState, type CSSProperties } from "react";
 import { FolderOpen, Upload, X, Search, AppWindow } from "lucide-react";
 import { surfaceStyle, useAppearance } from "../appearance";
@@ -143,7 +144,7 @@ export default function ButtonEditor({
           <section className="editor-fields">
             <label>
               Tipo de ação
-              <select
+              <Select
                 aria-label="Tipo de ação"
                 value={button.kind}
                 onChange={(e) => {
@@ -165,7 +166,7 @@ export default function ButtonEditor({
                     {value}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label>
               {button.kind === "url" ? "Endereço do site" : "Destino"}
@@ -210,7 +211,7 @@ export default function ButtonEditor({
               <section className="application-options">
                 <label>
                   Ao clicar
-                  <select
+                  <Select
                     aria-label="Comportamento do aplicativo"
                     value={button.application?.mode || "launch"}
                     onChange={(e) =>
@@ -230,7 +231,7 @@ export default function ButtonEditor({
                     <option value="launch">
                       Sempre executar o arquivo .exe
                     </option>
-                  </select>
+                  </Select>
                 </label>
                 <p className="field-hint">
                   Alternar minimiza o último aplicativo ativo antes do clique no
@@ -257,7 +258,7 @@ export default function ButtonEditor({
                 {windows && (
                   <label>
                     Janela do aplicativo
-                    <select
+                    <Select
                       aria-label="Janela do aplicativo"
                       value=""
                       onChange={(e) => {
@@ -287,7 +288,7 @@ export default function ButtonEditor({
                           {w.title}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                 )}
                 {button.application?.appId && (

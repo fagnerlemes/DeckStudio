@@ -1,3 +1,4 @@
+import { selectValue } from "./select-helper";
 import { test, expect } from "@playwright/test";
 import { settledCanvas } from "./layoutChecks";
 
@@ -14,7 +15,7 @@ const fit = async (
   await page
     .getByRole("button", { name: "Ajustar espaços", exact: true })
     .click();
-  await page.getByLabel("Composição do painel").selectOption(mode);
+  await selectValue(page.getByLabel("Composição do painel"), mode);
   await page.getByRole("button", { name: "Aplicar distribuição" }).click();
 };
 

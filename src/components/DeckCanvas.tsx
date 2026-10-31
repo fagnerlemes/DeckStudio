@@ -19,6 +19,7 @@ import {
   resizeEdges,
   resizeFromEdge,
   resizeWidget,
+  widgetMaximum,
   fitWidgetDrop,
   type ResizeEdge,
 } from "../layout";
@@ -685,6 +686,12 @@ export default function DeckCanvas({
             teclado, use Alt + Shift + setas para ajustar o tamanho do widget em
             foco.
           </p>
+          {["lighting", "controls"].includes(widgetMenu.kind) && (
+            <p className="widget-intro">
+              Tamanho permitido: de 3 × 3 até {widgetMaximum(widgetMenu.kind).w}{" "}
+              × {widgetMaximum(widgetMenu.kind).h} células.
+            </p>
+          )}
           {widgetMenu.kind === "storage" && (
             <StorageDriveChoice
               widget={page.widgets.find((w) => w.id === widgetMenu.id)!}

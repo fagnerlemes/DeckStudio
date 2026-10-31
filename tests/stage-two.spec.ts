@@ -1,3 +1,4 @@
+import { selectValue } from "./select-helper";
 import { test, expect } from "@playwright/test";
 
 test("click glow fades independently, restarts, respects reduced motion and stays off in editing", async ({
@@ -94,7 +95,8 @@ test("new application buttons recommend toggle while existing shortcuts preserve
   await page
     .getByRole("button", { name: "Adicionar botão", exact: true })
     .click();
-  await expect(page.getByLabel("Comportamento do aplicativo")).toHaveValue(
+  await expect(page.getByLabel("Comportamento do aplicativo")).toHaveAttribute(
+    "data-value",
     "toggle",
   );
   await page
@@ -110,7 +112,7 @@ test("new application buttons recommend toggle while existing shortcuts preserve
   await page
     .getByRole("menuitem", { name: "Editar botão", exact: true })
     .click();
-  await page.getByLabel("Comportamento do aplicativo").selectOption("activate");
+  await selectValue(page.getByLabel("Comportamento do aplicativo"), "activate");
   await page.getByRole("button", { name: "Salvar botão", exact: true }).click();
   await page.reload();
   const config = await page.evaluate(() =>

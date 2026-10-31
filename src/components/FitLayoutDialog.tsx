@@ -1,3 +1,4 @@
+import Select from "./Select";
 import { useMemo, useState } from "react";
 import Dialog from "./Dialog";
 import { fitLayout } from "../layout";
@@ -35,7 +36,7 @@ export default function FitLayoutDialog({
           : "Depois, use Desfazer ajuste no topo do painel para recuperar as posições e os tamanhos anteriores."}
       </p>
       <label htmlFor="layout-composition">Composição do painel</label>
-      <select
+      <Select
         id="layout-composition"
         value={composition}
         onChange={(e) => setComposition(e.target.value)}
@@ -47,7 +48,7 @@ export default function FitLayoutDialog({
         <option value="free">
           Encaixe compacto · somente itens existentes
         </option>
-      </select>
+      </Select>
       <div
         className="layout-preview"
         role="img"

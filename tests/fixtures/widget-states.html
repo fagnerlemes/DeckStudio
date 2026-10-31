@@ -60,6 +60,7 @@
       };
       let widgets = ["storage", "controls", "network", "media"].map(newWidget);
       let organizing = false;
+      const sizes = {};
       window.computerOpens = 0;
       devices.openComputer = async () => {
         window.computerOpens++;
@@ -77,11 +78,22 @@
                 "div",
                 {
                   key: widget.id,
-                  className: "widget-item",
+                  className: "canvas-item widget-item",
+                  "data-grid-width": sizes[widget.kind]?.w || (i === 2 ? 3 : 6),
+                  "data-grid-height":
+                    sizes[widget.kind]?.h || (i === 2 ? 3 : 4),
                   style: {
                     position: "relative",
-                    width: i === 2 ? 168 : 348,
-                    height: i === 2 ? 168 : 228,
+                    width: sizes[widget.kind]
+                      ? sizes[widget.kind].w * 60 - 12
+                      : i === 2
+                        ? 168
+                        : 348,
+                    height: sizes[widget.kind]
+                      ? sizes[widget.kind].h * 60 - 12
+                      : i === 2
+                        ? 168
+                        : 228,
                     margin: 12,
                     display: "inline-block",
                     verticalAlign: "top",
@@ -89,8 +101,8 @@
                 },
                 React.createElement(WidgetCard, {
                   widget,
-                  gridWidth: i === 2 ? 3 : 6,
-                  gridHeight: i === 2 ? 3 : 4,
+                  gridWidth: sizes[widget.kind]?.w || (i === 2 ? 3 : 6),
+                  gridHeight: sizes[widget.kind]?.h || (i === 2 ? 3 : 4),
                   state,
                   organizing,
                   busy: false,
@@ -114,6 +126,10 @@
       };
       window.setFixtureEditing = (value) => {
         organizing = value;
+        render();
+      };
+      window.setWidgetSize = (kind, w, h) => {
+        sizes[kind] = { w, h };
         render();
       };
       render();

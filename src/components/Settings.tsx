@@ -1,3 +1,4 @@
+import Select from "./Select";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Monitor, RefreshCw, Palette, Image, Archive } from "lucide-react";
 import { materialThemes, readBackground } from "../appearance";
@@ -233,7 +234,7 @@ export default function Settings({
                 <p>Escolha onde o Deck Studio deve abrir.</p>
                 <label>
                   Monitor
-                  <select
+                  <Select
                     aria-label="Monitor"
                     value={draft.monitor || ""}
                     disabled={!desktop}
@@ -255,7 +256,7 @@ export default function Settings({
                           Monitor salvo · desconectado
                         </option>
                       )}
-                  </select>
+                  </Select>
                 </label>
                 <button
                   type="button"
@@ -288,7 +289,7 @@ export default function Settings({
                 <h3>Inicialização e fechamento</h3>
                 <label>
                   Ao fechar a janela
-                  <select
+                  <Select
                     aria-label="Ao fechar a janela"
                     value={draft.lifecycle.closeBehavior}
                     onChange={(e) =>
@@ -305,7 +306,7 @@ export default function Settings({
                     <option value="ask">Perguntar sempre</option>
                     <option value="tray">Minimizar para a bandeja</option>
                     <option value="exit">Encerrar o aplicativo</option>
-                  </select>
+                  </Select>
                 </label>
                 <p className="field-hint">
                   Selecione Perguntar sempre para desfazer uma escolha lembrada.

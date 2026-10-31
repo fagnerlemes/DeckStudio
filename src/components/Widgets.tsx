@@ -1,3 +1,4 @@
+import Select from "./Select";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   CircuitBoard,
@@ -467,7 +468,7 @@ function Media({
       {options && (
         <Dialog title="Opções de música" close={() => setOptions(false)}>
           <label htmlFor={`source-${widget.id}`}>Aplicativo de música</label>
-          <select
+          <Select
             id={`source-${widget.id}`}
             className="media-source"
             value={widget.source || ""}
@@ -494,7 +495,7 @@ function Media({
                   {sourceName(widget.source)} · desconectado
                 </option>
               )}
-          </select>
+          </Select>
           <label
             className="media-mode"
             title="Usa teclas multimídia quando este player é a sessão ativa; nos outros casos, tenta o controle direto do aplicativo."
@@ -871,7 +872,7 @@ export function WidgetCard({
   }
   return (
     <article
-      className={`widget-card widget-${widget.kind} ${compactNetwork ? "network-compact" : ""} ${widget.kind === "storage" && gridHeight <= 3 ? "storage-compact" : ""}`}
+      className={`widget-card widget-${widget.kind} ${compactNetwork ? "network-compact" : ""} ${widget.kind === "network" && gridWidth >= 4 && gridWidth <= 5 && gridHeight >= 4 ? "network-sidecharts" : ""} ${widget.kind === "media" && gridWidth <= 4 && gridHeight <= 4 ? "media-mini" : ""} ${widget.kind === "storage" && gridHeight <= 3 ? "storage-compact" : ""}`}
       style={
         {
           ...surfaceStyle(widget.surface),
@@ -914,7 +915,8 @@ export function WidgetCard({
       {widget.kind === "network" && <NetworkConnection state={state} />}
       {widget.kind === "lighting" ? (
         <LightingWidget
-          compact={gridWidth < 6 || gridHeight < 7}
+          width={gridWidth}
+          height={gridHeight}
           optionsOpen={lightingOptions}
           openOptions={() => setLightingOptions(true)}
           closeOptions={() => setLightingOptions(false)}
@@ -1154,7 +1156,7 @@ export function StorageDriveChoice({
   return (
     <label className="storage-drive-choice">
       Unidade de armazenamento
-      <select
+      <Select
         className="drive-select"
         aria-label="Unidade de armazenamento"
         value={widget.drive || ""}
@@ -1174,7 +1176,7 @@ export function StorageDriveChoice({
         {widget.drive && !drives.some((d) => d.id === widget.drive) && (
           <option value={widget.drive}>{widget.drive} · indisponível</option>
         )}
-      </select>
+      </Select>
       <span className="field-hint">
         Automático usa C: ou a primeira unidade disponível. A escolha fica salva
         neste widget.

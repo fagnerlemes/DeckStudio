@@ -1,3 +1,4 @@
+import { selectValue } from "./select-helper";
 import { test, expect, type Page } from "@playwright/test";
 
 const config = (page: Page) =>
@@ -117,8 +118,11 @@ test("storage accepts three rows; drive selection moves to options; browser chro
   await expect(storage).toHaveClass(/storage-compact/);
   await expect(storage.locator("select")).toHaveCount(0);
   await storage.getByRole("button", { name: /Opções/ }).click();
-  await expect(page.getByLabel("Unidade de armazenamento")).toHaveValue("D:\\");
-  await page.getByLabel("Unidade de armazenamento").selectOption("");
+  await expect(page.getByLabel("Unidade de armazenamento")).toHaveAttribute(
+    "data-value",
+    "D:\\",
+  );
+  await selectValue(page.getByLabel("Unidade de armazenamento"), "");
   await page.getByRole("button", { name: "Voltar ao painel" }).click();
   const hide = page.getByRole("button", {
     name: "Recolher controles do navegador",

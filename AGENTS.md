@@ -2,6 +2,16 @@
 
 Este aplicativo tem repositório próprio nesta pasta. As instruções do diretório pai específicas do TelaSync não mudam a raiz nem os arquivos do Deck Studio.
 
+## Patch Fix 5 sobre 1.0.2 — 31/10/2026
+
+- Somente patch cumulativo, mantendo **1.0.2**, para a base original e Fixes 1–4. Pacote em `output/1.0.2-fix5`, base e hashes em `releases/1.0.2-fix5/BASE.json`. Preserve as seis bases necessárias aos próximos patches.
+- Iluminação começa em 6 × 7, máximo 6 × 7, mínimo 3 × 3; controles aparecem progressivamente e o botão de energia fica à esquerda nos formatos compactos. Controles rápidos têm máximo 9 × 4, preservando o modelo inicial 9 × 3 e seus dois espaços livres. Limites aplicam-se a bordas, teclado, ajuste automático e layouts salvos; quadros maiores são reduzidos sem mover vizinhos.
+- `Select.tsx` substitui os seletores nativos por listas arredondadas com portal dentro do widget ou diálogo, respeitando a escala do canvas. Mantém o evento nativo de mudança para os formulários controlados. Testes devem selecionar as opções via `tests/select-helper.ts`; consultar o valor do botão por `data-value`.
+- Rede em 4/5 células de largura e altura >= 4 mostra gráficos à direita dos valores; 3 × 3 continua sem gráficos. Música aceita 3 × 3; quadros até 4 × 4 usam capa integral, progresso e controles. Não alterar a independência entre Música e mini navegador.
+- Ver `docs/PATCH-FIX-5-1.0.2.md`. Validados 45 testes de lógica e 51 cenários de UI (regressão mais reexecuções), incluindo 20 tamanhos de iluminação. Teste nativo WebView2 com SignalRGB somente de leitura em dados isolados. O serviço de sensores não é reinstalado nem reiniciado; a instalação real deve permanecer preservada.
+- Não publicar no GitHub nem instalar automaticamente. Entregar no Drive apenas patch, guia e hashes, no padrão das pastas anteriores.
+- Entrega verificada em `Oficial - DeckStudio-1.0.2/Patch Fix 5`, pasta `1R8aQEZ-SX9pgHUOHWnEKyA6z00rkPR3f`. Os três arquivos foram lidos pelo conector e conferidos por SHA-256 no Drive. Evidência: `maintenance/drive-1.0.2-fix5-verification.json`. Relatórios de execução: `test-results/native-fix5-1793452409256/report.json` e `test-results/patch102-fix5-1793452845416/report.json`.
+
 ## Patch Fix 4 sobre 1.0.2 — 31/10/2026
 
 - Adiciona o widget opcional Iluminação / SignalRGB Pro. Mantém **1.0.2**, somente patch cumulativo para original e Fixes 1–3. Pacote em `output/1.0.2-fix4`, base e hashes em `releases/1.0.2-fix4/BASE.json`. Preserve todas as cinco bases para futuros patches.
