@@ -13,6 +13,7 @@ import {
   BASE_ROWS,
   CELL,
   COLS,
+  layoutColumns,
   shortcutSlot,
   moveItem,
   resolveLayout,
@@ -44,6 +45,7 @@ type Drag = {
 };
 export default function DeckCanvas({
   page,
+  expandedArea = false,
   editing,
   busy,
   query,
@@ -57,6 +59,7 @@ export default function DeckCanvas({
   copyItem,
 }: {
   page: Page;
+  expandedArea?: boolean;
   editing: boolean;
   busy: boolean;
   query: string;
@@ -78,14 +81,24 @@ export default function DeckCanvas({
   const [appearanceWidget, setAppearanceWidget] = useState<Widget | null>(null);
   const [widgetMenu, setWidgetMenu] = useState<Widget | null>(null);
   const [hint, setHint] = useState("");
-  const layout = resolveLayout(page);
+  const layout = resolveLayout(page, expandedArea ? Math.max(30, layoutColumns(page.layout)) : undefined);
+  const locksFor = (id: string) => [
+    ...(page.locked || []),
+    ...page.widgets
+      .filter((w) => w.kind === "spacer" && w.id !== id)
+      .map((w) => w.id),
+  ];
+  const columns = Math.max(layoutColumns(layout), expandedArea ? 30 : COLS);
   const rows = Math.max(
     BASE_ROWS,
     ...Object.values(layout).map((r) => r.y + r.h),
   );
   const scale = Math.max(
     0.32,
-    Math.min(available.width / (COLS * CELL), available.height / (rows * CELL)),
+    Math.min(
+      available.width / (columns * CELL),
+      available.height / (rows * CELL),
+    ),
   );
   useEffect(() => {
     const el = viewport.current!;
@@ -174,6 +187,7 @@ export default function DeckCanvas({
         dy / (CELL * d.scale),
         d.rows,
         page.locked,
+        columns,
       );
       const next = {
         ...d,
@@ -189,7 +203,10 @@ export default function DeckCanvas({
       ...d.from,
       x: Math.max(
         0,
-        Math.min(COLS - d.from.w, d.from.x + Math.round(dx / (CELL * scale))),
+        Math.min(
+          columns - d.from.w,
+          d.from.x + Math.round(dx / (CELL * scale)),
+        ),
       ),
       y: Math.max(
         0,
@@ -209,7 +226,8 @@ export default function DeckCanvas({
           },
           d.grab,
           d.rows,
-          page.locked,
+          locksFor(d.id),
+          columns,
         )
       : null;
     if (fitted) target = fitted;
@@ -219,7 +237,7 @@ export default function DeckCanvas({
       moved: d.moved || Math.hypot(dx, dy) > 6,
       valid: widget
         ? !!fitted
-        : !!moveItem(layout, d.id, target.x, target.y, page.locked),
+        : !!moveItem(layout, d.id, target.x, target.y, locksFor(d.id), columns),
     };
     dragRef.current = next;
     setDrag(next);
@@ -265,7 +283,14 @@ export default function DeckCanvas({
               d.rows,
               page.locked,
             )
-          : moveItem(layout, d.id, d.target.x, d.target.y, page.locked);
+          : moveItem(
+              layout,
+              d.id,
+              d.target.x,
+              d.target.y,
+              locksFor(d.id),
+              columns,
+            );
       if (next) {
         void save({ ...page, layout: next });
         setHint(
@@ -310,6 +335,7 @@ export default function DeckCanvas({
         },
         rows,
         page.locked,
+        columns,
       );
       if (next) void save({ ...page, layout: next });
       else setHint("Limite de tamanho ou espaço ocupado.");
@@ -320,7 +346,8 @@ export default function DeckCanvas({
       id,
       r.x + (e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0),
       r.y + (e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0),
-      page.locked,
+      locksFor(id),
+      columns,
     );
     if (next) void save({ ...page, layout: next });
   }
@@ -408,8 +435,8 @@ export default function DeckCanvas({
   );
   const addRects: GridRect[] = [];
   const occupied = { ...layout };
-  for (let i = 0; i < Math.min(2, 12 - page.buttons.length); i++) {
-    const rect = shortcutSlot(occupied);
+  for (let i = 0; i < Math.min(2, 120 - page.buttons.length); i++) {
+    const rect = shortcutSlot(occupied, columns);
     // Add prompts occupy only real available space, never an extra blank row.
     if (rect.y + rect.h > rows) break;
     addRects.push(rect);
@@ -425,7 +452,7 @@ export default function DeckCanvas({
       >
         <div
           className="canvas-frame"
-          style={{ width: COLS * CELL * scale, height: rows * CELL * scale }}
+          style={{ width: columns * CELL * scale, height: rows * CELL * scale }}
         >
           <div
             ref={canvas}
@@ -433,7 +460,7 @@ export default function DeckCanvas({
             style={
               {
                 "--canvas-scale": scale,
-                width: COLS * CELL,
+                width: columns * CELL,
                 height: rows * CELL,
                 transform: `scale(${scale})`,
               } as CSSProperties

@@ -89,7 +89,7 @@ export default function BrowserWidget({
       if (document.querySelector("dialog[open], .context-menu")) return true;
       const rect = surface.current?.getBoundingClientRect();
       if (!rect) return false;
-      return [...document.querySelectorAll(".toast")].some((notice) => {
+      return [...document.querySelectorAll(".toast, .sidebar-overlay, .sidebar-dismiss")].some((notice) => {
         const box = notice.getBoundingClientRect();
         return (
           box.width > 0 &&

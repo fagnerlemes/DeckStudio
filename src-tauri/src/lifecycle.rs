@@ -44,6 +44,13 @@ use tauri::{
 };
 
 pub fn restore(app: &tauri::AppHandle) {
+    if crate::docking::is_docked(app) {
+        let app = app.clone();
+        tauri::async_runtime::spawn_blocking(move || {
+            let _ = crate::docking::restore(&app);
+        });
+        return;
+    }
     if let Some(w) = app.get_window("main") {
         let config = app
             .state::<crate::AppState>()

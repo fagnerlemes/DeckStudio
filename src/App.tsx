@@ -21,6 +21,10 @@ import {
   Redo2,
   LockKeyhole,
   LockKeyholeOpen,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ChevronsLeft,
+  Pin,
 } from "lucide-react";
 import { listen } from "@tauri-apps/api/event";
 import { api, desktop, type AppWindow } from "./api";
@@ -47,7 +51,7 @@ import { ClosePrompt, SystemActions } from "./components/SystemActions";
 import { useDevices } from "./devices";
 import TitleBar, { WindowDragRegion } from "./components/TitleBar";
 import DeckCanvas from "./components/DeckCanvas";
-import { resolveLayout, free, type Layout } from "./layout";
+import { resolveLayout, free, layoutColumns, type Layout } from "./layout";
 import {
   beginEdit,
   edit,
@@ -125,6 +129,55 @@ export default function App() {
     null,
   );
   const [monitorLabel, setMonitorLabel] = useState("Monitor principal");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [collapsing, setCollapsing] = useState(false);
+  const rail = useRef<HTMLButtonElement>(null);
+  const sidebar = useRef<HTMLElement>(null);
+  const collapsed = !!config?.sidebarCollapsed;
+  async function sidebarMode(value: boolean) {
+    if (!savedConfig || busyRef.current || editMode) return;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      const next = { ...savedConfig, sidebarCollapsed: value };
+      await api.save(next);
+      setConfig(next);
+      setSidebarOpen(false);
+    } catch (e) {
+      notify(String(e), true);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    sidebar.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setSidebarOpen(false);
+        rail.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
+  }, [sidebarOpen]);
+  async function collapseDeck() {
+    if (collapsing) return;
+    setCollapsing(true);
+    try {
+      await api.collapseDeck(
+        config?.collapseAnimation !== false &&
+          !matchMedia("(prefers-reduced-motion: reduce)").matches,
+      );
+    } catch (e) {
+      notify(String(e), true);
+    } finally {
+      setCollapsing(false);
+    }
+  }
 
   const search = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -347,7 +400,7 @@ export default function App() {
         ...p,
         pages: p.pages.map((pg) => ({
           ...pg,
-          layout: resolveLayout(pg),
+          layout: resolveLayout(pg, next.sidebarCollapsed ? Math.max(30, layoutColumns(pg.layout)) : undefined),
           locked: (pg.locked || []).filter((key) =>
             [...pg.buttons, ...pg.widgets].some((item) => item.id === key),
           ),
@@ -564,7 +617,7 @@ export default function App() {
         style={appearanceStyle(appearance)}
       >
         <div
-          className={`app-shell canvas-layout ${editMode ? "editing-session" : ""}`}
+          className={`app-shell canvas-layout ${editMode ? "editing-session" : ""} ${collapsed ? "sidebar-collapsed" : ""}`}
         >
           <div
             className="ambient-art background-art"
@@ -608,7 +661,63 @@ export default function App() {
               strokeOpacity=".9"
             />
           </svg>
-          <aside className="sidebar">
+          {collapsed && (
+            <button
+              ref={rail}
+              className="sidebar-rail"
+              aria-label="Abrir painel lateral"
+              aria-expanded={sidebarOpen}
+              aria-controls="deck-sidebar"
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+            >
+              <PanelLeftOpen size={20} />
+            </button>
+          )}
+          {collapsed && sidebarOpen && (
+            <button
+              className="sidebar-dismiss"
+              aria-label="Recolher painel lateral"
+              onClick={() => {
+                setSidebarOpen(false);
+                rail.current?.focus();
+              }}
+            />
+          )}
+          <aside
+            ref={sidebar}
+            id="deck-sidebar"
+            className={`sidebar ${collapsed && sidebarOpen ? "sidebar-overlay" : ""}`}
+            hidden={collapsed && !sidebarOpen}
+          >
+            <div className="sidebar-controls">
+              {collapsed && (
+                <button
+                  className="icon-button"
+                  aria-label="Fixar painel lateral"
+                  title="Fixar painel lateral"
+                  disabled={busy || editMode}
+                  onClick={() => {
+                    setSidebarOpen(false);
+                    void sidebarMode(false);
+                  }}
+                >
+                  <Pin size={18} />
+                </button>
+              )}
+              <button
+                className="icon-button"
+                aria-label="Recolher painel lateral"
+                title="Recolher painel lateral"
+                disabled={busy || (!collapsed && editMode)}
+                onClick={() => {
+                  setSidebarOpen(false);
+                  if (!collapsed) void sidebarMode(true);
+                  else rail.current?.focus();
+                }}
+              >
+                <PanelLeftClose size={20} />
+              </button>
+            </div>
             <div className="brand">
               <span className="brand-mark">
                 <Layers3 size={27} />
@@ -682,7 +791,7 @@ export default function App() {
               </div>
             </div>
           </aside>
-          <div className="workspace">
+          <div className="workspace" inert={collapsed && sidebarOpen}>
             <header className="topbar">
               <WindowDragRegion fullscreen={config.fullscreen} />
               <div
@@ -731,6 +840,15 @@ export default function App() {
                   )}
               </div>
               <div className="topbar-actions">
+                <button
+                  className="icon-button collapse-deck"
+                  aria-label="Recolher Deck para a lingueta"
+                  title="Recolher Deck para a lingueta lateral"
+                  disabled={!desktop || busy || collapsing}
+                  onClick={() => void collapseDeck()}
+                >
+                  <ChevronsLeft size={22} />
+                </button>
                 <SystemActions state={deviceState} />
                 <span className="monitor-status">
                   <Monitor size={16} />
@@ -867,7 +985,7 @@ export default function App() {
                     className="secondary widget-add-button"
                     aria-label="Adicionar widget"
                     title="Adicionar widget"
-                    disabled={busy || page.widgets.length >= 12}
+                    disabled={busy || page.widgets.length >= 24}
                     onClick={() => openModal({ type: "widgets" })}
                   >
                     <Plus size={17} />
@@ -889,11 +1007,11 @@ export default function App() {
                   </button>
                   <button
                     className="primary"
-                    disabled={busy || page.buttons.length >= 12}
+                    disabled={busy || page.buttons.length >= 120}
                     aria-label="Adicionar botão"
                     title={
-                      page.buttons.length >= 12
-                        ? "As 12 posições estão ocupadas. Adicione outra página."
+                      page.buttons.length >= 120
+                        ? "Limite de 120 botões nesta página."
                         : "Adicionar botão"
                     }
                     onClick={() => openModal({ type: "button" })}
@@ -911,6 +1029,7 @@ export default function App() {
                 </button>
               </div>
               <DeckCanvas
+                expandedArea={collapsed}
                 key={`${page.id}-${boardRevision}`}
                 page={page}
                 editing={editMode}
@@ -989,7 +1108,7 @@ export default function App() {
                   </button>
                   <button
                     role="menuitem"
-                    disabled={busy || page.buttons.length >= 12}
+                    disabled={busy || page.buttons.length >= 120}
                     onClick={() => {
                       setMenu(null);
                       void commit(
@@ -1105,7 +1224,7 @@ export default function App() {
               ) : (
                 <button
                   role="menuitem"
-                  disabled={busy || page.buttons.length >= 12}
+                  disabled={busy || page.buttons.length >= 120}
                   onClick={() => openModal({ type: "button" })}
                 >
                   <Plus size={16} />

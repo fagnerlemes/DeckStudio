@@ -2,6 +2,18 @@
 
 Este aplicativo tem repositório próprio nesta pasta. As instruções do diretório pai específicas do TelaSync não mudam a raiz nem os arquivos do Deck Studio.
 
+## Versão 1.1.0 — 31/10/2026
+
+- Base verificada: 1.0.2 Patch Atual. Entrega nova **1.1.0**, instalador completo e patch delta compatível com a original, Fixes 1–6 e Patch Atual da 1.0.2. Preserve as oito bases antigas e a candidata nova. Não instalar automaticamente nem publicar no GitHub sem nova solicitação; a autorização anterior cobriu somente o Patch Atual 1.0.2.
+- Painel lateral recolhido libera área efetivamente utilizável: canvas passa de 24 para pelo menos 30 colunas, com limite persistível de 48. Interface aceita até 120 botões por página. Teste preencheu a área antiga e adicionou o 13º botão nas colunas novas. Abrir o menu sobreposto não altera o canvas; WebView nativa é ocultada enquanto houver sobreposição.
+- Widget `spacer`, nome **Espaço reservado**, é recurso normal, sem rótulo experimental. Permite múltiplas instâncias, bloqueia ocupação/troca por vizinhos e mantém posição no ajuste automático. Não integrar avatar, ChatGPT ou API. Posicionamento físico do robozinho ainda depende do teste manual do usuário.
+- Lingueta nativa `return-tab` restaura a janela oculta; seu IPC permite somente `restore_deck`. `docking.rs` preserva geometria/estado e trata restauração durante a transição. `dock_animation.rs` anima uma captura temporária, nunca redimensiona a janela real. Configuração permite desativar e respeita movimento reduzido; captura indisponível usa troca imediata. Fechar a lingueta restaura o Deck, evitando deixar o aplicativo inacessível.
+- Esquema 12: `sidebarCollapsed` e `collapseAnimation` globais, defaults false/true. Migração mantém backup exato `config.v11.backup.json`; não aplicar downgrade de executável sobre configuração nova editada. Limite de widgets por página é 24.
+- 45 testes frontend e 45 Rust aprovados (um teste que altera iluminação foi ignorado), build aprovado, 19 cenários distintos de UI, ciclos nativos com/sem animação, tela cheia, toque emulado, geometria, persistência e isolamento de IPC conferidos. Teste físico de touch, avatar e troca física de monitor não realizado. Evidências em `docs/VALIDATION-1.1.0.md`.
+- Instalador e atualização assinada validados em `test-results/official110-1793474948818/report.json`; candidata instalada SHA-256 `BE1F54397500C15CB365D58B331E02D6405C87031ACBDC3886C30DB6731CFCAB`. Patch de 7.458.198 bytes, SHA-256 `A39DA43D6EDD8393631AE948103B8F6A2E2BD3C703D7A1BDE34A02549A744936`, validado nas oito bases em `test-results/patch110-1793475168967/report.json`. Instalação real preservada; serviço de sensores não reinstalado nem reiniciado.
+- Pacotes em `output/1.1.0`; base instalada em `releases/1.1.0`. Preparação: `scripts/prepare-release-110.mjs`. Para teste nativo isolado, compilar com `npm run tauri -- build --debug --no-bundle`; `cargo build` simples pode usar URL de desenvolvimento. O probe do atualizador exige o manifesto Common Controls v6 de `scripts/build-updater-probe.ps1`.
+- Drive: **Oficial - DeckStudio-1.1.0**, pasta `1zeKf9-w5B4Vm3WLc3tiwL1Z4OMF1_SzX`, 11 arquivos lidos pelo conector e conferidos por SHA-256 na pasta sincronizada. Evidência `maintenance/drive-1.1.0-verification.json`. `latest.json` é somente material de publicação futura; 1.1.0 ainda não está no canal GitHub de atualizações.
+
 ## Patch Atual 1.0.2 — 31/10/2026
 
 - Usuário escolheu manter **1.0.2**, substituir o pacote atual no Drive e publicar no GitHub. Esta autorização substitui as restrições de publicação dos registros históricos abaixo, somente para esta entrega. Não instalar automaticamente no PC do usuário.

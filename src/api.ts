@@ -37,6 +37,9 @@ export type ApplicationState = {
   count: number;
 };
 export const api = {
+  collapseDeck: (animate: boolean): Promise<void> =>
+    invoke("collapse_deck", { animate }),
+  restoreDeck: (): Promise<void> => invoke("restore_deck"),
   updateState: (): Promise<UpdateStatus> => invoke("update_state"),
   checkUpdate: (): Promise<UpdateStatus> => invoke("check_update"),
   downloadUpdate: (): Promise<UpdateStatus> => invoke("download_update"),

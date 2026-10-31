@@ -33,6 +33,7 @@ import {
   Globe,
   MoreHorizontal,
   Lightbulb,
+  SquareDashed,
 } from "lucide-react";
 import { surfaceStyle } from "../appearance";
 import BrowserWidget from "./BrowserWidget";
@@ -51,6 +52,12 @@ import { id, newWidget, type Widget, type WidgetKind } from "../model";
 import "./widgets.css";
 
 export const widgetCatalog = {
+  spacer: {
+    name: "Espaço reservado",
+    detail: "Uma área livre, ajustável, que mantém os outros itens afastados",
+    icon: SquareDashed,
+    color: "#a8c7dc",
+  },
   lighting: {
     name: "Iluminação",
     detail: "Cores, brilho e efeitos pelo SignalRGB Pro",
@@ -154,7 +161,7 @@ export function WidgetPicker({
           .filter((kind) => kind !== "cputemp" && kind !== "gputemp")
           .map((kind) => {
             const { name, detail, icon: Icon, color } = widgetCatalog[kind];
-            const added = existingKinds.includes(kind);
+            const added = kind !== "spacer" && existingKinds.includes(kind);
             return (
               <button
                 className={`widget-option${added ? " already-added" : ""}`}
@@ -923,7 +930,9 @@ export function WidgetCard({
         )}
       </header>
       {widget.kind === "network" && <NetworkConnection state={state} />}
-      {widget.kind === "lighting" ? (
+      {widget.kind === "spacer" ? (
+        <div className="reserved-space" aria-label="Área livre reservada" />
+      ) : widget.kind === "lighting" ? (
         <LightingWidget
           width={gridWidth}
           height={gridHeight}

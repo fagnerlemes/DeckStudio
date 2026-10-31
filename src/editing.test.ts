@@ -97,11 +97,11 @@ describe("editing transactions", () => {
     expect(() => copyItem(copied, source, widget.id, destination.id)).toThrow(
       /já existe/,
     );
-    for (let i = 1; i < 12; i++)
+    for (let i = 1; i < 120; i++)
       copied = copyItem(copied, source, source.buttons[0].id, destination.id);
     expect(() =>
       copyItem(copied, source, source.buttons[0].id, destination.id),
-    ).toThrow(/12/);
+    ).toThrow(/120/);
   });
 });
 describe("locked layout packing", () => {

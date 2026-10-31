@@ -215,7 +215,8 @@ fn refresh_exit(app: &tauri::AppHandle) {
     let Ok(mut guard) = app.state::<BrowserState>().inner().0.lock() else {
         return;
     };
-    let visible = guard.visible && guard.status.fullscreen
+    let visible = guard.visible
+        && guard.status.fullscreen
         && (guard.exit_held || guard.exit_until.is_some_and(|until| until > Instant::now()));
     guard.status.exit_visible = visible;
     let bounds = guard.bounds.clone();

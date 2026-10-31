@@ -291,6 +291,24 @@ export default function Settings({
                 hidden={section !== "system"}
               >
                 <h3>Inicialização e fechamento</h3>
+                <label className="check-label">
+                  <input
+                    type="checkbox"
+                    checked={draft.collapseAnimation !== false}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        collapseAnimation: e.target.checked,
+                      })
+                    }
+                  />
+                  Animar ao recolher e restaurar o Deck
+                </label>
+                <p className="field-hint">
+                  A janela encolhe em direção à lingueta lateral. Desative para
+                  uma transição imediata. A preferência de movimento reduzido do
+                  Windows também é respeitada.
+                </p>
                 <label>
                   Ao fechar a janela
                   <Select

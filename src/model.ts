@@ -18,6 +18,7 @@ export type DeckButton = {
   };
 };
 export type WidgetKind =
+  | "spacer"
   | "lighting"
   | "cputemp"
   | "gputemp"
@@ -72,6 +73,8 @@ export type Profile = {
   activePageId: string;
 };
 export type Config = {
+  sidebarCollapsed?: boolean;
+  collapseAnimation?: boolean;
   schemaVersion: number;
   activeProfileId: string;
   profiles: Profile[];
@@ -135,7 +138,7 @@ export function initialConfig(): Config {
   ];
   profiles[0].pages[0] = starterPage(profiles[0].pages[0]);
   return {
-    schemaVersion: 11,
+    schemaVersion: 12,
     activeProfileId: profiles[0].id,
     profiles,
     appearance: {
@@ -155,13 +158,13 @@ export function initialConfig(): Config {
   };
 }
 export function migrateConfig(config: Config): Config {
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(config.schemaVersion))
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(config.schemaVersion))
     throw new Error(
       "Configuração de uma versão mais recente. Seus dados foram preservados.",
     );
   const next: Config = {
     ...config,
-    schemaVersion: 11,
+    schemaVersion: 12,
     appearance: { ...config.appearance, blur: config.appearance.blur ?? 32 },
     lifecycle: config.lifecycle || {
       closeBehavior: "ask",
@@ -237,7 +240,10 @@ export function newWidget(kind: WidgetKind): Widget {
   };
 }
 export function addWidget(page: Page, widget: Widget): Page {
-  if (page.widgets.some((w) => w.kind === widget.kind))
+  if (
+    widget.kind !== "spacer" &&
+    page.widgets.some((w) => w.kind === widget.kind)
+  )
     throw new Error("Esse widget já foi adicionado nesta página.");
   return { ...page, widgets: [...page.widgets, widget] };
 }

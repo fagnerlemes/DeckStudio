@@ -1,0 +1,45 @@
+DECK STUDIO — INSTALADORES E VERSÕES
+By Fagner Lemes
+
+MAIS RECENTE NO DRIVE: 1.1.0 — 31/10/2026
+Pasta: Oficial - DeckStudio-1.1.0
+
+PARA ATUALIZAR A 1.0.2
+DeckStudio-Patch-1.0.2-para-1.1.0-x64.exe
+Aceita a 1.0.2 original, os Fixes 1 a 6 e o Patch Atual.
+
+PARA UMA INSTALAÇÃO NOVA
+DeckStudio-1.1.0-x64-setup.exe
+
+Escolha apenas um dos pacotes. Não é necessário desinstalar.
+Conclua ou cancele edições pendentes antes de executar o patch.
+Se o Deck estiver aberto, o patch fecha e reabre o programa atualizado.
+Perfis, botões, widgets, layouts, preferências e dados locais são preservados.
+Sensores já autorizados não precisam de uma nova instalação.
+
+NOVIDADES
+Painel lateral recolhível que libera espaço utilizável no Deck; menu abre
+por cima dos itens. Widget Espaço reservado, com tamanho ajustável.
+Recolhimento do Deck inteiro para uma lingueta na borda da tela, com
+animação opcional nas Configurações.
+
+Abra LEIA-ME-INSTALAR.txt na pasta da versão. LEIA-ME.md detalha o uso;
+VALIDACAO.md descreve os testes e seus limites; SHA256SUMS.txt confere os arquivos.
+Toque físico e posicionamento manual do robozinho ainda precisam ser testados
+no seu ambiente. Não existe integração do avatar com o Deck.
+
+CANAL DE ATUALIZAÇÕES
+Esta entrega da 1.1.0 é manual e ainda não foi publicada no GitHub.
+O arquivo latest.json da pasta serve para uma futura publicação.
+A consulta pelo programa é manual: Configurações > Atualizações.
+Repositório de distribuição: https://github.com/fagnerlemes/DeckStudio/releases
+
+HISTÓRICO PRESERVADO
+Oficial - DeckStudio-1.0.2: edição anterior e seus patches.
+Oficial - DeckStudio-1.0.1: versão de 30/10/2026.
+Oficial - DeckStudio-1.0.0: nova edição 1.0.0 de 30/10/2026.
+1.0.0-legado-20261029: edição histórica anterior de mesmo número.
+
+Os documentos dentro das pastas registram o estado no empacotamento.
+Esta pasta é destinada à distribuição. Código-fonte, chave de assinatura,
+backups e dados pessoais permanecem no projeto local.

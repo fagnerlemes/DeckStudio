@@ -1,8 +1,11 @@
-param([string]$Root = (Split-Path $PSScriptRoot -Parent), [string]$BaseVersion = '1.0.0')
+param([string]$Root = (Split-Path $PSScriptRoot -Parent), [string]$BaseVersion = '1.0.0', [string]$SensorDirectory = 'sensors-1.0.0')
 $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path -LiteralPath $Root).Path
 $version = (Get-Content -LiteralPath (Join-Path $Root 'package.json') -Raw | ConvertFrom-Json).version
+$runningDeck = @(Get-CimInstance Win32_Process -Filter "Name='deck-studio.exe'")
+if ($runningDeck.Count) { throw 'Há uma instância do Deck aberta. Teste de instalador cancelado para preservá-la.' }
 if ($version -notmatch '^\d+\.\d+\.\d+$' -or $BaseVersion -notmatch '^\d+\.\d+\.\d+$') { throw 'Versão inválida.' }
+if ($SensorDirectory -notmatch '^sensors-\d+\.\d+\.\d+$') { throw 'Diretório de sensores inválido.' }
 $testRoot = Join-Path $Root ('test-results\official' + $version.Replace('.', '') + '-' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())
 $install = Join-Path $testRoot 'installation'
 if (![IO.Path]::GetFullPath($install).StartsWith($Root + '\test-results\', [StringComparison]::OrdinalIgnoreCase)) { throw 'Destino de teste inválido.' }
@@ -47,7 +50,7 @@ try {
     if ((Get-Item -LiteralPath $exe).VersionInfo.FileVersion -ne $version) { throw 'Versão do executável instalada divergente.' }
     if (!(Test-Path -LiteralPath (Join-Path $install 'uninstall.exe'))) { throw 'Desinstalador ausente.' }
     foreach ($sensor in Get-ChildItem -LiteralPath (Join-Path $Root 'src-tauri\sensors') -File) {
-        if ((Get-FileHash -LiteralPath (Join-Path $install ('sensors-1.0.0\' + $sensor.Name))).Hash -ne (Get-FileHash -LiteralPath $sensor.FullName).Hash) { throw 'Leitor integrado divergente.' }
+        if ((Get-FileHash -LiteralPath (Join-Path $install ($SensorDirectory + '\' + $sensor.Name))).Hash -ne (Get-FileHash -LiteralPath $sensor.FullName).Hash) { throw 'Leitor integrado divergente.' }
     }
     $candidateHash = (Get-FileHash -LiteralPath $exe).Hash
     $checks.Add('Instalador completo executado em diretório isolado; versão, desinstalador e componentes de sensores conferidos.')

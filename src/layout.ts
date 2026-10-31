@@ -2,6 +2,9 @@ import type { GridRect, Page, WidgetKind } from "./model";
 export const COLS = 24,
   CELL = 60,
   BASE_ROWS = 13;
+export const MAX_COLS = 48;
+export const layoutColumns = (layout: Layout = {}) =>
+  Math.max(COLS, ...Object.values(layout).map((r) => r.x + r.w));
 export type Layout = Record<string, GridRect>;
 export type ResizeEdge = "n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "nw";
 export const resizeEdges: ResizeEdge[] = [
@@ -17,6 +20,7 @@ export const resizeEdges: ResizeEdge[] = [
 
 // Narrow widgets change composition rather than shrinking all of their text.
 export function widgetMinimum(kind: WidgetKind, width: number) {
+  if (kind === "spacer") return { w: 2, h: 2 };
   if (kind === "storage") return { w: 4, h: 3 };
   if (["cputemp", "gputemp"].includes(kind)) return { w: 3, h: 4 };
   if (kind === "browser") return { w: 6, h: 4 };
@@ -38,6 +42,7 @@ export function resizeWidget(
   rect: GridRect,
   rows = 80,
   locked: string[] = [],
+  columns = MAX_COLS,
 ): Layout | null {
   if (locked.includes(id)) return null;
   const min = widgetMinimum(kind, rect.w);
@@ -55,7 +60,7 @@ export function resizeWidget(
   const others = Object.fromEntries(
     Object.entries(layout).filter(([key]) => key !== id),
   );
-  return free(others, rect) ? { ...layout, [id]: rect } : null;
+  return free(others, rect, columns) ? { ...layout, [id]: rect } : null;
 }
 /** Preview a widget under the pointer, preserving size before trying compaction.
  * Empty shortcut placeholders are not occupied cells. Never move neighbours to fit.
@@ -69,25 +74,26 @@ export function fitWidgetDrop(
   grab: { x: number; y: number },
   rows: number,
   locked: string[] = [],
+  columns = COLS,
 ): GridRect | null {
   const from = layout[id];
   if (
     !from ||
     locked.includes(id) ||
     pointer.x < 0 ||
-    pointer.x >= COLS ||
+    pointer.x >= columns ||
     pointer.y < 0 ||
     pointer.y >= rows
   )
     return null;
   const origin = (w: number, h: number) => ({
-    x: Math.max(0, Math.min(COLS - w, Math.round(pointer.x - grab.x * w))),
+    x: Math.max(0, Math.min(columns - w, Math.round(pointer.x - grab.x * w))),
     y: Math.max(0, Math.min(rows - h, Math.round(pointer.y - grab.y * h))),
     w,
     h,
   });
   const full = origin(from.w, from.h);
-  if (moveItem(layout, id, full.x, full.y, locked)) return full;
+  if (moveItem(layout, id, full.x, full.y, locked, columns)) return full;
   const candidates: { rect: GridRect; distance: number; area: number }[] = [];
   for (let w = 1; w <= from.w; w++) {
     const minimum = widgetMinimum(kind, w);
@@ -104,7 +110,7 @@ export function fitWidgetDrop(
       ) {
         for (
           let x = Math.max(0, Math.floor(pointer.x) - w + 1);
-          x <= Math.min(Math.floor(pointer.x), COLS - w);
+          x <= Math.min(Math.floor(pointer.x), columns - w);
           x++
         ) {
           const rect = { x, y, w, h };
@@ -140,6 +146,7 @@ export function resizeFromEdge(
   dy: number,
   rows: number,
   locked: string[] = [],
+  columns = COLS,
 ) {
   const from = layout[id],
     sx = snapCells(dx),
@@ -151,7 +158,7 @@ export function resizeFromEdge(
     h: from.h + (edge.includes("s") ? y : edge.includes("n") ? -y : 0),
   });
   const requested = rectAt(sx, sy);
-  if (resizeWidget(layout, id, kind, requested, rows, locked))
+  if (resizeWidget(layout, id, kind, requested, rows, locked, columns))
     return { rect: requested, blocked: false };
   // Walk back from the pointer to the closest legal grid size. Bounded even
   // when a captured pointer travels far outside the window.
@@ -159,7 +166,7 @@ export function resizeFromEdge(
   for (let i = Math.min(steps - 1, 160); i >= 0; i--) {
     const factor = i / Math.min(steps, 161);
     const rect = rectAt(snapCells(sx * factor), snapCells(sy * factor));
-    if (resizeWidget(layout, id, kind, rect, rows, locked))
+    if (resizeWidget(layout, id, kind, rect, rows, locked, columns))
       return { rect, blocked: true };
   }
   return { rect: from, blocked: true };
@@ -167,6 +174,7 @@ export function resizeFromEdge(
 export const overlaps = (a: GridRect, b: GridRect) =>
   a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 export function size(kind: WidgetKind | "button"): Pick<GridRect, "w" | "h"> {
+  if (kind === "spacer") return { w: 4, h: 4 };
   if (kind === "lighting") return { w: 6, h: 7 };
   if (kind === "button") return { w: 3, h: 3 };
   if (kind === "calendar") return { w: 12, h: 4 };
@@ -180,11 +188,11 @@ export function size(kind: WidgetKind | "button"): Pick<GridRect, "w" | "h"> {
     h: 4,
   };
 }
-export function free(layout: Layout, rect: GridRect) {
+export function free(layout: Layout, rect: GridRect, columns = MAX_COLS) {
   return (
     rect.x >= 0 &&
     rect.y >= 0 &&
-    rect.x + rect.w <= COLS &&
+    rect.x + rect.w <= columns &&
     rect.y + rect.h <= 80 &&
     !Object.values(layout).some((r) => overlaps(r, rect))
   );
@@ -193,13 +201,14 @@ export function firstFree(
   layout: Layout,
   dimensions: Pick<GridRect, "w" | "h">,
   startY = 0,
+  columns = layoutColumns(layout),
 ): GridRect {
-  const occupied = Array.from({ length: 80 }, () => new Uint8Array(COLS));
+  const occupied = Array.from({ length: 80 }, () => new Uint8Array(columns));
   for (const r of Object.values(layout))
     for (let y = r.y; y < Math.min(80, r.y + r.h); y++)
       occupied[y].fill(1, r.x, r.x + r.w);
   for (let y = startY; y <= 80 - dimensions.h; y++)
-    for (let x = 0; x <= COLS - dimensions.w; x++) {
+    for (let x = 0; x <= columns - dimensions.w; x++) {
       const r = { x, y, ...dimensions };
       let available = true;
       for (let j = y; j < y + dimensions.h && available; j++)
@@ -212,7 +221,7 @@ export function firstFree(
     }
   throw Error("Não há espaço nesta página. Crie uma nova página.");
 }
-export function resolveLayout(page: Page): Layout {
+export function resolveLayout(page: Page, columns = layoutColumns(page.layout)): Layout {
   const items = [
     ...page.widgets.map((w) => ({ id: w.id, kind: w.kind })),
     ...page.buttons.map((b) => ({ id: b.id, kind: "button" as const })),
@@ -240,9 +249,9 @@ export function resolveLayout(page: Page): Layout {
     if (result[item.id]) continue;
     let target: GridRect;
     if (item.kind === "button") {
-      target = shortcutSlot(result);
+      target = shortcutSlot(result, columns);
     } else if (item.kind === "lighting")
-      target = firstFree(result, size(item.kind));
+      target = firstFree(result, size(item.kind), 0, columns);
     else if (item.kind === "network")
       target = { x: 18, y: 8, ...size(item.kind) };
     else if (item.kind === "browser")
@@ -264,7 +273,7 @@ export function resolveLayout(page: Page): Layout {
     }
     result[item.id] = free(result, target)
       ? target
-      : firstFree(result, size(item.kind));
+      : firstFree(result, size(item.kind), 0, columns);
   }
   return result;
 }
@@ -274,6 +283,7 @@ export function moveItem(
   x: number,
   y: number,
   locked: string[] = [],
+  columns = layoutColumns(layout),
 ): Layout | null {
   if (locked.includes(id)) return null;
   const from = layout[id];
@@ -282,7 +292,7 @@ export function moveItem(
   if (
     target.x < 0 ||
     target.y < 0 ||
-    target.x + target.w > COLS ||
+    target.x + target.w > Math.min(MAX_COLS, columns) ||
     target.y + target.h > 80
   )
     return null;
@@ -305,12 +315,15 @@ export function moveItem(
   return null;
 }
 
-export function shortcutSlot(layout: Layout): GridRect {
+export function shortcutSlot(
+  layout: Layout,
+  columns = layoutColumns(layout),
+): GridRect {
   for (let i = 0; i < 12; i++) {
     const r = { x: (i % 6) * 3, y: 4 + Math.floor(i / 6) * 3, w: 3, h: 3 };
     if (free(layout, r)) return r;
   }
-  return firstFree(layout, { w: 3, h: 3 }, 4);
+  return firstFree(layout, { w: 3, h: 3 }, 4, columns);
 }
 export function resizeItem(
   layout: Layout,
@@ -410,6 +423,9 @@ export function fitLayout(page: Page): Layout {
     pinned: Layout = {};
   for (const key of page.locked || [])
     if (current[key]) pinned[key] = current[key];
+  // A reserved area stays where the user placed it, including during automatic fitting.
+  for (const widget of page.widgets.filter((w) => w.kind === "spacer"))
+    pinned[widget.id] = current[widget.id];
   const items = [
     ...page.widgets.map((w) => ({
       id: w.id,
@@ -430,7 +446,9 @@ export function fitLayout(page: Page): Layout {
       Object.values(layout).reduce((s, r) => s + r.y * 10 + r.x, 0)
     );
   };
-  let best: Layout | null = page.locked?.length ? null : legacyFitLayout(page);
+  let best: Layout | null = Object.keys(pinned).length
+    ? null
+    : legacyFitLayout(page);
   const area = [...items].sort((a, b) => b.w * b.h - a.w * a.h);
   const orders = [
     items,
@@ -455,14 +473,14 @@ export function fitLayout(page: Page): Layout {
   const rows = Math.max(1, ...Object.values(best).map((r) => r.y + r.h));
   const smallGaps = (layout: Layout) => {
     const empty = Array.from({ length: rows }, () =>
-      Array<boolean>(COLS).fill(true),
+      Array<boolean>(layoutColumns(layout)).fill(true),
     );
     for (const r of Object.values(layout))
       for (let y = r.y; y < r.y + r.h; y++)
         for (let x = r.x; x < r.x + r.w; x++) empty[y][x] = false;
     const usable = new Set<string>();
     for (let y = 0; y + 3 <= rows; y++)
-      for (let x = 0; x + 3 <= COLS; x++)
+      for (let x = 0; x + 3 <= layoutColumns(layout); x++)
         if ([0, 1, 2].every((j) => [0, 1, 2].every((i) => empty[y + j][x + i])))
           for (let j = 0; j < 3; j++)
             for (let i = 0; i < 3; i++) usable.add(`${x + i}:${y + j}`);

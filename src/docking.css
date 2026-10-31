@@ -1,0 +1,113 @@
+.sidebar[hidden] {
+  display: none !important;
+}
+.sidebar {
+  position: relative;
+}
+.sidebar-controls {
+  display: flex;
+  justify-content: flex-end;
+  margin: -14px -6px 2px;
+}
+.sidebar-controls .icon-button {
+  min-width: 44px;
+  min-height: 36px;
+}
+.sidebar-rail {
+  width: 32px;
+  flex: 0 0 32px;
+  margin: 12px 0 12px 6px;
+  border: 1px solid #9abff54a;
+  border-radius: 16px;
+  color: #bce5ff;
+  background: linear-gradient(145deg, #ffffff14, #10132192);
+  backdrop-filter: blur(24px);
+  padding: 0;
+  touch-action: manipulation;
+}
+.canvas-layout .sidebar-overlay {
+  position: absolute;
+  z-index: 90;
+  left: 32px;
+  top: 0;
+  bottom: 0;
+  width: 280px;
+  max-width: calc(100vw - 52px);
+  background: linear-gradient(145deg, #203047c9, #0a1126de);
+}
+.sidebar-dismiss {
+  position: absolute;
+  inset: 0;
+  z-index: 89;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: default;
+}
+.sidebar-collapsed .workspace {
+  min-width: 0;
+  flex: 1;
+}
+.sidebar-collapsed .topbar,
+.sidebar-collapsed .dashboard {
+  padding-left: 12px;
+}
+.deck-canvas .widget-spacer {
+  background: transparent;
+  box-shadow: none;
+  border: 1px dashed #c4d5e63b;
+  backdrop-filter: none;
+}
+.deck-canvas .widget-spacer::before,
+.deck-canvas .widget-spacer::after {
+  display: none;
+}
+.deck-canvas .widget-spacer .widget-header {
+  opacity: 0.65;
+}
+.deck-canvas .widget-spacer .widget-header h2 {
+  font-size: 13px;
+}
+.deck-canvas .widget-spacer .widget-icon {
+  display: none;
+}
+.reserved-space {
+  flex: 1;
+  min-height: 0;
+  pointer-events: none;
+}
+.deck-canvas .widget-spacer:has(.reserved-space) {
+  padding: 10px;
+}
+.return-tab-root,
+.return-tab-root body,
+.return-tab-root #root {
+  min-width: 0;
+  min-height: 0;
+  background: transparent;
+  overflow: hidden;
+}
+.return-tab {
+  width: 100%;
+  height: 100%;
+  border: 1px solid #8ecfff96;
+  border-left: none;
+  border-radius: 0 16px 16px 0;
+  color: #d8f2ff;
+  background: linear-gradient(110deg, #13263ff5, #152a49ee);
+  box-shadow: inset 0 1px 8px #8fd7ff38;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+}
+.return-tab:active {
+  transform: none !important;
+  background: #245b82;
+}
+.return-tab:focus-visible {
+  outline: 2px solid #c4ecff;
+  outline-offset: -4px;
+}

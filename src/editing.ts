@@ -125,12 +125,12 @@ export function copyItem(
     widget = source.widgets.find((w) => w.id === key);
   if (!target || (!button && !widget))
     throw Error("O elemento ou a página não está mais disponível.");
-  if (button && target.buttons.length >= 12)
-    throw Error("A página de destino já tem 12 atalhos.");
+  if (button && target.buttons.length >= 120)
+    throw Error("A página de destino já tem 120 atalhos.");
   if (
     widget &&
-    (target.widgets.length >= 12 ||
-      target.widgets.some((w) => w.kind === widget.kind))
+    (target.widgets.length >= 24 ||
+      (widget.kind !== "spacer" && target.widgets.some((w) => w.kind === widget.kind)))
   )
     throw Error(
       "Esse widget já existe na página de destino ou o limite foi atingido.",

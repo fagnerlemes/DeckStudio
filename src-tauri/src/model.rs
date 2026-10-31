@@ -12,6 +12,13 @@ pub struct Config {
     pub fullscreen: bool,
     #[serde(default)]
     pub lifecycle: Lifecycle,
+    #[serde(default)]
+    pub sidebar_collapsed: bool,
+    #[serde(default = "enabled")]
+    pub collapse_animation: bool,
+}
+fn enabled() -> bool {
+    true
 }
 #[derive(Clone, Serialize, Deserialize, Debug)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -109,6 +116,7 @@ pub enum MediaMode {
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum WidgetKind {
+    Spacer,
     Lighting,
     Cputemp,
     Gputemp,
@@ -311,8 +319,8 @@ pub fn upgrade(config: &mut Config) {
             }
         }
     }
-    if config.schema_version <= 11 {
-        config.schema_version = 11;
+    if config.schema_version <= 12 {
+        config.schema_version = 12;
     }
 }
 
@@ -341,7 +349,7 @@ pub fn validate_widget_additions(previous: Option<&Config>, next: &Config) -> Re
                 let old_count = old_page.map_or(0, |p| {
                     p.widgets.iter().filter(|w| w.kind == widget.kind).count()
                 });
-                if count > old_count.max(1) {
+                if widget.kind != WidgetKind::Spacer && count > old_count.max(1) {
                     return Err("Esse widget já foi adicionado nesta página.".into());
                 }
             }
@@ -364,9 +372,16 @@ fn validate_appearance(appearance: &Appearance) -> Result<(), String> {
         return Err("Cor, intensidade ou desfoque do fundo inválido.".into());
     }
     validate_surface(&appearance.surface)?;
-    if [&appearance.background_secondary, &appearance.background_highlight]
-        .iter().any(|c| c.as_ref().is_some_and(|v| !valid_color(v)))
-        || appearance.background_css.as_ref().is_some_and(|v| v.chars().count() > 6000)
+    if [
+        &appearance.background_secondary,
+        &appearance.background_highlight,
+    ]
+    .iter()
+    .any(|c| c.as_ref().is_some_and(|v| !valid_color(v)))
+        || appearance
+            .background_css
+            .as_ref()
+            .is_some_and(|v| v.chars().count() > 6000)
     {
         return Err("Cores ou CSS do fundo inválidos.".into());
     }
@@ -391,7 +406,7 @@ fn validate_appearance(appearance: &Appearance) -> Result<(), String> {
     Ok(())
 }
 pub fn validate(config: &Config) -> Result<(), String> {
-    if config.schema_version != 11 {
+    if config.schema_version != 12 {
         return Err("Esta configuração pertence a outra versão. Atualize o Deck Studio; seus dados foram preservados.".into());
     }
     if config.profiles.is_empty() || config.profiles.len() > 30 {
@@ -442,9 +457,9 @@ pub fn validate(config: &Config) -> Result<(), String> {
                 if !item_ids.contains(id.as_str())
                     || r.w == 0
                     || r.h == 0
-                    || r.w > 24
+                    || r.w > 48
                     || r.h > 80
-                    || r.x > 24 - r.w
+                    || r.x > 48 - r.w
                     || r.y > 80 - r.h
                 {
                     return Err("Posição fora da grade ou bloco desconhecido.".into());
@@ -468,8 +483,8 @@ pub fn validate(config: &Config) -> Result<(), String> {
             {
                 return Err("Use um navegador por página.".into());
             }
-            if page.widgets.len() > 12 {
-                return Err("Limite de 12 widgets por página.".into());
+            if page.widgets.len() > 24 {
+                return Err("Limite de 24 widgets por página.".into());
             }
             for widget in &page.widgets {
                 add_id(&widget.id)?;
@@ -560,7 +575,7 @@ pub fn validate(config: &Config) -> Result<(), String> {
 #[cfg(test)]
 pub fn sample() -> Config {
     Config {
-        schema_version: 11,
+        schema_version: 12,
         active_profile_id: "p".into(),
         profiles: vec![Profile {
             appearance: None,
@@ -595,6 +610,8 @@ pub fn sample() -> Config {
         monitor: None,
         fullscreen: false,
         lifecycle: Lifecycle::default(),
+        sidebar_collapsed: false,
+        collapse_animation: true,
     }
 }
 #[cfg(test)]
@@ -602,17 +619,30 @@ mod tests {
     #[test]
     fn background_styles_and_css_roundtrip_with_legacy_defaults() {
         let mut value = serde_json::to_value(super::sample()).unwrap();
-        value["appearance"].as_object_mut().unwrap().remove("backgroundStyle");
+        value["appearance"]
+            .as_object_mut()
+            .unwrap()
+            .remove("backgroundStyle");
         let mut config: super::Config = serde_json::from_value(value).unwrap();
-        assert!(matches!(config.appearance.background_style, super::BackgroundStyle::Classic));
+        assert!(matches!(
+            config.appearance.background_style,
+            super::BackgroundStyle::Classic
+        ));
         config.appearance.background_style = super::BackgroundStyle::Flow;
         config.appearance.background_secondary = Some("#7534c5".into());
         config.appearance.background_highlight = Some("#ff944a".into());
         config.appearance.background_css = Some("background: conic-gradient(red, blue);".into());
         super::validate(&config).unwrap();
-        let restored: super::Config = serde_json::from_slice(&serde_json::to_vec(&config).unwrap()).unwrap();
-        assert!(matches!(restored.appearance.background_style, super::BackgroundStyle::Flow));
-        assert_eq!(restored.appearance.background_css, config.appearance.background_css);
+        let restored: super::Config =
+            serde_json::from_slice(&serde_json::to_vec(&config).unwrap()).unwrap();
+        assert!(matches!(
+            restored.appearance.background_style,
+            super::BackgroundStyle::Flow
+        ));
+        assert_eq!(
+            restored.appearance.background_css,
+            config.appearance.background_css
+        );
         config.appearance.background_highlight = Some("url(test)".into());
         assert!(super::validate(&config).is_err());
     }
@@ -670,7 +700,7 @@ mod tests {
         let mut c = sample();
         c.schema_version = 99;
         assert!(validate(&c).is_err());
-        c.schema_version = 11;
+        c.schema_version = 12;
         c.active_profile_id = "missing".into();
         assert!(validate(&c).is_err());
     }

@@ -1,7 +1,7 @@
 import Select from "./Select";
 import { useMemo, useState } from "react";
 import Dialog from "./Dialog";
-import { fitLayout } from "../layout";
+import { fitLayout, layoutColumns } from "../layout";
 import { referenceLayout } from "../referenceLayout";
 import { widgetCatalog } from "./Widgets";
 import type { Page } from "../model";
@@ -26,6 +26,7 @@ export default function FitLayoutDialog({
     [composition, page],
   );
   const [error, setError] = useState("");
+  const columns = layoutColumns(next);
   const rows = Math.max(13, ...Object.values(next).map((r) => r.y + r.h));
   return (
     <Dialog title="Ajustar espaços" close={close}>
@@ -53,7 +54,7 @@ export default function FitLayoutDialog({
         className="layout-preview"
         role="img"
         aria-label="Prévia da distribuição dos quadros"
-        style={{ aspectRatio: `24 / ${rows}` }}
+        style={{ aspectRatio: `${columns} / ${rows}` }}
       >
         {Object.entries(next).map(([id, r]) => {
           const widget = page.widgets.find((w) => w.id === id);
@@ -67,9 +68,9 @@ export default function FitLayoutDialog({
                   : page.buttons.find((b) => b.id === id)?.name
               }
               style={{
-                left: `${(r.x / 24) * 100}%`,
+                left: `${(r.x / columns) * 100}%`,
                 top: `${(r.y / rows) * 100}%`,
-                width: `${(r.w / 24) * 100}%`,
+                width: `${(r.w / columns) * 100}%`,
                 height: `${(r.h / rows) * 100}%`,
               }}
             >

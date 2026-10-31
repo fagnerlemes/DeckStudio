@@ -130,6 +130,7 @@ pub fn watch(app: tauri::AppHandle) {
                 continue;
             }
             previous = fingerprint;
+            crate::docking::reposition(&app);
             let config = app
                 .state::<crate::AppState>()
                 .0

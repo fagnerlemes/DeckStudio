@@ -3,6 +3,8 @@ mod applications;
 mod assets;
 mod browser;
 mod display;
+mod dock_animation;
+mod docking;
 mod hardware;
 mod lifecycle;
 mod lighting;
@@ -190,7 +192,18 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updates::Updates::default())
+        .manage(docking::Docking::default())
         .on_window_event(|window, event| {
+            if window.label() == "return-tab" {
+                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                    api.prevent_close();
+                    lifecycle::restore(window.app_handle());
+                }
+                return;
+            }
+            if window.label() != "main" {
+                return;
+            }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 lifecycle::on_close(window, api);
             }
@@ -238,11 +251,24 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(|invoke: tauri::ipc::Invoke<tauri::Wry>| {
+            if invoke.message.webview_ref().label() == "return-tab"
+                && invoke.message.command() == "restore_deck"
+            {
+                let handler: fn(tauri::ipc::Invoke<tauri::Wry>) -> bool =
+                    tauri::generate_handler![docking::restore_deck];
+                return handler(invoke);
+            }
             if invoke.message.webview_ref().label() != "main" {
                 invoke
                     .resolver
                     .reject("Páginas web não têm acesso aos comandos do Deck Studio.");
                 return true;
+            }
+            #[cfg(debug_assertions)]
+            if invoke.message.command() == "docking_diagnostics" {
+                let handler: fn(tauri::ipc::Invoke<tauri::Wry>) -> bool =
+                    tauri::generate_handler![docking::docking_diagnostics];
+                return handler(invoke);
             }
             #[cfg(debug_assertions)]
             if invoke.message.command() == "browser_native_visibility" {
@@ -260,6 +286,8 @@ pub fn run() {
                 list_monitors,
                 set_display,
                 display_state,
+                docking::collapse_deck,
+                docking::restore_deck,
                 updates::update_state,
                 updates::check_update,
                 updates::download_update,
