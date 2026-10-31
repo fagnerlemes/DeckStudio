@@ -49,6 +49,77 @@ export function resizeWidget(
   );
   return free(others, rect) ? { ...layout, [id]: rect } : null;
 }
+/** Preview a widget under the pointer, preserving size before trying compaction.
+ * Empty shortcut placeholders are not occupied cells. Never move neighbours to fit.
+ * A narrow composition may need a taller minimum (tasks, music and network).
+ */
+export function fitWidgetDrop(
+  layout: Layout,
+  id: string,
+  kind: WidgetKind,
+  pointer: { x: number; y: number },
+  grab: { x: number; y: number },
+  rows: number,
+  locked: string[] = [],
+): GridRect | null {
+  const from = layout[id];
+  if (
+    !from ||
+    locked.includes(id) ||
+    pointer.x < 0 ||
+    pointer.x >= COLS ||
+    pointer.y < 0 ||
+    pointer.y >= rows
+  )
+    return null;
+  const origin = (w: number, h: number) => ({
+    x: Math.max(0, Math.min(COLS - w, Math.round(pointer.x - grab.x * w))),
+    y: Math.max(0, Math.min(rows - h, Math.round(pointer.y - grab.y * h))),
+    w,
+    h,
+  });
+  const full = origin(from.w, from.h);
+  if (moveItem(layout, id, full.x, full.y, locked)) return full;
+  const candidates: { rect: GridRect; distance: number; area: number }[] = [];
+  for (let w = 1; w <= from.w; w++) {
+    const minimum = widgetMinimum(kind, w);
+    if (w < minimum.w) continue;
+    for (let h = minimum.h; h <= Math.max(from.h, minimum.h); h++) {
+      if (w * h > from.w * from.h || h > rows) continue;
+      const anchor = origin(w, h);
+      // Find the actual gap under the pointer, even when the widget was grabbed
+      // away from its centre. Search only rectangles containing that cell.
+      for (
+        let y = Math.max(0, Math.floor(pointer.y) - h + 1);
+        y <= Math.min(Math.floor(pointer.y), rows - h);
+        y++
+      ) {
+        for (
+          let x = Math.max(0, Math.floor(pointer.x) - w + 1);
+          x <= Math.min(Math.floor(pointer.x), COLS - w);
+          x++
+        ) {
+          const rect = { x, y, w, h };
+          if (resizeWidget(layout, id, kind, rect, rows, locked))
+            candidates.push({
+              rect,
+              area: w * h,
+              distance: Math.abs(x - anchor.x) + Math.abs(y - anchor.y),
+            });
+        }
+      }
+    }
+  }
+  candidates.sort(
+    (a, b) =>
+      b.area - a.area ||
+      a.distance - b.distance ||
+      Math.abs(a.rect.h - from.h) - Math.abs(b.rect.h - from.h) ||
+      a.rect.y - b.rect.y ||
+      a.rect.x - b.rect.x,
+  );
+  return candidates[0]?.rect ?? null;
+}
 export const snapCells = (delta: number) =>
   Math.sign(delta) * Math.floor(Math.abs(delta) + 0.5);
 /** Keep the opposite edge anchored. Stop at occupied cells; never move neighbours. */

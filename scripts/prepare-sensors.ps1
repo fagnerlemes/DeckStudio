@@ -16,4 +16,5 @@ if(!(Test-Path -LiteralPath $driver)){
 if((Get-FileHash -LiteralPath $driver).Hash -ne 'A3A46226C5E2824F4CDD42BE0EECBABFC672C86F7889710F5AB1E6AD385B47A0'){throw 'Hash do driver divergente.'}
 if((Get-AuthenticodeSignature -LiteralPath $driver).Status -ne 'Valid'){throw 'Assinatura do driver inválida.'}
 Get-ChildItem -LiteralPath (Join-Path $root 'third-party') -File | Copy-Item -Destination (Join-Path $root 'src-tauri\sensors')
-Write-Output 'Leitor compilado; driver verificado e apenas empacotado, sem instalação.'
+& (Join-Path $PSScriptRoot 'build-sensor-service.ps1')
+Write-Output 'Leitor e instalador do serviço compilados; driver verificado. Nada foi instalado.'

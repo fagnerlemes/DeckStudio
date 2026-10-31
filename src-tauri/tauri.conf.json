@@ -50,7 +50,7 @@
       }
     },
     "resources": {
-      "sensors/": "sensors-1.0.0/"
+      "sensors/": "sensors-1.0.1/"
     },
     "createUpdaterArtifacts": true
   },

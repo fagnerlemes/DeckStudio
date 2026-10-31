@@ -994,28 +994,33 @@ function TemperatureWidget({
               ? "Não foi possível atualizar o sensor."
               : kind === "cputemp"
                 ? state.hardware?.driverInstalled
-                  ? "A leitura pode exigir autorização de administrador."
+                  ? state.hardware?.serviceInstalled
+                    ? "Aguardando o serviço de sensores."
+                    : "Autorize uma vez para manter a leitura nas próximas aberturas."
                   : "Ative o driver do leitor integrado para ler a CPU."
                 : "Sensor indisponível no driver ou leitor integrado."}
       </div>
       {value && <p className="sensor-note">{value.source}</p>}
-      {!value && desktop && state.hardware?.driverInstalled && (
-        <button
-          className="sensor-setup"
-          disabled={authorizing}
-          title="Autoriza somente o leitor de sensores nesta sessão. A interface continua sem privilégios de administrador."
-          onClick={() => {
-            setAuthorizing(true);
-            setInstallError("");
-            void devices.authorizeSensors().catch((e) => {
-              setAuthorizing(false);
-              setInstallError(String(e));
-            });
-          }}
-        >
-          {authorizing ? "Aguardando autorização…" : "Autorizar leitura"}
-        </button>
-      )}
+      {!value &&
+        desktop &&
+        state.hardware?.driverInstalled &&
+        !state.hardware?.serviceInstalled && (
+          <button
+            className="sensor-setup"
+            disabled={authorizing}
+            title="Instala o serviço de sensores uma única vez. A leitura continua disponível após fechar o Deck ou reiniciar o computador."
+            onClick={() => {
+              setAuthorizing(true);
+              setInstallError("");
+              void devices.authorizeSensors().catch((e) => {
+                setAuthorizing(false);
+                setInstallError(String(e));
+              });
+            }}
+          >
+            {authorizing ? "Aguardando autorização…" : "Autorizar uma vez"}
+          </button>
+        )}
       {!value && state.hardware?.sensorStatus && (
         <small className="sensor-note">{state.hardware.sensorStatus}</small>
       )}

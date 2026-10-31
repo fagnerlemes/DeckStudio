@@ -46,6 +46,7 @@ pub struct Snapshot {
     pub drives: Vec<Drive>,
     pub sampled_at: u64,
     pub driver_installed: bool,
+    pub service_installed: bool,
     pub sensor_status: String,
 }
 #[derive(Default)]
@@ -198,6 +199,8 @@ fn select_sensor(sensors: &[Sensor], cpu: bool) -> Option<Temperature> {
 struct SensorSample {
     sensors: Vec<Sensor>,
     driver_installed: bool,
+    #[serde(default)]
+    service_installed: bool,
     error: Option<String>,
 }
 struct Reader {
@@ -211,7 +214,7 @@ impl Reader {
             .path()
             .resource_dir()
             .ok()?
-            .join("sensors-1.0.0/DeckSensors.exe");
+            .join("sensors-1.0.1/DeckSensors.exe");
         let mut child = Command::new(exe)
             .args(if elevated {
                 vec!["--request-admin"]
@@ -358,6 +361,7 @@ pub fn start(app: tauri::AppHandle) {
                     }
                     if let Some(sample) = reader.as_mut().and_then(Reader::sample) {
                         snapshot.driver_installed = sample.driver_installed;
+                        snapshot.service_installed = sample.service_installed;
                         if !sample.driver_installed {
                             reader = None;
                         }
@@ -418,7 +422,7 @@ fn open_sensor_installer(app: tauri::AppHandle, window: tauri::Window) -> Result
         .path()
         .resource_dir()
         .map_err(|e| e.to_string())?
-        .join("sensors-1.0.0/PawnIO_setup.exe");
+        .join("sensors-1.0.1/PawnIO_setup.exe");
     if !path.is_file() {
         return Err(
             "O driver não está neste pacote. Reinstale a versão completa do Deck Studio.".into(),

@@ -1,109 +1,107 @@
 using System;
 using System.Collections.Generic;
-using System.Text;
-using System.Web.Script.Serialization;
+using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
-using System.Diagnostics;
 using System.Reflection;
-using System.Security.AccessControl;
 using System.Security.Principal;
-using System.Security.Cryptography;
-using System.Text.RegularExpressions;
+using System.ServiceProcess;
+using System.Text;
+using System.Threading;
+using System.Web.Script.Serialization;
 using LibreHardwareMonitor.Hardware;
 using LibreHardwareMonitor.PawnIo;
 
-// A read-only child of Deck Studio. No network listener, arbitrary commands,
-// file output or fan/voltage controls. EOF closes all hardware handles.
+// The console bridge is unprivileged. Only the protected Windows service reads
+// hardware as SYSTEM. Its local, read-only pipe only emits temperatures.
 internal static class Program
 {
+    internal const string ServiceName = "DeckStudioSensors";
+    internal const string PipeName = "DeckStudioSensors.ReadOnly.v1";
     private static void Main(string[] args)
     {
-        Console.OutputEncoding = new UTF8Encoding(false);
-        if (args.Length == 3 && args[0] == "--pipe") { Elevated(args[1], args[2]); return; }
-        if (args.Length == 1 && args[0] == "--request-admin") { Broker(); return; }
-        Serve(Console.In, Console.Out);
-    }
-    private static void Broker()
-    {
-        var name = "DeckStudioSensors-" + Guid.NewGuid().ToString("N");
-        var secretBytes = new byte[32];
-        using (var random = RandomNumberGenerator.Create()) random.GetBytes(secretBytes);
-        var secret = BitConverter.ToString(secretBytes).Replace("-", "");
-        var acl = new PipeSecurity();
-        acl.SetAccessRuleProtection(true, false);
-        acl.AddAccessRule(new PipeAccessRule(WindowsIdentity.GetCurrent().User, PipeAccessRights.FullControl, AccessControlType.Allow));
-        acl.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), PipeAccessRights.FullControl, AccessControlType.Allow));
-        try
+        if (args.Length == 1 && args[0] == "--service") { ServiceBase.Run(new SensorService()); return; }
+        if (args.Length == 1 && args[0] == "--stop-service")
         {
-            using (var pipe = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 4096, 4096, acl))
-            {
-                // Only this executable and fixed sensor protocol run elevated.
-                var info = new ProcessStartInfo(Assembly.GetExecutingAssembly().Location, "--pipe " + name + " " + secret) { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
-                using (var process = Process.Start(info))
-                {
-                    if (!pipe.WaitForConnectionAsync().Wait(45000)) return;
-                    using (var input = new StreamReader(pipe, Encoding.UTF8))
-                    using (var output = new StreamWriter(pipe, new UTF8Encoding(false)) { AutoFlush = true })
-                    {
-                        if (input.ReadLine() != secret) return;
-                        string command;
-                        while ((command = Console.ReadLine()) == "sample")
-                        {
-                            output.WriteLine("sample");
-                            var result = input.ReadLine();
-                            if (result == null || result.Length > 65536) break;
-                            Console.WriteLine(result); Console.Out.Flush();
-                        }
-                        output.WriteLine("close");
-                    }
-                }
-            }
+            try { using (var service = new ServiceController(ServiceName)) {
+                if (service.Status != ServiceControllerStatus.Stopped) service.Stop();
+                service.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(20));
+            } } catch { Environment.ExitCode = 2; }
+            return;
         }
-        catch (Exception)
+        Console.OutputEncoding = new UTF8Encoding(false);
+        string setupError = null;
+        if (args.Length == 1 && args[0] == "--request-admin") setupError = InstallService();
+        else if (args.Length != 0) return;
+        while (Console.ReadLine() == "sample")
         {
-            Console.WriteLine(new JavaScriptSerializer().Serialize(new { sensors = new object[0], driverInstalled = PawnIo.IsInstalled, error = "Autorização do leitor cancelada ou indisponível." }));
+            var sample = ReadService();
+            Console.WriteLine(sample ?? Status(setupError ?? (ServiceInstalled()
+                ? "Serviço de sensores indisponível. Verifique Deck Studio Sensores nos Serviços do Windows."
+                : "Autorize uma vez para manter a leitura após fechar o Deck ou reiniciar o computador."), ServiceInstalled()));
             Console.Out.Flush();
         }
     }
-    private static void Elevated(string name, string secret)
+    internal static bool ServiceInstalled()
     {
-        if (!Regex.IsMatch(name, "^DeckStudioSensors-[a-f0-9]{32}$") || !Regex.IsMatch(secret, "^[A-F0-9]{64}$")) return;
-        // Identification prevents the unelevated server from impersonating an
-        // administrator. This endpoint only emits sensor data, never file paths.
-        using (var pipe = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.None, TokenImpersonationLevel.Identification))
-        {
-            pipe.Connect(15000);
-            using (var input = new StreamReader(pipe, Encoding.UTF8))
-            using (var output = new StreamWriter(pipe, new UTF8Encoding(false)) { AutoFlush = true })
-            { output.WriteLine(secret); Serve(input, output); }
-        }
+        try { using (var service = new ServiceController(ServiceName)) { var status = service.Status; return true; } }
+        catch { return false; }
     }
-    private static void Serve(TextReader input, TextWriter output)
+    private static string InstallService()
     {
-        var json = new JavaScriptSerializer();
-        Computer computer = null;
+        if (ReadService() != null) return null;
         try
         {
-            while (input.ReadLine() == "sample")
+            var installer = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), "DeckSensors-Service-Setup.exe");
+            var info = new ProcessStartInfo(installer) { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
+            using (var process = Process.Start(info))
             {
-                var sensors = new List<object>();
-                string error = null;
-                try
+                process.WaitForExit();
+                if (process.ExitCode != 0) return "A configuração do serviço não foi concluída. Tente novamente.";
+            }
+            for (var i = 0; i < 15; i++) { if (ReadService() != null) return null; Thread.Sleep(500); }
+            return "Serviço instalado; aguardando o Windows iniciar a leitura.";
+        }
+        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
+        { return "Autorização cancelada. Você pode autorizar novamente quando desejar."; }
+        catch { return "Não foi possível configurar o serviço de sensores."; }
+    }
+    private static string ReadService()
+    {
+        try
+        {
+            using (var pipe = new NamedPipeClientStream(".", PipeName, PipeDirection.In, PipeOptions.Asynchronous, TokenImpersonationLevel.Anonymous))
+            {
+                pipe.Connect(800);
+                using (var buffer = new MemoryStream())
                 {
-                    if (computer == null)
+                    var bytes = new byte[4096];
+                    while (buffer.Length < 65536)
                     {
-                        computer = new Computer { IsCpuEnabled = true, IsGpuEnabled = true };
-                        computer.Open();
+                        var pending = pipe.ReadAsync(bytes, 0, bytes.Length);
+                        if (!pending.Wait(2500)) return null;
+                        var read = pending.Result;
+                        if (read == 0) break;
+                        buffer.Write(bytes, 0, read);
                     }
-                    foreach (var hardware in computer.Hardware) Read(hardware, sensors);
+                    if (buffer.Length >= 65536) return null;
+                    var text = Encoding.UTF8.GetString(buffer.ToArray()).Trim();
+                    var obj = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(text);
+                    return obj != null && obj.ContainsKey("protocol") && Convert.ToInt32(obj["protocol"]) == 1 ? text : null;
                 }
-                catch (Exception ex) { error = ex.GetType().Name; }
-                output.WriteLine(json.Serialize(new { sensors, driverInstalled = PawnIo.IsInstalled, error }));
-                output.Flush();
             }
         }
-        finally { if (computer != null) computer.Close(); }
+        catch { return null; }
+    }
+    internal static string Status(string error, bool installed)
+    {
+        return new JavaScriptSerializer().Serialize(new { protocol = 1, sensors = new object[0], driverInstalled = PawnIo.IsInstalled, serviceInstalled = installed, error });
+    }
+    internal static string Sample(Computer computer)
+    {
+        var sensors = new List<object>();
+        foreach (var hardware in computer.Hardware) Read(hardware, sensors);
+        return new JavaScriptSerializer().Serialize(new { protocol = 1, sensors, driverInstalled = PawnIo.IsInstalled, serviceInstalled = true, error = (string)null });
     }
     private static void Read(IHardware hardware, List<object> sensors)
     {

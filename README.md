@@ -1,5 +1,7 @@
 # Deck Studio
 
+**1.0.2 · Patch Fix 3:** widgets se compactam durante o arraste com silhueta de prévia; autorização de sensores passa a usar um serviço do Windows configurado uma vez. Patch cumulativo para a 1.0.2 original/Fix 1/Fix 2, mantendo **1.0.2**. [Guia e validação](docs/PATCH-FIX-3-1.0.2.md) · [Patch Fix 3 no Drive](https://drive.google.com/drive/folders/1IxdBR3Lgh5PBACCbHS2cAGGJAGDVnsvc). Serviço já validado neste PC; aplicação do patch ao Deck permanece manual.
+
 **1.0.2 · Patch Fix 2:** aba do mini navegador fora da página, rodapés dos diálogos sem faixa de fundo e escolha de ícones ao criar/editar/duplicar perfis. Patch cumulativo para a 1.0.2 original ou com Fix 1, mantendo a versão **1.0.2**. [Instruções e validação](docs/PATCH-FIX-2-1.0.2.md) · [Patch Fix 2 no Drive](https://drive.google.com/drive/folders/1mNfaoO3MI3iHUwTnvgiUzebUji9bxapy). Aplicação manual; instalação em uso e pacotes anteriores preservados.
 
 **1.0.2 · Patch Fix 1:** correção do botão de recolher do navegador (sem faixa vazia) e do menu de páginas cortado nas bordas. Entrega somente por patch em `output/1.0.2-fix1`, mantendo a versão **1.0.2** e preservando os pacotes originais. [Instruções e validação](docs/PATCH-FIX-1.0.2.md).

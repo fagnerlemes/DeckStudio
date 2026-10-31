@@ -23,6 +23,7 @@ export type Temperature = { celsius: number; source: string; sensor: string };
 export type Hardware = {
   cpuTemperature: Temperature | null;
   driverInstalled: boolean;
+  serviceInstalled?: boolean;
   sensorStatus: string;
   gpuTemperature: Temperature | null;
   drives: { id: string; name: string; totalBytes: number; freeBytes: number }[];

@@ -2,7 +2,17 @@
 
 Este aplicativo tem repositório próprio nesta pasta. As instruções do diretório pai específicas do TelaSync não mudam a raiz nem os arquivos do Deck Studio.
 
-## Patch Fix 2 sobre 1.0.2 — 30/10/2026
+## Patch Fix 3 sobre 1.0.2 — 30/10/2026
+
+- Somente patch cumulativo sobre 1.0.2 original/Fix 1/Fix 2, mantendo a versão **1.0.2**. Pacote em `output/1.0.2-fix3`; base em `releases/1.0.2-fix3`. Preservar as quatro bases e distinguir pelos hashes em futuras atualizações.
+- Arraste de widgets usa `fitWidgetDrop`: prévia do tamanho permitido sob o ponteiro, com mínimos por conteúdo e sem rearranjar vizinhos. Soltar grava tamanho/posição juntos no rascunho; Esc, desfazer e concluir conferidos. Atalhos continuam fixos.
+- Leitor agora usa serviço `DeckStudioSensors`, protocolo local somente de leitura `DeckStudioSensors.ReadOnly.v1`. Instalação opcional com UAC uma vez, em Program Files, proprietário Administradores, usuários sem escrita e pipe com acesso de rede negado. Nunca registrar serviço elevado executando código em AppData ou outra pasta gravável por usuário comum.
+- Serviço auxiliar 1.0.1 já instalado e validado neste PC; configuração automática, reinício/desinstalação/reinstalação e clientes sem elevação testados. A instalação real do Deck permaneceu intacta. `test-sensor-service-admin.ps1` recusa serviço preexistente; não o altere para contornar essa proteção em testes futuros.
+- Recursos do aplicativo agora em `sensors-1.0.1`; o patch preserva `sensors-1.0.0`. `prepare-sensors.ps1` compila leitor e instalador auxiliar; execute antes de compilar o Deck. O serviço tem remoção independente em Aplicativos instalados do Windows. Novos patches comuns não precisam reinstalar o serviço; evolução do protocolo/serviço precisa preservar essa compatibilidade.
+- Veja `docs/PATCH-FIX-3-1.0.2.md`. Testes nativos, CPU real em duas aberturas, UI de arraste e deltas das três bases aprovados. Reinício completo do PC, toque e sensores AMD físicos não foram testados neste fix.
+- Copiado ao Drive em `Oficial - DeckStudio-1.0.2/Patch Fix 3`, pasta `1IxdBR3Lgh5PBACCbHS2cAGGJAGDVnsvc`: somente patch, guia e hashes, os três conferidos por SHA-256 e leitura do conector. Evidência em `maintenance/drive-1.0.2-fix3-verification.json`. Não publicar no GitHub sem solicitação do usuário.
+
+## Histórico: Patch Fix 2 sobre 1.0.2 — 30/10/2026
 
 - Entrega somente por patch cumulativo, mantendo **1.0.2**, para a base original e a base Fix 1. Pacote em `output/1.0.2-fix2`; base em `releases/1.0.2-fix2`. Preserve as três bases e diferencie por SHA-256 nas futuras atualizações.
 - A restauração dos controles do navegador usa agora uma aba HTML centralizada em uma moldura de 28 px, fora dos limites da WebView filha. Substitui o botão flutuante do Fix 1. A WebView local de saída é usada somente para vídeo em tela cheia.

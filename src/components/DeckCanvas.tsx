@@ -19,6 +19,7 @@ import {
   resizeEdges,
   resizeFromEdge,
   resizeWidget,
+  fitWidgetDrop,
   type ResizeEdge,
 } from "../layout";
 import { api, desktop } from "../api";
@@ -38,6 +39,7 @@ type Drag = {
   edge?: ResizeEdge;
   scale: number;
   rows: number;
+  grab: { x: number; y: number };
 };
 export default function DeckCanvas({
   page,
@@ -119,6 +121,8 @@ export default function DeckCanvas({
     e.preventDefault();
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
+    const bounds = canvas.current!.getBoundingClientRect();
+    const from = layout[id];
     const next = {
       pointerId: e.pointerId,
       id,
@@ -131,6 +135,22 @@ export default function DeckCanvas({
       edge,
       scale,
       rows,
+      grab: {
+        x: Math.max(
+          0,
+          Math.min(
+            1,
+            ((e.clientX - bounds.left) / (CELL * scale) - from.x) / from.w,
+          ),
+        ),
+        y: Math.max(
+          0,
+          Math.min(
+            1,
+            ((e.clientY - bounds.top) / (CELL * scale) - from.y) / from.h,
+          ),
+        ),
+      },
     };
     dragRef.current = next;
     setDrag(next);
@@ -164,7 +184,7 @@ export default function DeckCanvas({
       setDrag(next);
       return;
     }
-    const target = {
+    let target = {
       ...d.from,
       x: Math.max(
         0,
@@ -175,11 +195,30 @@ export default function DeckCanvas({
         Math.min(rows - d.from.h, d.from.y + Math.round(dy / (CELL * scale))),
       ),
     };
+    const widget = page.widgets.find((w) => w.id === d.id);
+    const bounds = canvas.current!.getBoundingClientRect();
+    const fitted = widget
+      ? fitWidgetDrop(
+          layout,
+          d.id,
+          widget.kind,
+          {
+            x: (e.clientX - bounds.left) / (CELL * d.scale),
+            y: (e.clientY - bounds.top) / (CELL * d.scale),
+          },
+          d.grab,
+          d.rows,
+          page.locked,
+        )
+      : null;
+    if (fitted) target = fitted;
     const next = {
       ...d,
       target,
       moved: d.moved || Math.hypot(dx, dy) > 6,
-      valid: !!moveItem(layout, d.id, target.x, target.y, page.locked),
+      valid: widget
+        ? !!fitted
+        : !!moveItem(layout, d.id, target.x, target.y, page.locked),
     };
     dragRef.current = next;
     setDrag(next);
@@ -212,10 +251,27 @@ export default function DeckCanvas({
       return;
     }
     if (d.moved) {
-      const next = moveItem(layout, d.id, d.target.x, d.target.y, page.locked);
+      const widget = page.widgets.find((w) => w.id === d.id);
+      const compacted = d.target.w !== d.from.w || d.target.h !== d.from.h;
+      const next = !d.valid
+        ? null
+        : widget && compacted
+          ? resizeWidget(
+              layout,
+              d.id,
+              widget.kind,
+              d.target,
+              d.rows,
+              page.locked,
+            )
+          : moveItem(layout, d.id, d.target.x, d.target.y, page.locked);
       if (next) {
         void save({ ...page, layout: next });
-        setHint("Posição atualizada no rascunho.");
+        setHint(
+          compacted
+            ? "Posição e tamanho atualizados no rascunho."
+            : "Posição atualizada no rascunho.",
+        );
       } else
         setHint(
           "Esse espaço já está ocupado. Escolha um espaço livre ou troque dois blocos do mesmo tamanho.",
@@ -560,7 +616,9 @@ export default function DeckCanvas({
                 className={`drop-preview ${drag.valid ? "" : "invalid"}`}
                 style={style(drag.target)}
               >
-                {drag.valid ? "Soltar aqui" : "Espaço ocupado"}
+                {drag.valid
+                  ? `Soltar · ${drag.target.w} × ${drag.target.h}`
+                  : "Não cabe neste espaço"}
               </div>
             )}
           </div>

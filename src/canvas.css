@@ -442,6 +442,8 @@
   font-size: 20px;
   z-index: 10;
   pointer-events: none;
+  padding: 8px;
+  text-align: center;
 }
 .drop-preview.invalid {
   border-color: #ffb38b;
