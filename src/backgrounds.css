@@ -1,27 +1,43 @@
 /* Broad color fields behind the glass, with no animation or image downloads. */
 .background-art {
-  --art-base: color-mix(in srgb, var(--art-secondary) 16%, #080b18);
+  --art-base: #080b18;
+  --art-level: 100%;
+  --art-light-primary: color-mix(
+    in srgb,
+    var(--art-primary) var(--art-level),
+    var(--art-base)
+  );
+  --art-light-secondary: color-mix(
+    in srgb,
+    var(--art-secondary) var(--art-level),
+    var(--art-base)
+  );
+  --art-light-highlight: color-mix(
+    in srgb,
+    var(--art-highlight) var(--art-level),
+    var(--art-base)
+  );
 }
 .background-art[data-art="aurora"] {
   background:
     radial-gradient(
       ellipse 40% 52% at 32% 110%,
-      var(--art-highlight),
+      var(--art-light-highlight) 24%,
       transparent 78%
     ),
     radial-gradient(
       ellipse 38% 66% at 27% 81%,
-      var(--art-primary) 8%,
-      transparent 81%
+      var(--art-light-primary) 38%,
+      transparent 72%
     ),
     radial-gradient(
-      ellipse 38% 62% at 78% 34%,
-      var(--art-secondary) 12%,
-      transparent 84%
+      ellipse 25% 56% at 78% 34%,
+      var(--art-light-secondary) 52%,
+      transparent 69%
     ),
     radial-gradient(
       ellipse 70% 30% at 86% 107%,
-      var(--art-primary),
+      var(--art-light-primary) 24%,
       transparent 82%
     ),
     var(--art-base);
@@ -30,22 +46,22 @@
   background:
     radial-gradient(
       ellipse 35% 26% at 29% 64%,
-      var(--art-primary) 2%,
-      transparent 88%
+      var(--art-light-primary) 36%,
+      transparent 68%
     ),
     radial-gradient(
       ellipse 36% 24% at 69% 37%,
-      var(--art-secondary) 10%,
-      transparent 90%
+      var(--art-light-secondary) 43%,
+      transparent 66%
     ),
     radial-gradient(
       ellipse 27% 24% at 67% 63%,
-      color-mix(in srgb, var(--art-highlight) 45%, transparent),
-      transparent 88%
+      color-mix(in srgb, var(--art-light-highlight) 45%, var(--art-base)) 22%,
+      transparent 74%
     ),
     radial-gradient(
       ellipse 74% 66% at 90% 26%,
-      color-mix(in srgb, var(--art-secondary) 38%, transparent),
+      color-mix(in srgb, var(--art-light-secondary) 38%, var(--art-base)),
       transparent 90%
     ),
     var(--art-base);
@@ -54,30 +70,35 @@
   background:
     radial-gradient(
       ellipse 36% 68% at 80% 36%,
-      transparent 34%,
-      var(--art-secondary) 60%,
-      transparent 86%
+      transparent 45%,
+      var(--art-light-secondary) 58%,
+      transparent 72%
     ),
     radial-gradient(
       ellipse 43% 64% at 21% 96%,
-      transparent 28%,
-      var(--art-primary) 51%,
-      transparent 81%
+      transparent 36%,
+      var(--art-light-primary) 51%,
+      transparent 65%
     ),
     radial-gradient(
       ellipse 35% 26% at 52% 68%,
-      color-mix(in srgb, var(--art-highlight) 68%, transparent),
-      transparent 88%
+      color-mix(in srgb, var(--art-light-highlight) 68%, var(--art-base)) 18%,
+      transparent 76%
     ),
     var(--art-base);
 }
 .ambient-art {
+  /* Keep an opaque, stable base; dim the generated light colors, not a bitmap. */
+  --art-level: calc(var(--glow) * 100%);
   position: absolute;
-  inset: -2%;
+  inset: -64px;
   z-index: -1;
   pointer-events: none;
-  opacity: var(--glow);
   filter: blur(var(--background-blur));
+}
+.ambient-art[data-art="custom"] {
+  /* User CSS can contain literal colors. Intensity still works for these. */
+  opacity: var(--glow);
 }
 [data-background="classic"] .ambient-art {
   display: none;

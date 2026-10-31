@@ -2,6 +2,16 @@
 
 Este aplicativo tem repositório próprio nesta pasta. As instruções do diretório pai específicas do TelaSync não mudam a raiz nem os arquivos do Deck Studio.
 
+## Patch Atual 1.0.2 — 31/10/2026
+
+- Usuário escolheu manter **1.0.2**, substituir o pacote atual no Drive e publicar no GitHub. Esta autorização substitui as restrições de publicação dos registros históricos abaixo, somente para esta entrega. Não instalar automaticamente no PC do usuário.
+- Pacote cumulativo em `output/1.0.2-atual/DeckStudio-1.0.2-Patch-Atual-x64.exe`, 7.327.741 bytes, SHA-256 `B3A9B69BD05DBE698C9894AD6A902F42095EA8F3FDA731F7AD673235CE1C59E2`. Base em `releases/1.0.2-atual/BASE.json`, candidata `5C46626277E451D30E6C9F00D2E70E2BF480051462EEB98D17D63A610DE5A367`. Aceita original e Fixes 1–6. Preserve as oito bases locais para futuros deltas.
+- Os fundos novos já eram gradientes CSS no Fix 6. Agora têm transições mais definidas, desfoque perceptível e intensidade aplicada às cores sobre base estável. Escolher modelo/CSS remove da prévia uma imagem que o cobrisse; Cancelar restaura. CSS personalizado pode usar as três variáveis de cor, inclusive quando iniciado no modelo clássico. Sem imagens raster novas e sem alterar o material dos quadros.
+- 11 cenários de interface aprovados e cenário CSS repetido após o último ajuste. Compilação Windows aprovada; patch final testado nas sete bases, backups/recusas conferidos e serviço preservado. Não repetir testes sobre a instalação real. Evidências: `test-results/patch-atual-ui`, `test-results/patch-atual-css-final`, `test-results/patch102-atual-1793459256792/report.json`.
+- Drive: a pasta anterior Fix 6 foi renomeada para **Patch Atual**, ID `1u1HSND3RdINZa9pDuCwP_OUGnYJHm-_i`. Os três arquivos foram substituídos mantendo IDs. Hashes locais e download do executável da nuvem conferidos. O Drive Desktop manteve inicialmente o EXE antigo em cache mesmo após renomear; o arquivo exato foi atualizado e verificado novamente. Evidência: `maintenance/drive-1.0.2-atual-verification.json`.
+- GitHub: release pública `v1.0.2`, ID `430010473`, com patch, guia e hashes. README atualizado pelo commit público `8c92445429020aebdcba458493aa825a448df901`. Repositório continua apenas de distribuição, sem envio do Git local. Downloads anônimos e hashes conferidos; `v1.0.1` continua Latest com seu feed intacto. O Patch Atual é **manual e exige 1.0.2 instalada**; não afirmar que a busca de atualizações distingue revisões de mesmo número.
+- Referências: `docs/PATCH-ATUAL-1.0.2.md`, `docs/PUBLICACAO-PATCH-ATUAL-1.0.2.md`, `scripts/verify-patch-atual-102.mjs` e `maintenance/github-patch-atual-1.0.2-verification.json`.
+
 ## Patch Fix 6 sobre 1.0.2 — 31/10/2026
 
 - Somente patch cumulativo, versão **1.0.2**, para original e Fixes 1–5. Pacote em `output/1.0.2-fix6`, base e hashes em `releases/1.0.2-fix6/BASE.json`. Preserve as sete bases. Candidata SHA-256 `C97D0ED6F6B958B8394F9659D63AF4D0BC5EB73751DCB82277D17AE0A2F4ACD7`; patch `6E87DFB71C30CC9448D214DEBF191CC2C5A9CAEE55716CE50C7B63F38003E238`.

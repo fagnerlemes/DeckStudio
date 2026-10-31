@@ -45,7 +45,12 @@ export default function BackgroundSettings({
               className="theme-preset background-model"
               aria-pressed={!css.active && model === id}
               onClick={() =>
-                change({ ...a, backgroundStyle: id, backgroundCss: "" })
+                change({
+                  ...a,
+                  backgroundStyle: id,
+                  backgroundCss: "",
+                  backgroundImage: null,
+                })
               }
             >
               <span className="background-art" data-art={id} />
@@ -83,7 +88,9 @@ export default function BackgroundSettings({
       </section>
       <section className="settings-section background-adjustments">
         <h3>Ajustes do fundo</h3>
-        <p>A intensidade e o desfoque também se aplicam aos novos modelos.</p>
+        <p>
+          Ajuste as cores, a intensidade das luzes e a suavidade das formas.
+        </p>
         <div className="background-colors">
           <label className="custom-color">
             Cor principal do fundo
@@ -94,7 +101,7 @@ export default function BackgroundSettings({
               onChange={(e) => change({ ...a, background: e.target.value })}
             />
           </label>
-          {model !== "classic" && (
+          {(model !== "classic" || css.active) && (
             <>
               <label className="custom-color">
                 Cor secundária
@@ -165,14 +172,22 @@ export default function BackgroundSettings({
             aria-invalid={!!css.error}
             aria-describedby="background-css-hint"
             placeholder={
-              "background: linear-gradient(135deg, #200d48, #9532c4, #ed3f83);"
+              "background: linear-gradient(135deg, var(--art-primary), var(--art-secondary), var(--art-highlight));"
             }
-            onChange={(e) => change({ ...a, backgroundCss: e.target.value })}
+            onChange={(e) =>
+              change({
+                ...a,
+                backgroundCss: e.target.value,
+                ...(e.target.value.trim() ? { backgroundImage: null } : {}),
+              })
+            }
           />
           <p id="background-css-hint" className="field-hint">
             Cole um gradiente ou propriedades background. O CSS substitui o
-            modelo apenas no fundo. Limpe o campo para voltar às cores
-            escolhidas.
+            modelo apenas no fundo. Para acompanhar as cores acima, use
+            var(--art-primary), var(--art-secondary) e var(--art-highlight).
+            Cores escritas no código permanecem fixas. Limpe para voltar ao
+            modelo.
           </p>
           {css.error && (
             <p role="alert" className="form-error">
