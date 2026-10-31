@@ -109,6 +109,7 @@ pub enum MediaMode {
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum WidgetKind {
+    Lighting,
     Cputemp,
     Gputemp,
     Storage,

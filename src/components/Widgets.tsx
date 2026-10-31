@@ -31,9 +31,11 @@ import {
   MicOff,
   Globe,
   MoreHorizontal,
+  Lightbulb,
 } from "lucide-react";
 import { surfaceStyle } from "../appearance";
 import BrowserWidget from "./BrowserWidget";
+import LightingWidget from "./LightingWidget";
 import Sparkline from "./Sparkline";
 import Dialog from "./Dialog";
 import { SystemActions } from "./SystemActions";
@@ -48,6 +50,12 @@ import { id, newWidget, type Widget, type WidgetKind } from "../model";
 import "./widgets.css";
 
 export const widgetCatalog = {
+  lighting: {
+    name: "Iluminação",
+    detail: "Cores, brilho e efeitos pelo SignalRGB Pro",
+    icon: Lightbulb,
+    color: "#71dce9",
+  },
   cputemp: {
     name: "Temp. CPU",
     detail: "Temperatura pelo leitor integrado",
@@ -845,6 +853,7 @@ export function WidgetCard({
 }) {
   const { name, icon: WidgetIcon, color } = widgetCatalog[widget.kind];
   const [openingComputer, setOpeningComputer] = useState(false);
+  const [lightingOptions, setLightingOptions] = useState(false);
   const [openError, setOpenError] = useState("");
   const compactNetwork =
     widget.kind === "network" && gridWidth <= 5 && gridHeight <= 3;
@@ -892,14 +901,27 @@ export function WidgetCard({
             className="icon-button widget-options"
             aria-label={`Opções de ${name}`}
             title={`Opções de ${name}`}
-            onClick={resize}
+            onClick={
+              widget.kind === "lighting" && !organizing
+                ? () => setLightingOptions(true)
+                : resize
+            }
           >
             <MoreHorizontal size={18} />
           </button>
         )}
       </header>
       {widget.kind === "network" && <NetworkConnection state={state} />}
-      {widget.kind === "browser" ? (
+      {widget.kind === "lighting" ? (
+        <LightingWidget
+          compact={gridWidth < 6 || gridHeight < 7}
+          optionsOpen={lightingOptions}
+          openOptions={() => setLightingOptions(true)}
+          closeOptions={() => setLightingOptions(false)}
+          organize={resize}
+          organizing={organizing}
+        />
+      ) : widget.kind === "browser" ? (
         <BrowserWidget
           widget={widget}
           organizing={organizing}

@@ -2,6 +2,15 @@
 
 Este aplicativo tem repositório próprio nesta pasta. As instruções do diretório pai específicas do TelaSync não mudam a raiz nem os arquivos do Deck Studio.
 
+## Patch Fix 4 sobre 1.0.2 — 31/10/2026
+
+- Adiciona o widget opcional Iluminação / SignalRGB Pro. Mantém **1.0.2**, somente patch cumulativo para original e Fixes 1–3. Pacote em `output/1.0.2-fix4`, base e hashes em `releases/1.0.2-fix4/BASE.json`. Preserve todas as cinco bases para futuros patches.
+- O widget usa REST local em 16038 para estado, energia, brilho e efeitos; cores usam exclusivamente a ferramenta nativa `effect_setproperties` em `127.0.0.1:16037/mcp`. Validado com SignalRGB 2.5.84 Pro. O protocolo `signalrgb://` ignorou parâmetros nesta instalação e não é usado. Não modificar arquivos do SignalRGB nem expor comandos MCP arbitrários ao frontend.
+- Cores no Visor mantêm o efeito e os demais parâmetros; desativam cores aleatórias. Selecionar uma cor não troca para Cor fixa. Controles arredondados, amostras maiores e vivas; tamanho inicial 7 × 7, compacto até 3 × 3, demais opções nos três pontos. Não adicionar o widget automaticamente aos perfis existentes.
+- 44 testes frontend, 43 nativos, integração real de iluminação, testes de interface e teste nativo WebView2 aprovados. Patch aplicado às quatro bases isoladas, hashes/backup e recusas conferidos. O serviço de sensores não foi reinstalado nem reiniciado. Instalação real preservada.
+- Ver `docs/PATCH-FIX-4-1.0.2.md`. Não publicar no GitHub sem solicitação do usuário. Teste físico visual dos LEDs continua a cargo do usuário; confirmação automatizada feita pela API local.
+- Copiado ao Drive em `Oficial - DeckStudio-1.0.2/Patch Fix 4`, pasta `1rlrgPyU_F_10bjhmAopqmj5LWupsrN1T`: somente patch, guia e hashes. Leitura do conector e SHA-256 dos três arquivos conferidos. Evidência em `maintenance/drive-1.0.2-fix4-verification.json`.
+
 ## Patch Fix 3 sobre 1.0.2 — 30/10/2026
 
 - Somente patch cumulativo sobre 1.0.2 original/Fix 1/Fix 2, mantendo a versão **1.0.2**. Pacote em `output/1.0.2-fix3`; base em `releases/1.0.2-fix3`. Preservar as quatro bases e distinguir pelos hashes em futuras atualizações.

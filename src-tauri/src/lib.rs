@@ -5,6 +5,7 @@ mod browser;
 mod display;
 mod hardware;
 mod lifecycle;
+mod lighting;
 mod media;
 mod media_cover;
 mod media_target;
@@ -281,6 +282,9 @@ pub fn run() {
                 system::open_system_settings,
                 system::open_computer,
                 system::shutdown_computer,
+                lighting::lighting_snapshot,
+                lighting::lighting_effects,
+                lighting::lighting_control,
                 browser::browser_attach,
                 browser::browser_bounds,
                 browser::browser_snapshot,

@@ -159,6 +159,7 @@ export function resizeFromEdge(
 export const overlaps = (a: GridRect, b: GridRect) =>
   a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 export function size(kind: WidgetKind | "button"): Pick<GridRect, "w" | "h"> {
+  if (kind === "lighting") return { w: 7, h: 7 };
   if (kind === "button") return { w: 3, h: 3 };
   if (kind === "calendar") return { w: 12, h: 4 };
   if (kind === "network") return { w: 6, h: 2 };
@@ -226,7 +227,9 @@ export function resolveLayout(page: Page): Layout {
     let target: GridRect;
     if (item.kind === "button") {
       target = shortcutSlot(result);
-    } else if (item.kind === "network")
+    } else if (item.kind === "lighting")
+      target = firstFree(result, size(item.kind));
+    else if (item.kind === "network")
       target = { x: 18, y: 8, ...size(item.kind) };
     else if (item.kind === "browser")
       target = { x: 15, y: 4, ...size(item.kind) };

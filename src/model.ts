@@ -17,6 +17,7 @@ export type DeckButton = {
   };
 };
 export type WidgetKind =
+  | "lighting"
   | "cputemp"
   | "gputemp"
   | "storage"
