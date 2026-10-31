@@ -606,8 +606,13 @@ function Controls({ state }: { state: DeviceState }) {
           aria-label={state.audio?.muted ? "Ativar áudio" : "Silenciar áudio"}
           title={state.audio?.muted ? "Ativar áudio" : "Silenciar áudio"}
           aria-pressed={state.audio?.muted ?? false}
-          data-off={
-            (!state.errors.audio && state.audio?.muted === true) || undefined
+          data-control="audio"
+          data-state={
+            state.errors.audio || state.audio?.muted == null
+              ? "unavailable"
+              : state.audio.muted
+                ? "off"
+                : "on"
           }
           disabled={busy || state.audio?.muted == null}
           onClick={() =>
@@ -627,8 +632,13 @@ function Controls({ state }: { state: DeviceState }) {
             state.audio?.micMuted ? "Ativar microfone" : "Silenciar microfone"
           }
           aria-pressed={state.audio?.micMuted ?? false}
-          data-off={
-            (!state.errors.audio && state.audio?.micMuted === true) || undefined
+          data-control="microphone"
+          data-state={
+            state.errors.audio || state.audio?.micMuted == null
+              ? "unavailable"
+              : state.audio.micMuted
+                ? "off"
+                : "on"
           }
           disabled={busy || state.audio?.micMuted == null}
           onClick={() =>

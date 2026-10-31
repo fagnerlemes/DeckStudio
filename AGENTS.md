@@ -2,12 +2,23 @@
 
 Este aplicativo tem repositório próprio nesta pasta. As instruções do diretório pai específicas do TelaSync não mudam a raiz nem os arquivos do Deck Studio.
 
-## Correção preparada após Fix 5 — 31/10/2026
+## Patch Fix 6 sobre 1.0.2 — 31/10/2026
+
+- Somente patch cumulativo, versão **1.0.2**, para original e Fixes 1–5. Pacote em `output/1.0.2-fix6`, base e hashes em `releases/1.0.2-fix6/BASE.json`. Preserve as sete bases. Candidata SHA-256 `C97D0ED6F6B958B8394F9659D63AF4D0BC5EB73751DCB82277D17AE0A2F4ACD7`; patch `6E87DFB71C30CC9448D214DEBF191CC2C5A9CAEE55716CE50C7B63F38003E238`.
+- Controles rápidos: ícones centralizados maiores, texto abaixo quando cabe; estados ativos áudio verde, microfone vermelho, Bluetooth azul, desligados/mutados cinza. Iluminação mantém o ícone de lâmpada em 3 × 3.
+- Fundo: modelos clássico, aurora, flow e halo; sete paletas existentes preservadas, cores secundária e de luz opcionais. `BackgroundSettings.tsx` concentra as opções. `backgrounds.ts` interpreta somente propriedades de fundo em um elemento isolado; nunca inserir CSS do usuário como stylesheet global. CSS personalizado não busca recursos externos. Modelo/cores/CSS pertencem à aparência do perfil, com defaults compatíveis no Rust, esquema 11. Restaurar tema também limpa esses campos.
+- Transparência dos quadros confirmada por teste de pixels e persistência; usuário confirmou que o fundo neutro dificultava perceber. Não houve alteração do material geral nesta entrega.
+- Patch usa `patch-process-helper.cs` para fechar somente a instalação-alvo via Restart Manager, sem força e sem registrar serviços. Reabre somente se estava aberto, inclusive na bandeja. Edições anteriores sem protocolo `DeckStudio.UpdateGuard.v1` precisam de confirmação interativa; modo silencioso as recusa se abertas. Fix 6 informa rascunhos/dialog/organização pendentes e recusa encerramento até concluir/cancelar. Backups e rollback preservados.
+- Ver `docs/PATCH-FIX-6-1.0.2.md`: 19 cenários distintos de UI, 44 testes nativos e 4 testes de perfis aprovados; WebView2 com perfis isolados, reinício da prévia na bandeja e pacote final nas seis bases conferidos. `scripts/native-patch-restart.mjs` usa binários **debug**, delta de teste e `/D=` sem aspas com `windowsVerbatimArguments`; nunca lançar release com `DECK_STUDIO_TEST_DATA_DIR`, pois release ignora esse ambiente.
+- Instalação real preservada. Serviço de sensores não reinstalado nem reiniciado. Não publicar no GitHub nem instalar automaticamente.
+- Entrega verificada no Drive em `Oficial - DeckStudio-1.0.2/Patch Fix 6`, pasta `1u1HSND3RdINZa9pDuCwP_OUGnYJHm-_i`: somente patch, guia e hashes. Leitura pelo conector e SHA-256 dos três arquivos conferidos; evidência em `maintenance/drive-1.0.2-fix6-verification.json`.
+
+## Histórico: correção de diálogos incorporada ao Fix 6 — 31/10/2026
 
 - Usuário relatou fechamento intermitente somente de Adicionar botão ao renomear um atalho de pasta. Digitação normal não reproduziu; arrastar a seleção do nome para fora da janela reproduziu a perda do rascunho. Não afirmar que esse foi necessariamente o gesto feito pelo usuário.
 - `Dialog.tsx` agora exige início e fim do clique no fundo externo para fechar. Arrastes iniciados dentro, cliques internos e arrastes do fundo para dentro não fecham. Esc, botão X e clique intencional fora continuam funcionando. Proteção compartilhada pelas janelas de diálogo.
 - `tests/dialog-interactions.spec.ts`: falha confirmada antes da correção em `test-results/dialog-investigation-b`; após corrigir, 3 cenários novos mais o teste de personalização passaram em `test-results/dialog-correction`.
-- **Somente código preparado; ainda não empacotado, instalado nem enviado ao Drive.** O Patch Fix 5 entregue abaixo permanece intacto. Incorporar esta correção no próximo patch solicitado, preservando todas as bases anteriores.
+- Correção incorporada no Patch Fix 6. O Patch Fix 5 e suas bases permanecem intactos.
 
 ## Patch Fix 5 sobre 1.0.2 — 31/10/2026
 

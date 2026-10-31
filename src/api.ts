@@ -41,6 +41,8 @@ export const api = {
   checkUpdate: (): Promise<UpdateStatus> => invoke("check_update"),
   downloadUpdate: (): Promise<UpdateStatus> => invoke("download_update"),
   installUpdate: (): Promise<void> => invoke("install_update"),
+  updateGuard: (blocked: boolean): Promise<void> =>
+    desktop ? invoke("set_update_blocked", { blocked }) : Promise.resolve(),
   editing: (active: boolean): Promise<void> =>
     desktop ? invoke("set_editing_active", { active }) : Promise.resolve(),
   checkTargets: (pageId: string): Promise<Record<string, string>> =>

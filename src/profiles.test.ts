@@ -76,6 +76,10 @@ it("theme restoration changes visual defaults while preserving grid spacing", ()
     gap: 20,
     theme: "neon" as const,
     backgroundImage: "data:image/webp;base64,test",
+    backgroundStyle: "flow" as const,
+    backgroundSecondary: "#ff0000",
+    backgroundHighlight: "#00ff00",
+    backgroundCss: "background: conic-gradient(red, blue);",
     surface: { opacity: 80 },
   };
   expect(restoreOriginalTheme(appearance)).toEqual({

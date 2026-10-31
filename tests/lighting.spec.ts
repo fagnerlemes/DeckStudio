@@ -132,6 +132,12 @@ test("3x3 lighting keeps the slider inside and exposes full controls in options"
   await expect(widget.getByRole("slider")).toBeEnabled();
   await expect(widget.getByRole("combobox")).toHaveCount(0);
   const bounds = await widget.boundingBox();
+  await expect(widget.locator(".widget-icon")).toBeVisible();
+  const heading = (await widget.locator("h2").boundingBox())!;
+  const options = (await widget
+    .getByRole("button", { name: "Opções de Iluminação" })
+    .boundingBox())!;
+  expect(heading.x + heading.width).toBeLessThanOrEqual(options.x);
   const slider = await widget.getByRole("slider").boundingBox();
   expect(slider!.y + slider!.height).toBeLessThan(
     bounds!.y + bounds!.height - 3,

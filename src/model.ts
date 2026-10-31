@@ -1,5 +1,6 @@
 import { starterPage } from "./starter";
 import type { Surface, ThemeId } from "./appearance";
+import type { BackgroundModel } from "./backgrounds";
 export type ActionKind = "application" | "file" | "folder" | "url";
 export type DeckButton = {
   surface?: Surface;
@@ -79,6 +80,10 @@ export type Config = {
     accent?: string;
     surface?: Surface;
     backgroundImage?: string | null;
+    backgroundStyle?: BackgroundModel;
+    backgroundSecondary?: string;
+    backgroundHighlight?: string;
+    backgroundCss?: string;
     tileSize: number;
     gap: number;
     background?: string;

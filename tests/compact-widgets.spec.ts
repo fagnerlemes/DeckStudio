@@ -106,6 +106,52 @@ test("storage click, native-state colors, connection badges and Spotify cover", 
   page,
 }, info) => {
   await page.goto("/tests/fixtures/widget-states.html");
+  const controls = page.locator(".widget-controls");
+  for (const [label, color] of [
+    ["Silenciar áudio", "rgb(102, 211, 164)"],
+    ["Silenciar microfone", "rgb(236, 130, 146)"],
+    ["Bluetooth", "rgb(114, 175, 245)"],
+  ])
+    await expect(
+      controls.getByRole("button", { name: label, exact: true }).locator("svg"),
+    ).toHaveCSS("color", color);
+  for (const [w, h] of [
+    [6, 4],
+    [5, 4],
+    [3, 3],
+    [6, 3],
+    [9, 3],
+  ]) {
+    await page.evaluate(
+      ([w, h]) => (window as any).setWidgetSize("controls", w, h),
+      [w, h],
+    );
+    const card = (await controls.boundingBox())!;
+    const volume = (await controls.getByRole("slider").boundingBox())!;
+    const row = (await controls.locator(".quick-controls").boundingBox())!;
+    expect(row.y + row.height).toBeLessThan(volume.y);
+    expect(volume.y + volume.height).toBeLessThan(card.y + card.height - 4);
+    for (const button of await controls
+      .locator(".quick-controls button")
+      .all()) {
+      const b = (await button.boundingBox())!;
+      const icon = (await button.locator("svg").boundingBox())!;
+      expect(
+        Math.abs(icon.x + icon.width / 2 - b.x - b.width / 2),
+      ).toBeLessThan(1);
+      expect(icon.y).toBeGreaterThan(b.y + 2);
+      expect(icon.y + icon.height).toBeLessThan(b.y + b.height - 2);
+      if (await button.locator("span").isVisible()) {
+        const label = (await button.locator("span").boundingBox())!;
+        expect(label.y).toBeGreaterThan(icon.y + icon.height);
+        expect(label.y + label.height).toBeLessThan(b.y + b.height - 2);
+      }
+    }
+    await controls.screenshot({
+      path: `test-results/controls-layout-${w}x${h}.png`,
+    });
+  }
+  await page.evaluate(() => (window as any).setWidgetSize("controls", 6, 4));
   const storage = page.locator(".widget-storage");
   const body = await storage.locator(".storage-value").boundingBox();
   // The full-card button receives clicks over the non-interactive text.
@@ -132,7 +178,8 @@ test("storage click, native-state colors, connection badges and Spotify cover", 
   for (const label of ["Ativar áudio", "Ativar microfone", "Bluetooth"])
     await expect(
       page.getByRole("button", { name: label, exact: true }).locator("svg"),
-    ).toHaveCSS("color", "rgb(255, 107, 124)");
+    ).toHaveCSS("color", "rgb(170, 180, 194)");
+  await controls.screenshot({ path: "test-results/controls-layout-off.png" });
   await page.evaluate(() =>
     (window as any).setDeviceFixture({
       errors: {
@@ -142,7 +189,7 @@ test("storage click, native-state colors, connection badges and Spotify cover", 
     }),
   );
   await expect(
-    page.locator('.quick-controls button[data-off="true"]'),
+    page.locator('.quick-controls button[data-state="off"]'),
   ).toHaveCount(0);
   await page.evaluate(() => (window as any).setDeviceFixture({ errors: {} }));
   await expect(page.getByLabel("Conexão: Cabo", { exact: true })).toBeVisible();

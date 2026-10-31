@@ -1,5 +1,6 @@
 import { createContext, useContext, type CSSProperties } from "react";
 import type { Config } from "./model";
+import { backgroundVariables } from "./backgrounds";
 
 export type ThemeId = "liquid" | "minimal" | "neon";
 export const AppearanceContext = createContext<Config["appearance"]>({
@@ -93,6 +94,7 @@ export function surfaceStyle(surface: Surface = {}): CSSProperties {
 export function appearanceStyle(a: Config["appearance"]): CSSProperties {
   return {
     ...surfaceStyle(resolvedSurface(a)),
+    ...backgroundVariables(a),
     "--ambient": a.background || "#385bff",
     "--glow": (a.glow ?? 80) / 100,
     "--background-blur": `${a.blur ?? 32}px`,

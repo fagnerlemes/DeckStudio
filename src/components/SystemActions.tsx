@@ -45,8 +45,9 @@ export function SystemActions({
     <>
       {mode === "bluetooth" && (
         <button
-          className={`bluetooth-control ${enabled ? "active" : ""}`}
-          data-off={disabled || undefined}
+          className="bluetooth-control"
+          data-control="bluetooth"
+          data-state={enabled ? "on" : disabled ? "off" : "unavailable"}
           title={
             enabled
               ? "Bluetooth ligado"

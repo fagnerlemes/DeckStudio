@@ -644,7 +644,8 @@
   width: 50px;
   height: 50px;
   border-radius: 9px;
-  background: repeating-conic-gradient(#66768b 0% 25%, #58687d 0% 50%) 50% / 14px 14px;
+  background: repeating-conic-gradient(#66768b 0% 25%, #58687d 0% 50%) 50% /
+    14px 14px;
 }
 .online-icon span {
   font-size: 10px;
@@ -913,13 +914,13 @@
   margin-bottom: 6px;
 }
 .canvas-item[data-grid-height="3"] .quick-controls button {
-  flex-direction: row;
-  gap: 6px;
+  flex-direction: column;
+  gap: 4px;
   padding: 5px;
 }
 .canvas-item[data-grid-height="3"] .quick-controls svg {
-  width: 18px;
-  height: 18px;
+  width: 30px;
+  height: 30px;
   flex: none;
 }
 .canvas-item[data-grid-height="3"] .quick-controls span {
@@ -1056,11 +1057,6 @@
 }
 .deck-canvas .add-tile {
   backdrop-filter: blur(var(--background-blur));
-}
-.deck-canvas .quick-controls .bluetooth-control.active {
-  background: #378ee72e;
-  border-color: #8bc8ff80;
-  color: #bfe8ff;
 }
 .deck-canvas .widget-media {
   padding: 12px 14px;

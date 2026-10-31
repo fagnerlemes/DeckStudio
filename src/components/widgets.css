@@ -395,11 +395,6 @@ body {
   padding: 15px 8px 10px;
   background: linear-gradient(145deg, #c0d6ff0d, #c0d6ff04);
 }
-.quick-controls button[aria-pressed="true"] {
-  background: #5787d334;
-  border-color: #8dbbff86;
-  color: #d0e7ff;
-}
 .quick-controls span {
   font-size: 10px;
   line-height: 1.4;

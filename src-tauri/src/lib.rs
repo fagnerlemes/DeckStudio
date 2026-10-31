@@ -12,6 +12,7 @@ mod media_target;
 mod metrics;
 mod model;
 mod network;
+mod patch_guard;
 mod storage;
 mod system;
 mod updates;
@@ -214,6 +215,7 @@ pub fn run() {
             window_placement::init(app.handle(), geometry_dir);
             app.manage(browser::BrowserState::default());
             lifecycle::setup(app.handle())?;
+            patch_guard::setup(app.handle())?;
             if let Some(window) = app.get_window("main") {
                 let (monitor, fullscreen) = config
                     .as_ref()
@@ -269,6 +271,7 @@ pub fn run() {
                 assets::restore_backup,
                 lifecycle::close_panel,
                 lifecycle::set_editing_active,
+                patch_guard::set_update_blocked,
                 metrics::metrics_snapshot,
                 hardware::hardware_snapshot,
                 hardware::install_sensor_driver,

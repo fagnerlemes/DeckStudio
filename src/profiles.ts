@@ -36,8 +36,15 @@ export function duplicateProfile(
 export function restoreOriginalTheme(
   appearance: Config["appearance"],
 ): Config["appearance"] {
+  const {
+    backgroundStyle,
+    backgroundSecondary,
+    backgroundHighlight,
+    backgroundCss,
+    ...original
+  } = appearance;
   return {
-    ...appearance,
+    ...original,
     theme: "liquid",
     accent: "#258cff",
     surface: {},

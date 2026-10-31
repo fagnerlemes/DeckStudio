@@ -13,3 +13,5 @@ import "./material.css";
 
 import "./resize.css";
 import "./refinements-102.css";
+
+import "./backgrounds.css";

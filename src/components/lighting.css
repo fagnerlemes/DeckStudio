@@ -246,7 +246,19 @@
   gap: 4px;
 }
 .canvas-item[data-grid-width="3"] .widget-lighting .widget-icon {
-  display: none;
+  display: inline-flex;
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+  border-radius: 7px;
+}
+.deck-canvas
+  .canvas-item[data-grid-width="3"]
+  .widget-lighting
+  .widget-icon
+  svg {
+  width: 17px;
+  height: 17px;
 }
 .canvas-item[data-grid-width="3"] .widget-lighting .widget-options {
   width: 32px;

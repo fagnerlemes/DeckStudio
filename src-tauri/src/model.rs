@@ -188,6 +188,14 @@ pub struct Appearance {
     pub surface: Surface,
     #[serde(default)]
     pub background_image: Option<String>,
+    #[serde(default)]
+    pub background_style: BackgroundStyle,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub background_secondary: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub background_highlight: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub background_css: Option<String>,
     pub tile_size: u32,
     pub gap: u32,
     #[serde(default = "default_background")]
@@ -199,6 +207,15 @@ pub struct Appearance {
 }
 fn default_background() -> String {
     "#385bff".into()
+}
+#[derive(Clone, Serialize, Deserialize, Debug, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum BackgroundStyle {
+    #[default]
+    Classic,
+    Aurora,
+    Flow,
+    Halo,
 }
 fn default_accent() -> String {
     "#258cff".into()
@@ -347,6 +364,12 @@ fn validate_appearance(appearance: &Appearance) -> Result<(), String> {
         return Err("Cor, intensidade ou desfoque do fundo inválido.".into());
     }
     validate_surface(&appearance.surface)?;
+    if [&appearance.background_secondary, &appearance.background_highlight]
+        .iter().any(|c| c.as_ref().is_some_and(|v| !valid_color(v)))
+        || appearance.background_css.as_ref().is_some_and(|v| v.chars().count() > 6000)
+    {
+        return Err("Cores ou CSS do fundo inválidos.".into());
+    }
     if !valid_color(&appearance.accent) {
         return Err("Cor principal inválida.".into());
     }
@@ -559,6 +582,10 @@ pub fn sample() -> Config {
             accent: default_accent(),
             surface: Surface::default(),
             background_image: None,
+            background_style: BackgroundStyle::default(),
+            background_secondary: None,
+            background_highlight: None,
+            background_css: None,
             tile_size: 172,
             gap: 16,
             background: default_background(),
@@ -572,6 +599,23 @@ pub fn sample() -> Config {
 }
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn background_styles_and_css_roundtrip_with_legacy_defaults() {
+        let mut value = serde_json::to_value(super::sample()).unwrap();
+        value["appearance"].as_object_mut().unwrap().remove("backgroundStyle");
+        let mut config: super::Config = serde_json::from_value(value).unwrap();
+        assert!(matches!(config.appearance.background_style, super::BackgroundStyle::Classic));
+        config.appearance.background_style = super::BackgroundStyle::Flow;
+        config.appearance.background_secondary = Some("#7534c5".into());
+        config.appearance.background_highlight = Some("#ff944a".into());
+        config.appearance.background_css = Some("background: conic-gradient(red, blue);".into());
+        super::validate(&config).unwrap();
+        let restored: super::Config = serde_json::from_slice(&serde_json::to_vec(&config).unwrap()).unwrap();
+        assert!(matches!(restored.appearance.background_style, super::BackgroundStyle::Flow));
+        assert_eq!(restored.appearance.background_css, config.appearance.background_css);
+        config.appearance.background_highlight = Some("url(test)".into());
+        assert!(super::validate(&config).is_err());
+    }
     #[test]
     fn profile_theme_and_browser_chrome_roundtrip_and_validate() {
         let mut value = serde_json::to_value(super::sample()).unwrap();

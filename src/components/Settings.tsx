@@ -1,9 +1,10 @@
 import Select from "./Select";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Monitor, RefreshCw, Palette, Image, Archive } from "lucide-react";
-import { materialThemes, readBackground } from "../appearance";
+import { materialThemes } from "../appearance";
+import BackgroundSettings from "./BackgroundSettings";
+import { parseBackgroundCss } from "../backgrounds";
 import SurfaceControls from "./SurfaceControls";
-import { themes } from "../themes";
 import { APP_VERSION } from "../version";
 import Dialog from "./Dialog";
 import Updates from "./Updates";
@@ -30,6 +31,9 @@ export default function Settings({
   preview: (value: Config["appearance"] | null) => void;
 }) {
   const [draft, setDraft] = useState(config);
+  const backgroundError = parseBackgroundCss(
+    draft.appearance.backgroundCss,
+  ).error;
   const [section, setSection] = useState("appearance");
   const [adjusting, setAdjusting] = useState(false);
   const activeRange = useRef<HTMLLabelElement | null>(null);
@@ -101,7 +105,7 @@ export default function Settings({
         }}
         onSubmit={async (e) => {
           e.preventDefault();
-          if (!working && (await save(draft))) close();
+          if (!working && !backgroundError && (await save(draft))) close();
         }}
       >
         <div className="settings-shell">
@@ -364,161 +368,24 @@ export default function Settings({
               </section>
             </div>
             <div className="settings-column">
-              <section
-                className="settings-section"
-                hidden={section !== "background"}
-              >
-                <h3>Fundo e iluminação</h3>
-                <p>Escolha um modelo ou personalize a cor das luzes.</p>
-                <div className="theme-presets">
-                  {themes.map((theme) => (
-                    <button
-                      key={theme.color}
-                      type="button"
-                      aria-pressed={draft.appearance.background === theme.color}
-                      className="theme-preset"
-                      style={{ "--theme-color": theme.color } as CSSProperties}
-                      onClick={() =>
-                        setDraft({
-                          ...draft,
-                          appearance: {
-                            ...draft.appearance,
-                            background: theme.color,
-                          },
-                        })
-                      }
-                    >
-                      <span />
-                      {theme.name}
-                    </button>
-                  ))}
-                </div>
-                <label className="custom-color">
-                  Cor personalizada{" "}
-                  <input
-                    type="color"
-                    aria-label="Cor do fundo"
-                    value={draft.appearance.background || "#385bff"}
-                    onChange={(e) =>
-                      setDraft({
-                        ...draft,
-                        appearance: {
-                          ...draft.appearance,
-                          background: e.target.value,
-                        },
-                      })
-                    }
-                  />
-                </label>
-                <label>
-                  Intensidade das luzes{" "}
-                  <output>{draft.appearance.glow ?? 80}%</output>
-                  <input
-                    aria-label="Intensidade das luzes"
-                    type="range"
-                    min="0"
-                    max="100"
-                    value={draft.appearance.glow ?? 80}
-                    onChange={(e) =>
-                      setDraft({
-                        ...draft,
-                        appearance: {
-                          ...draft.appearance,
-                          glow: +e.target.value,
-                        },
-                      })
-                    }
-                  />
-                </label>
-                <label>
-                  Desfoque do fundo{" "}
-                  <output>{draft.appearance.blur ?? 32} px</output>
-                  <input
-                    aria-label="Desfoque do fundo"
-                    type="range"
-                    min="0"
-                    max="60"
-                    value={draft.appearance.blur ?? 32}
-                    onChange={(e) =>
-                      setDraft({
-                        ...draft,
-                        appearance: {
-                          ...draft.appearance,
-                          blur: +e.target.value,
-                        },
-                      })
-                    }
-                  />
-                </label>
-                <p className="field-hint">
-                  Reduza para destacar as luzes ou aumente para suavizar o
-                  fundo. O desfoque do vidro é ajustado separadamente.
-                </p>
-              </section>
-              <section
-                className="settings-section"
-                hidden={section !== "background"}
-              >
-                <h3>Imagem de fundo</h3>
-                <p>
-                  Use uma imagem sua como fundo. Ela acompanha o backup do
-                  painel.
-                </p>
-                <label className="secondary upload-label">
-                  Escolher imagem de fundo
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = "";
-                      if (!file) return;
-                      setWorking(true);
-                      try {
-                        const backgroundImage = await readBackground(file);
-                        setDraft((d) => ({
-                          ...d,
-                          appearance: { ...d.appearance, backgroundImage },
-                        }));
-                        setError("");
-                      } catch (e) {
-                        setError(String(e));
-                      } finally {
-                        setWorking(false);
-                      }
-                    }}
-                    disabled={busy || working}
-                  />
-                </label>
-                {draft.appearance.backgroundImage && (
-                  <>
-                    <img
-                      className="wallpaper-preview"
-                      src={draft.appearance.backgroundImage}
-                      alt="Fundo escolhido"
-                    />
-                    <button
-                      type="button"
-                      className="text-button"
-                      onClick={() =>
-                        setDraft({
-                          ...draft,
-                          appearance: {
-                            ...draft.appearance,
-                            backgroundImage: null,
-                          },
-                        })
-                      }
-                    >
-                      Remover imagem de fundo
-                    </button>
-                  </>
-                )}
-                <p className="field-hint">
-                  PNG, JPG ou WebP de até 8 MB. A imagem é otimizada e salva
-                  neste computador.
-                </p>
-              </section>
+              {section === "background" && (
+                <BackgroundSettings
+                  appearance={draft.appearance}
+                  change={(appearance) =>
+                    setDraft((current) => ({
+                      ...current,
+                      appearance:
+                        typeof appearance === "function"
+                          ? appearance(current.appearance)
+                          : appearance,
+                    }))
+                  }
+                  busy={busy}
+                  working={working}
+                  setWorking={setWorking}
+                  setError={setError}
+                />
+              )}
               <section
                 className="settings-section backup-settings"
                 hidden={section !== "backup"}
@@ -619,7 +486,10 @@ export default function Settings({
           >
             Cancelar
           </button>
-          <button className="primary" disabled={busy || working}>
+          <button
+            className="primary"
+            disabled={busy || working || !!backgroundError}
+          >
             {busy ? "Salvando…" : "Aplicar configurações"}
           </button>
         </footer>

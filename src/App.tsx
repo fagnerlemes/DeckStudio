@@ -1,3 +1,4 @@
+import { parseBackgroundCss } from "./backgrounds";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Check,
@@ -144,6 +145,39 @@ export default function App() {
   useEffect(() => {
     void api.editing(editMode).catch((e) => notify(String(e), true));
   }, [editMode]);
+  useEffect(() => {
+    if (!desktop) return;
+    let previous: boolean | undefined;
+    const sync = () => {
+      const blocked =
+        !config ||
+        busy ||
+        editMode ||
+        !!document.querySelector("dialog[open]") ||
+        Array.from(
+          document.querySelectorAll<HTMLInputElement>(".task-form input"),
+        ).some((input) => !!input.value.trim());
+      if (blocked !== previous) {
+        previous = blocked;
+        void api.updateGuard(blocked).catch(() => {
+          previous = undefined;
+        });
+      }
+    };
+    const observer = new MutationObserver(sync);
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["open"],
+    });
+    document.addEventListener("input", sync);
+    sync();
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("input", sync);
+    };
+  }, [config, busy, editMode]);
   useEffect(() => {
     if (!desktop) return;
     let alive = true;
@@ -517,16 +551,27 @@ export default function App() {
   const menuButton = menu?.button;
   const appearance =
     previewAppearance || profile.appearance || config.appearance;
+  const customBackground = parseBackgroundCss(appearance.backgroundCss);
+  const backgroundModel = customBackground.active
+    ? "custom"
+    : appearance.backgroundStyle || "classic";
   return (
     <AppearanceContext.Provider value={appearance}>
       <div
         data-theme={appearance.theme || "liquid"}
+        data-background={backgroundModel}
         className={`desktop-root ${desktop && !config.fullscreen ? "with-titlebar" : ""}`}
         style={appearanceStyle(appearance)}
       >
         <div
           className={`app-shell canvas-layout ${editMode ? "editing-session" : ""}`}
         >
+          <div
+            className="ambient-art background-art"
+            data-art={backgroundModel}
+            style={customBackground.style}
+            aria-hidden="true"
+          />
           <div className="ambient-wallpaper" aria-hidden="true" />
           <svg
             className="ambient-ribbons"

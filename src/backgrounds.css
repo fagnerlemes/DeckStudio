@@ -1,0 +1,157 @@
+/* Broad color fields behind the glass, with no animation or image downloads. */
+.background-art {
+  --art-base: color-mix(in srgb, var(--art-secondary) 16%, #080b18);
+}
+.background-art[data-art="aurora"] {
+  background:
+    radial-gradient(
+      ellipse 40% 52% at 32% 110%,
+      var(--art-highlight),
+      transparent 78%
+    ),
+    radial-gradient(
+      ellipse 38% 66% at 27% 81%,
+      var(--art-primary) 8%,
+      transparent 81%
+    ),
+    radial-gradient(
+      ellipse 38% 62% at 78% 34%,
+      var(--art-secondary) 12%,
+      transparent 84%
+    ),
+    radial-gradient(
+      ellipse 70% 30% at 86% 107%,
+      var(--art-primary),
+      transparent 82%
+    ),
+    var(--art-base);
+}
+.background-art[data-art="flow"] {
+  background:
+    radial-gradient(
+      ellipse 35% 26% at 29% 64%,
+      var(--art-primary) 2%,
+      transparent 88%
+    ),
+    radial-gradient(
+      ellipse 36% 24% at 69% 37%,
+      var(--art-secondary) 10%,
+      transparent 90%
+    ),
+    radial-gradient(
+      ellipse 27% 24% at 67% 63%,
+      color-mix(in srgb, var(--art-highlight) 45%, transparent),
+      transparent 88%
+    ),
+    radial-gradient(
+      ellipse 74% 66% at 90% 26%,
+      color-mix(in srgb, var(--art-secondary) 38%, transparent),
+      transparent 90%
+    ),
+    var(--art-base);
+}
+.background-art[data-art="halo"] {
+  background:
+    radial-gradient(
+      ellipse 36% 68% at 80% 36%,
+      transparent 34%,
+      var(--art-secondary) 60%,
+      transparent 86%
+    ),
+    radial-gradient(
+      ellipse 43% 64% at 21% 96%,
+      transparent 28%,
+      var(--art-primary) 51%,
+      transparent 81%
+    ),
+    radial-gradient(
+      ellipse 35% 26% at 52% 68%,
+      color-mix(in srgb, var(--art-highlight) 68%, transparent),
+      transparent 88%
+    ),
+    var(--art-base);
+}
+.ambient-art {
+  position: absolute;
+  inset: -2%;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--glow);
+  filter: blur(var(--background-blur));
+}
+[data-background="classic"] .ambient-art {
+  display: none;
+}
+[data-background]:not([data-background="classic"]) .canvas-layout::before,
+[data-background]:not([data-background="classic"]) .ambient-ribbons {
+  display: none;
+}
+.background-model-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 0;
+}
+.background-model-grid .background-art {
+  display: block;
+  height: 52px;
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+.background-model-grid [data-art="classic"] {
+  --light-color: var(--art-primary);
+  background: var(--light-ribbons), #050813;
+}
+.background-colors {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 24px;
+}
+.background-colors .custom-color {
+  margin: 0;
+  gap: 12px;
+}
+.background-colors input[type="color"] {
+  flex: 0 0 50%;
+}
+.background-css {
+  margin: 22px 0;
+  padding: 16px 0;
+  border-block: 1px solid #accfff26;
+}
+.background-css summary {
+  cursor: pointer;
+  min-height: 28px;
+  font-weight: 600;
+}
+.background-css summary small {
+  margin-left: 10px;
+  color: #81d4bd;
+}
+.background-css label {
+  margin: 12px 0 8px;
+}
+.background-css textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 110px;
+  max-height: 240px;
+  padding: 12px;
+  border: 1px solid #a6caff42;
+  border-radius: 10px;
+  background: #091525b3;
+  color: #e2ecfc;
+  font:
+    13px/1.6 Consolas,
+    monospace;
+  overflow-wrap: anywhere;
+}
+.background-css textarea[aria-invalid="true"] {
+  border-color: #f3a5b3;
+}
+.background-css .text-button {
+  min-height: 36px;
+}
+.background-image-settings {
+  margin-top: 24px;
+}

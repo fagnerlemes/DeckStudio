@@ -235,18 +235,48 @@
     0 0 10px #007bff66;
 }
 .deck-canvas .quick-controls button {
-  background: linear-gradient(140deg, #2e5c9080, #10284780);
-  box-shadow: inset 0 1px 2px #d4edff30;
-  border-color: #92caff65;
+  --control-tint: #aab4c2;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--control-tint) 19%, transparent),
+    color-mix(in srgb, var(--control-tint) 7%, transparent)
+  );
+  box-shadow: inset 0 1px 2px #d4edff20;
+  border-color: color-mix(in srgb, var(--control-tint) 38%, transparent);
+  color: #d0d8e3;
+  flex-direction: column;
+  text-align: center;
+  gap: 7px;
+}
+.deck-canvas .quick-controls button[data-state="on"][data-control="audio"] {
+  --control-tint: #66d3a4;
+}
+.deck-canvas
+  .quick-controls
+  button[data-state="on"][data-control="microphone"] {
+  --control-tint: #ec8292;
+}
+.deck-canvas .quick-controls button[data-state="on"][data-control="bluetooth"] {
+  --control-tint: #72aff5;
+}
+.deck-canvas .quick-controls button svg {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  color: var(--control-tint);
+}
+.deck-canvas .quick-controls button span {
+  line-height: 1.25;
+  max-width: 100%;
+}
+.deck-canvas .quick-controls button[data-state="on"] {
+  color: #edf3fc;
 }
 .deck-canvas .controls-widget .widget-footnote {
   display: none;
 }
 .deck-canvas .quick-controls {
   flex: 1;
-}
-.deck-canvas .quick-controls button {
-  flex-direction: row;
 }
 .deck-canvas .now-playing {
   flex: 1;
@@ -1076,9 +1106,6 @@
 }
 .settings-dialog.range-adjusting .range-preview-active small {
   visibility: hidden;
-}
-.deck-canvas .quick-controls button[data-off="true"] svg {
-  color: #ff6b7c;
 }
 .deck-canvas .storage-open {
   position: absolute;
