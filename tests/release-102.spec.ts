@@ -137,8 +137,14 @@ test("storage accepts three rows; drive selection moves to options; browser chro
   ).toBeVisible();
   const collapsed = (await page.locator(".browser-surface").boundingBox())!;
   const widget = (await page.locator(".browser-widget").boundingBox())!;
-  expect(Math.abs(collapsed.y - widget.y)).toBeLessThan(2);
-  expect(Math.abs(collapsed.height - widget.height)).toBeLessThan(2);
+  expect(collapsed.y - widget.y).toBeCloseTo(28, 0);
+  const tab = (await page
+    .getByRole("button", { name: "Mostrar controles do navegador" })
+    .boundingBox())!;
+  expect(tab.y + tab.height).toBeLessThan(collapsed.y);
+  expect(
+    Math.abs(tab.x + tab.width / 2 - widget.x - widget.width / 2),
+  ).toBeLessThan(1);
   expect(
     (await page.locator(".browser-surface").boundingBox())!.height,
   ).toBeGreaterThan(before.height);

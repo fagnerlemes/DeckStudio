@@ -140,6 +140,24 @@ try {
   await expect(page.locator(".widget-browser")).toBeVisible({ timeout: 20000 });
   const loaded = await invoke("load_config");
   expect(path.resolve(loaded.dataDir)).toBe(data);
+  // Exercise the native config serializer as well as the web-only UI tests.
+  await page
+    .getByRole("button", { name: "Adicionar perfil", exact: true })
+    .click();
+  await page.getByLabel("Nome", { exact: true }).fill("Teste Fix 2");
+  await page.getByRole("button", { name: "Ícone Música", exact: true }).click();
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await page.reload();
+  const withProfile = (await invoke("load_config")).config;
+  expect(
+    withProfile.profiles.find((p) => p.id === withProfile.activeProfileId).icon,
+  ).toBe("music");
+  expect(withProfile.profiles[0]).toEqual(loaded.config.profiles[0]);
+  await invoke("save_config", { config: loaded.config });
+  await page.reload();
+  report.checks.push(
+    "Profile icon choice persists through the native config serializer and reload, without changing existing profiles.",
+  );
   const config = loaded.config,
     widget = config.profiles[0].pages[0].widgets.find(
       (w) => w.kind === "browser",
@@ -178,13 +196,18 @@ try {
     report.regions[0].surface.height + 10,
   );
   expect(await web.evaluate(() => performance.timeOrigin)).toBe(startTime);
-  const overlay = browser
-    .contexts()[0]
-    .pages()
-    .find((p) => p.url().includes("browser-exit.html"));
   const collapsedSurface = await page.locator(".browser-surface").boundingBox();
   const collapsedWidget = await page.locator(".browser-widget").boundingBox();
-  expect(Math.abs(collapsedSurface.y - collapsedWidget.y)).toBeLessThan(2);
+  const restoreTab = page.getByRole("button", {
+    name: "Mostrar controles do navegador",
+    exact: true,
+  });
+  const tabBounds = await restoreTab.boundingBox();
+  expect(tabBounds.y + tabBounds.height).toBeLessThan(collapsedSurface.y);
+  expect(collapsedSurface.y - collapsedWidget.y).toBeCloseTo(28, 0);
+  expect(
+    (await invoke("browser_snapshot", { widgetId: widget.id })).exitVisible,
+  ).toBe(false);
   if (process.env.DECK_TEST_VISUAL_COLLAPSED === "1") {
     console.log(JSON.stringify({ visualPreviewPid: child.pid, dir }));
     for (let i = 0; i < 120; i++) {
@@ -192,12 +215,7 @@ try {
       await new Promise((r) => setTimeout(r, 500));
     }
   }
-  await overlay
-    .getByRole("button", {
-      name: "Mostrar controles do navegador",
-      exact: true,
-    })
-    .click({ force: true });
+  await restoreTab.click();
   await expect(page.locator(".browser-toolbar")).toBeVisible();
   await web
     .getByRole("button", { name: "Ampliar vídeo", exact: true })
@@ -280,7 +298,7 @@ try {
     "Native rounded HWND regions match actual surface bounds in normal, collapsed and HTML video fullscreen modes.",
   );
   report.checks.push(
-    "Collapse/expand preserves the loaded native page; native floating restore control works without reserving any header row.",
+    "Collapse/expand preserves the loaded native page; centered restore tab is in the 28px frame above the page, with no native overlay outside fullscreen.",
   );
   report.checks.push(
     "External Edge SMTC is detected and paused/resumed directly; embedded media is absent and keeps playing. Pausing embedded media leaves external player playing.",

@@ -37,6 +37,25 @@ export const icons: Record<string, LucideIcon> = {
   work: BriefcaseBusiness,
   monitor: Monitor,
 };
+export const iconLabels: Record<string, string> = {
+  app: "Aplicativo",
+  palette: "Design",
+  code: "Programação",
+  folder: "Pasta",
+  globe: "Internet",
+  file: "Documento",
+  gamepad: "Games",
+  layers: "Camadas",
+  image: "Imagem",
+  music: "Música",
+  play: "Reproduzir",
+  rocket: "Foguete",
+  sparkles: "Criatividade",
+  terminal: "Terminal",
+  video: "Vídeo",
+  work: "Trabalho",
+  monitor: "Monitor",
+};
 export function Icon({ name, size = 22 }: { name: string; size?: number }) {
   const Component = icons[name] || AppWindow;
   return <Component size={size} strokeWidth={1.7} aria-hidden="true" />;

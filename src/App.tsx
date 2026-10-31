@@ -36,7 +36,7 @@ import {
   type Page,
   type GridRect,
 } from "./model";
-import { Icon } from "./components/Icon";
+import { Icon, icons, iconLabels } from "./components/Icon";
 import Dialog from "./components/Dialog";
 import ButtonEditor from "./components/ButtonEditor";
 import Settings from "./components/Settings";
@@ -105,6 +105,7 @@ export default function App() {
   const [closing, setClosing] = useState(false);
   const [menu, setMenu] = useState<Menu>(null);
   const [name, setName] = useState("");
+  const [profileIcon, setProfileIcon] = useState("layers");
   const [query, setQuery] = useState("");
   const [searchExpanded, setSearchExpanded] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -428,6 +429,7 @@ export default function App() {
   }
   function openName(entity: "profile" | "page", rename = false) {
     setName(rename ? (entity === "profile" ? profile!.name : page!.name) : "");
+    setProfileIcon(entity === "profile" && rename ? profile!.icon : "layers");
     openModal({ type: "name", entity, rename });
   }
   async function execute(button: DeckButton, windowToken?: string) {
@@ -1017,6 +1019,7 @@ export default function App() {
                       }
                       onClick={() => {
                         setName(`${profile.name.slice(0, 52)} (cópia)`);
+                        setProfileIcon(profile.icon);
                         openModal({
                           type: "name",
                           entity: "profile",
@@ -1033,7 +1036,9 @@ export default function App() {
                     onClick={() => openName(menu.scope!, true)}
                   >
                     <Edit3 size={16} />
-                    Renomear {menu.scope === "profile" ? "perfil" : "página"}
+                    {menu.scope === "profile"
+                      ? "Editar perfil"
+                      : "Renomear página"}
                   </button>
                   <button
                     role="menuitem"
@@ -1251,7 +1256,7 @@ export default function App() {
           )}
           {modal?.type === "name" && (
             <Dialog
-              title={`${modal.duplicate ? "Duplicar" : modal.rename ? "Renomear" : "Criar"} ${modal.entity === "profile" ? "perfil" : "página"}`}
+              title={`${modal.duplicate ? "Duplicar" : modal.rename ? (modal.entity === "profile" ? "Editar" : "Renomear") : "Criar"} ${modal.entity === "profile" ? "perfil" : "página"}`}
               close={() => !busy && closeModal()}
             >
               <form
@@ -1264,13 +1269,18 @@ export default function App() {
                       next = {
                         ...config,
                         profiles: config.profiles.map((p) =>
-                          p.id === profile.id ? { ...p, name: name.trim() } : p,
+                          p.id === profile.id
+                            ? { ...p, name: name.trim(), icon: profileIcon }
+                            : p,
                         ),
                       };
                     else {
                       const p = modal.duplicate
-                        ? duplicateProfile(config, profile, name)
-                        : newProfile(name);
+                        ? {
+                            ...duplicateProfile(config, profile, name),
+                            icon: profileIcon,
+                          }
+                        : newProfile(name, profileIcon);
                       next = {
                         ...config,
                         profiles: [...config.profiles, p],
@@ -1329,6 +1339,30 @@ export default function App() {
                     }
                   />
                 </label>
+                {modal.entity === "profile" && (
+                  <fieldset className="profile-icon-picker">
+                    <legend>Ícone do perfil</legend>
+                    <div className="icon-choices">
+                      {Object.keys(icons).map((key) => (
+                        <button
+                          key={key}
+                          type="button"
+                          title={iconLabels[key]}
+                          aria-label={`Ícone ${iconLabels[key]}`}
+                          aria-pressed={profileIcon === key}
+                          className={profileIcon === key ? "chosen" : ""}
+                          disabled={busy}
+                          onClick={() => setProfileIcon(key)}
+                        >
+                          <Icon name={key} />
+                        </button>
+                      ))}
+                    </div>
+                    <p className="field-hint">
+                      {iconLabels[profileIcon] || "Ícone atual"}
+                    </p>
+                  </fieldset>
+                )}
                 {notice?.error && (
                   <p role="alert" className="form-error">
                     {notice.text}

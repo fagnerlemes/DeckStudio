@@ -2,12 +2,20 @@
 
 Este aplicativo tem repositório próprio nesta pasta. As instruções do diretório pai específicas do TelaSync não mudam a raiz nem os arquivos do Deck Studio.
 
-## Patch Fix 1 sobre 1.0.2 — 30/10/2026
+## Patch Fix 2 sobre 1.0.2 — 30/10/2026
+
+- Entrega somente por patch cumulativo, mantendo **1.0.2**, para a base original e a base Fix 1. Pacote em `output/1.0.2-fix2`; base em `releases/1.0.2-fix2`. Preserve as três bases e diferencie por SHA-256 nas futuras atualizações.
+- A restauração dos controles do navegador usa agora uma aba HTML centralizada em uma moldura de 28 px, fora dos limites da WebView filha. Substitui o botão flutuante do Fix 1. A WebView local de saída é usada somente para vídeo em tela cheia.
+- Rodapé transparente aplicado ao componente compartilhado de diálogos. Ícones selecionáveis ao criar, editar e duplicar perfis, sem mudança no esquema de dados.
+- Veja `docs/PATCH-FIX-2-1.0.2.md`, `scripts/build-patch-1.0.2-fix2.ps1` e `scripts/test-patch-1.0.2-fix2.ps1`. Testes nativos e deltas sobre ambas as bases aprovados; instalação real preservada. Não publicar no GitHub sem instrução do usuário.
+- Copiado ao Drive em `Oficial - DeckStudio-1.0.2/Patch Fix 2`, pasta `1mNfaoO3MI3iHUwTnvgiUzebUji9bxapy`: somente patch, guia e hashes. Os três arquivos foram conferidos por SHA-256 e leitura do conector; evidência em `maintenance/drive-1.0.2-fix2-verification.json`.
+
+## Histórico: Patch Fix 1 sobre 1.0.2 — 30/10/2026
 
 - A pedido explícito do usuário, entregar **somente patch**, sem novo instalador completo e sem mudar a versão 1.0.2. Corrige o espaço reservado ao recolher o navegador e o menu cortado nas bordas.
 - Pacote em `output/1.0.2-fix1`; base corrigida em `releases/1.0.2-fix1`. A base original `releases/1.0.2` e os pacotes anteriores permanecem intactos. Futuras atualizações precisam aceitar/distinguir as bases original e Fix 1 por hash, pois ambas têm versão 1.0.2.
 - Ver `docs/PATCH-FIX-1.0.2.md`, scripts `build-patch-1.0.2-fix1.ps1` e `test-patch-1.0.2-fix1.ps1`. A instalação real não foi atualizada. Não publicar no GitHub sem instrução do usuário.
-- O botão restaurar controles reutiliza a WebView local do botão sair de vídeo, com mensagem restrita à origem local. Não sobrepor apenas HTML ao conteúdo nativo: ele ficaria oculto pela janela filha.
+- No Fix 1, o botão restaurar controles reutilizava a WebView local do botão sair de vídeo. O Fix 2 substitui essa abordagem pela aba fora do conteúdo. Não sobrepor apenas HTML ao conteúdo nativo: ele ficaria oculto pela janela filha.
 - Copiado ao Drive em `Oficial - DeckStudio-1.0.2/Patch Fix 1`, pasta `1QsK6jEU4XMdeL-xZqXI8keCjB-LZ5I7w`: somente o patch, guia e hashes. Os três arquivos foram conferidos por SHA-256; evidência em `maintenance/drive-1.0.2-fix1-verification.json`.
 
 ## Candidata local 1.0.2 — 30/10/2026

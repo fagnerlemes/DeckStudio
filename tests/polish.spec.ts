@@ -71,7 +71,7 @@ test("sidebar profile options, aligned search, compact music and two-column blur
     .locator(".sidebar")
     .getByRole("button", { name: "Opções do perfil" })
     .click();
-  await page.getByRole("menuitem", { name: "Renomear perfil" }).click();
+  await page.getByRole("menuitem", { name: "Editar perfil" }).click();
   await page.getByLabel("Nome", { exact: true }).fill("Criação");
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page.locator(".profile-row.selected")).toContainText("Criação");

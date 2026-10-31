@@ -1,5 +1,7 @@
 # Deck Studio
 
+**1.0.2 · Patch Fix 2:** aba do mini navegador fora da página, rodapés dos diálogos sem faixa de fundo e escolha de ícones ao criar/editar/duplicar perfis. Patch cumulativo para a 1.0.2 original ou com Fix 1, mantendo a versão **1.0.2**. [Instruções e validação](docs/PATCH-FIX-2-1.0.2.md) · [Patch Fix 2 no Drive](https://drive.google.com/drive/folders/1mNfaoO3MI3iHUwTnvgiUzebUji9bxapy). Aplicação manual; instalação em uso e pacotes anteriores preservados.
+
 **1.0.2 · Patch Fix 1:** correção do botão de recolher do navegador (sem faixa vazia) e do menu de páginas cortado nas bordas. Entrega somente por patch em `output/1.0.2-fix1`, mantendo a versão **1.0.2** e preservando os pacotes originais. [Instruções e validação](docs/PATCH-FIX-1.0.2.md).
 
 [Patch Fix 1 no Drive](https://drive.google.com/drive/folders/1QsK6jEU4XMdeL-xZqXI8keCjB-LZ5I7w), dentro da pasta oficial 1.0.2. Patch, guia e hashes conferidos; aplicação manual sobre a 1.0.2 original.
