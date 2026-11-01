@@ -85,7 +85,10 @@ export default function DeckCanvas({
     dragRef = useRef<Drag | null>(null);
   const [issues, setIssues] = useState<Record<string, string>>({});
   const [appearanceWidget, setAppearanceWidget] = useState<Widget | null>(null);
-  const [widgetMenu, setWidgetMenu] = useState<Widget | null>(null);
+  const [widgetMenuId, setWidgetMenu] = useState<string | null>(null);
+  // Saving a removal updates the page before its async dialog callback finishes.
+  // Only render options for an item that still exists in the current page.
+  const widgetMenu = page.widgets.find((w) => w.id === widgetMenuId);
   const [hint, setHint] = useState("");
   const [externalSlot, setExternalSlot] = useState<GridRect | null>(null);
   const importing = useRef(false);
@@ -465,7 +468,7 @@ export default function DeckCanvas({
     } else {
       const button = page.buttons.find((b) => b.id === d.id);
       if (button) editButton(button);
-      else setWidgetMenu(page.widgets.find((w) => w.id === d.id) || null);
+      else setWidgetMenu(d.id);
     }
   }
   function keyboard(e: React.KeyboardEvent, id: string) {
@@ -649,7 +652,7 @@ export default function DeckCanvas({
                     gridWidth={rect.w}
                     gridHeight={rect.h}
                     state={state}
-                    resize={() => setWidgetMenu(widget)}
+                    resize={() => setWidgetMenu(widget.id)}
                     organizing={editing}
                     busy={busy}
                     change={(w) =>
@@ -668,12 +671,12 @@ export default function DeckCanvas({
                         aria-label={`Organizar ${widgetCatalog[widget.kind].name}`}
                         {...itemProps(widget.id)}
                         onClick={(e) => {
-                          if (e.detail === 0) setWidgetMenu(widget);
+                          if (e.detail === 0) setWidgetMenu(widget.id);
                         }}
                         onContextMenu={(e) => {
                           e.preventDefault();
                           e.stopPropagation();
-                          setWidgetMenu(widget);
+                          setWidgetMenu(widget.id);
                         }}
                       />
                       {!page.locked?.includes(widget.id) &&
@@ -888,7 +891,7 @@ export default function DeckCanvas({
           )}
           {widgetMenu.kind === "storage" && (
             <StorageDriveChoice
-              widget={page.widgets.find((w) => w.id === widgetMenu.id)!}
+              widget={widgetMenu}
               state={state}
               busy={busy}
               change={(w) =>

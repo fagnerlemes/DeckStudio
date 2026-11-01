@@ -54,6 +54,7 @@ pub struct Entry {
     name: String,
     path: String,
     directory: bool,
+    modified_at: Option<u64>,
 }
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -95,6 +96,11 @@ fn list(value: &str) -> Result<Listing, String> {
             name,
             path: item.path().to_string_lossy().to_string(),
             directory: metadata.is_dir(),
+            modified_at: metadata
+                .modified()
+                .ok()
+                .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|duration| duration.as_millis().min(u64::MAX as u128) as u64),
         });
     }
     entries.sort_by(|a, b| {
@@ -200,6 +206,14 @@ mod tests {
         assert_eq!(listing.entries.len(), 2);
         assert!(listing.entries[0].directory);
         assert_eq!(listing.entries[1].name, "ação.txt");
+        let modified = std::fs::metadata(dir.path().join("ação.txt"))
+            .unwrap()
+            .modified()
+            .unwrap()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as u64;
+        assert_eq!(listing.entries[1].modified_at, Some(modified));
         assert!(listing.parent.is_some());
         assert!(!listing.truncated);
         assert_eq!(

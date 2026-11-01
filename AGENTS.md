@@ -4,6 +4,14 @@ Este aplicativo tem repositório próprio nesta pasta. As instruções do diret�
 
 ## Versão 1.1.0 — 31/10/2026
 
+### Próximo Fix 3 — em preparação, ainda não distribuído
+
+- Correções desta rodada e evidências em `docs/FIX-3-1.1.0-EM-PREPARACAO.md`. Usuário ainda relatava ajustes; código e testes isolados concluídos, pacote final não gerado. Não confundir a fixture debug em `test-results` com distribuição. Rótulo `src/version.ts` ainda Fix 2; promover para Fix 3 ao fechar/compilar a entrega.
+- Corrigida a exceção React ao remover navegador/armazenamento; widget recém-adicionado fora da área fica em organização até encaixar ou cancelar a inclusão. Pastas tem cabeçalho recolhível, busca sempre visível, lista com modificação em largura interna >=520 px e ícones grandes persistidos por widget.
+- Esquema **15**, backup exato `config.v14.backup.json`. Base do próximo delta: **Fix 2**, SHA-256 `43A3CB63831E6443109823073AB7E1D9E832E9F0D2F94CE2DBDFAEC33F9C6F86`, confirmado na instalação atual. Recursos/desinstalador não mudam.
+- Patches novos devem manter somente o par anterior de EXE/desinstalador na instalação, limpando nomes históricos conhecidos **após sucesso e conferência de hashes**. `packaging/patch-backup-cleanup.cs` não percorre subpastas, não remove sensores/coletor/dados e preserva arquivos em uso. Esta política não limpa bases de releases nem arquivos no Drive. Não executar limpeza manual na instalação real como teste.
+- 51 frontend, 57 Rust (um ignorado), seis UI, nativo `native-fix110-3-1793500621649`, limpeza `backup-cleanup-1793500700641`, NSIS/reinício debug `patch110-fix3-restart-1793500816509`: aprovados. Falta compilar e validar o **artefato final** com os novos scripts build/test-patch-1.1.0-fix3. Não instalar automaticamente nem publicar no GitHub.
+
 ### Patch Fix 2 — 31/10/2026
 
 - Mantém **1.1.0**, entrega somente delta para **Fix 1** de hash `48665C9A4AD3BC491AE4630FAB6197B473EF50A6F72D71154C2DAAB0E37C98A7`. `output/1.1.0-fix2` e `releases/1.1.0-fix2`; preserve bases anteriores. Não instalar automaticamente nem publicar no GitHub.

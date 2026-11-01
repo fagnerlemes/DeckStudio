@@ -37,6 +37,9 @@ try {
   expect(await run(fixture.patch,['/S',`/D=${path.dirname(fixture.exe)}`])).toBe(2);
   expect(child.exitCode).toBeNull();
   expect(await hash(fixture.exe)).toBe(fixture.baseHash);
+  for (const name of fixture.cleanupBackupNames || []) {
+    expect(await fs.readFile(path.join(path.dirname(fixture.exe),name),'utf8')).toBe('Old backup fixture');
+  }
   await expect(page.getByRole('dialog',{name:'Adicionar botão'})).toBeVisible();
   report.checks.push('Pending dialog rejects helper and installer without closing app or changing binary.');
   await page.getByRole('button',{name:'Cancelar',exact:true}).click();
@@ -55,6 +58,14 @@ try {
   expect(result).toBe(0);
   expect(await hash(fixture.exe)).toBe(fixture.candidateHash);
   expect(await hash(path.join(path.dirname(fixture.exe),fixture.backupName || 'deck-studio.1.0.2-before-fix6.exe'))).toBe(fixture.baseHash);
+  if(fixture.cleanupBackupNames) {
+    for(const name of fixture.cleanupBackupNames) {
+      await expect(fs.access(path.join(path.dirname(fixture.exe),name))).rejects.toThrow();
+    }
+    expect(await hash(path.join(path.dirname(fixture.exe),fixture.uninstallerBackupName))).toBe(fixture.uninstallerHash);
+    expect(await fs.readFile(path.join(path.dirname(fixture.exe),'unrelated.exe'),'utf8')).toBe('Must remain');
+    report.checks.push('Old backup cleanup happens only after success; current recovery pair and unrelated files are preserved.');
+  }
   expect(child.exitCode).toBe(0);
   browser=null;page=null;const after=await connect();
   expect(after.config).toEqual(before.config);

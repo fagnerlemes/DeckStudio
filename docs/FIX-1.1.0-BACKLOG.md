@@ -1,5 +1,11 @@
 # Fix da 1.1.0 — implementação autorizada
 
+## Rodada após Fix 2 — em preparação
+
+Correções implementadas e validadas localmente: remoção de Navegador/Armazenamento sem tela em branco; alocação obrigatória de widgets novos fora da área; cabeçalho recolhível de Pastas com pesquisa visível; lista com datas de modificação ou ícones grandes; retenção apenas do par anterior de backups na instalação após um patch bem-sucedido. **Ainda sem pacote final e sem alterar a instalação real.** Evidências e próximos passos em [Fix 3 em preparação](FIX-3-1.1.0-EM-PREPARACAO.md).
+
+## Entregas anteriores
+
 Implementação e validação concluídas no **1.1.0 · Patch Fix 1**. Consulte [a documentação da entrega](PATCH-FIX-1-1.1.0.md) para o comportamento final. Os diagnósticos abaixo são históricos e registram o estado anterior à implementação; as indicações de pendência nessa seção não representam o estado atual.
 
 ## Patch Fix 2 — implementação aprovada e integrada

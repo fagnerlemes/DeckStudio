@@ -951,46 +951,46 @@ export function WidgetCard({
           onClick={() => void openComputer()}
         />
       )}
-      <header className="widget-header">
-        <h2>
-          <span className="widget-icon">
-            <WidgetIcon size={28} />
-          </span>
-          {name}
-        </h2>
-        {widget.kind === "network" && !compactNetwork && (
-          <span
-            className="network-ping"
-            title="Ping até 1.1.1.1 · Tempo de ida e volta. Não representa a latência do servidor do jogo. Sem resposta não significa estar desconectado."
-            aria-label={`Latência de rede: ${state.metrics?.latencyMs == null ? "sem resposta" : `${state.metrics.latencyMs} ms`}`}
-          >
-            {state.metrics?.latencyMs == null
-              ? "—"
-              : state.metrics.latencyMs === 0
-                ? "<1"
-                : state.metrics.latencyMs}{" "}
-            <small>ms</small>
-          </span>
-        )}
-        {!["calendar", "media", "browser"].includes(widget.kind) && (
-          <button
-            className="icon-button widget-options"
-            aria-label={`Opções de ${name}`}
-            title={`Opções de ${name}`}
-            onClick={
-              widget.kind === "lighting" && !organizing
-                ? () => setLightingOptions(true)
-                : widget.kind === "games" && !organizing
-                  ? () => setGamesOptions(true)
-                  : widget.kind === "folders" && !organizing
-                    ? () => setFolderOptions(true)
+      {widget.kind !== "folders" && (
+        <header className="widget-header">
+          <h2>
+            <span className="widget-icon">
+              <WidgetIcon size={28} />
+            </span>
+            {name}
+          </h2>
+          {widget.kind === "network" && !compactNetwork && (
+            <span
+              className="network-ping"
+              title="Ping até 1.1.1.1 · Tempo de ida e volta. Não representa a latência do servidor do jogo. Sem resposta não significa estar desconectado."
+              aria-label={`Latência de rede: ${state.metrics?.latencyMs == null ? "sem resposta" : `${state.metrics.latencyMs} ms`}`}
+            >
+              {state.metrics?.latencyMs == null
+                ? "—"
+                : state.metrics.latencyMs === 0
+                  ? "<1"
+                  : state.metrics.latencyMs}{" "}
+              <small>ms</small>
+            </span>
+          )}
+          {!["calendar", "media", "browser"].includes(widget.kind) && (
+            <button
+              className="icon-button widget-options"
+              aria-label={`Opções de ${name}`}
+              title={`Opções de ${name}`}
+              onClick={
+                widget.kind === "lighting" && !organizing
+                  ? () => setLightingOptions(true)
+                  : widget.kind === "games" && !organizing
+                    ? () => setGamesOptions(true)
                     : resize
-            }
-          >
-            <MoreHorizontal size={18} />
-          </button>
-        )}
-      </header>
+              }
+            >
+              <MoreHorizontal size={18} />
+            </button>
+          )}
+        </header>
+      )}
       {widget.kind === "network" && <NetworkConnection state={state} />}
       {widget.kind === "spacer" ? (
         <div className="reserved-space" aria-label="Área livre reservada" />
@@ -1000,6 +1000,7 @@ export function WidgetCard({
           change={change}
           busy={busy || organizing}
           optionsOpen={folderOptions}
+          openOptions={() => setFolderOptions(true)}
           closeOptions={() => setFolderOptions(false)}
           organize={resize}
         />

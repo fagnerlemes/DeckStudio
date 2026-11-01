@@ -73,6 +73,10 @@ pub enum CloseBehavior {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Widget {
     #[serde(default)]
+    pub controls_hidden: bool,
+    #[serde(default)]
+    pub folder_view: FolderView,
+    #[serde(default)]
     pub surface: Surface,
     pub id: String,
     pub kind: WidgetKind,
@@ -85,6 +89,13 @@ pub struct Widget {
     pub media_mode: MediaMode,
     #[serde(default)]
     pub browser: BrowserSettings,
+}
+#[derive(Clone, Copy, Serialize, Deserialize, Debug, Default, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum FolderView {
+    #[default]
+    List,
+    Icons,
 }
 #[derive(Clone, Serialize, Deserialize, Debug)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -327,8 +338,8 @@ pub fn upgrade(config: &mut Config) {
             }
         }
     }
-    if config.schema_version <= 14 {
-        config.schema_version = 14;
+    if config.schema_version <= 15 {
+        config.schema_version = 15;
     }
 }
 
@@ -417,7 +428,7 @@ fn validate_appearance(appearance: &Appearance) -> Result<(), String> {
 }
 pub fn validate(config: &Config) -> Result<(), String> {
     crate::shortcuts::parse(&config.dock_shortcut)?;
-    if config.schema_version != 14 {
+    if config.schema_version != 15 {
         return Err("Esta configuração pertence a outra versão. Atualize o Deck Studio; seus dados foram preservados.".into());
     }
     if config.profiles.is_empty() || config.profiles.len() > 30 {
@@ -595,7 +606,7 @@ pub fn validate(config: &Config) -> Result<(), String> {
 #[cfg(test)]
 pub fn sample() -> Config {
     Config {
-        schema_version: 14,
+        schema_version: 15,
         active_profile_id: "p".into(),
         profiles: vec![Profile {
             appearance: None,
@@ -721,7 +732,7 @@ mod tests {
         let mut c = sample();
         c.schema_version = 99;
         assert!(validate(&c).is_err());
-        c.schema_version = 14;
+        c.schema_version = 15;
         c.active_profile_id = "missing".into();
         assert!(validate(&c).is_err());
     }

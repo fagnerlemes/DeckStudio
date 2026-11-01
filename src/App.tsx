@@ -49,7 +49,7 @@ import ButtonEditor from "./components/ButtonEditor";
 import Settings from "./components/Settings";
 import QuickGuide from "./components/QuickGuide";
 import FitLayoutDialog from "./components/FitLayoutDialog";
-import { WidgetPicker } from "./components/Widgets";
+import { WidgetPicker, widgetCatalog } from "./components/Widgets";
 import { ClosePrompt, SystemActions } from "./components/SystemActions";
 import { useDevices } from "./devices";
 import TitleBar, { WindowDragRegion } from "./components/TitleBar";
@@ -68,6 +68,10 @@ import {
 import { appearanceStyle, AppearanceContext } from "./appearance";
 import CopyItemDialog from "./components/CopyItemDialog";
 import { duplicateProfile, moveProfile } from "./profiles";
+import {
+  cancelWidgetPlacements,
+  pendingWidgetPlacements,
+} from "./widgetPlacement";
 
 type Modal =
   | { type: "button"; button?: DeckButton; slot?: GridRect }
@@ -113,6 +117,7 @@ export default function App() {
   const [guideOpen, setGuideOpen] = useState(false);
   const guideConsidered = useRef(false);
   const [closing, setClosing] = useState(false);
+  const [placementWarning, setPlacementWarning] = useState(false);
   const [menu, setMenu] = useState<Menu>(null);
   const [name, setName] = useState("");
   const [profileIcon, setProfileIcon] = useState("layers");
@@ -194,6 +199,13 @@ export default function App() {
     setNotice({ text: text.replace(/^Error: /, ""), error });
   const profile = config?.profiles.find((p) => p.id === config.activeProfileId);
   const page = profile?.pages.find((p) => p.id === profile.activePageId);
+  const pendingPlacements = session
+    ? pendingWidgetPlacements(session.base, session.draft)
+    : [];
+  const pendingWidgetCount = pendingPlacements.reduce(
+    (n, p) => n + p.widgetIds.length,
+    0,
+  );
   const deviceState = useDevices(page?.widgets || []);
   const applicationStates = useApplications(page);
   const previousFit = page && layoutUndo[page.id]?.at(-1);
@@ -214,7 +226,9 @@ export default function App() {
         !config ||
         busy ||
         editMode ||
-        !!document.querySelector('dialog[open], [data-update-blocked="true"]') ||
+        !!document.querySelector(
+          'dialog[open], [data-update-blocked="true"]',
+        ) ||
         Array.from(
           document.querySelectorAll<HTMLInputElement>(".task-form input"),
         ).some((input) => !!input.value.trim());
@@ -416,10 +430,14 @@ export default function App() {
         } else if (config?.fullscreen) {
           e.preventDefault();
           void fullscreen(false);
-        } else if (editMode)
-          notify(
-            "Use Concluir para salvar ou Cancelar edição para descartar o rascunho.",
-          );
+        } else if (editMode) {
+          e.preventDefault();
+          if (pendingPlacements.length) setPlacementWarning(true);
+          else
+            notify(
+              "Use Concluir para salvar ou Cancelar edição para descartar o rascunho.",
+            );
+        }
       }
       if (e.key === "F11" && !modal) {
         e.preventDefault();
@@ -485,6 +503,11 @@ export default function App() {
   async function conclude(): Promise<boolean> {
     const current = sessionRef.current;
     if (!current || busyRef.current) return false;
+    if (pendingWidgetPlacements(current.base, current.draft).length) {
+      setClosing(false);
+      setPlacementWarning(true);
+      return false;
+    }
     busyRef.current = true;
     setBusy(true);
     try {
@@ -516,6 +539,7 @@ export default function App() {
       const latest = (await api.load()).config;
       if (latest) setConfig(migrateConfig(latest));
       updateSession(null);
+      setPlacementWarning(false);
       setLayoutUndo({});
       setNotice(null);
       setBoardRevision((n) => n + 1);
@@ -1454,16 +1478,110 @@ export default function App() {
               close={closeModal}
               add={async (widget) => {
                 try {
-                  return await commit(
-                    pageConfig((p) => addWidget(p, widget)),
-                    "Widget adicionado",
+                  const next = pageConfig((p) => addWidget(p, widget));
+                  const pending = pendingWidgetPlacements(
+                    sessionRef.current?.base || config,
+                    next,
                   );
+                  if (pending.length && !sessionRef.current) {
+                    setQuery("");
+                    updateSession(beginEdit(config));
+                  }
+                  const added = await commit(next, "Widget adicionado");
+                  if (added && pending.length)
+                    notify(
+                      "Encaixe o novo widget na área do painel antes de concluir.",
+                    );
+                  return added;
                 } catch (error) {
                   notify(String(error), true);
                   return false;
                 }
               }}
             />
+          )}
+          {placementWarning && session && pendingPlacements.length > 0 && (
+            <Dialog
+              title="Encaixe o widget antes de concluir"
+              close={() => setPlacementWarning(false)}
+            >
+              <p>
+                A área extra abaixo do painel é temporária. Mova ou redimensione
+                os quadros para encaixar o novo widget na área original antes de
+                salvar.
+              </p>
+              <ul>
+                {pendingPlacements.flatMap((pending) => {
+                  const target = config.profiles
+                    .flatMap((p) => p.pages)
+                    .find((p) => p.id === pending.pageId)!;
+                  return pending.widgetIds.map((id) => {
+                    const widget = target.widgets.find((w) => w.id === id)!;
+                    return (
+                      <li key={id}>
+                        {widgetCatalog[widget.kind].name} · {pending.pageName}
+                      </li>
+                    );
+                  });
+                })}
+              </ul>
+              <p className="field-hint">
+                Cancelar a inclusão remove apenas os widgets listados. As outras
+                alterações continuam no rascunho.
+              </p>
+              <footer className="dialog-footer">
+                <button
+                  className="secondary"
+                  disabled={busy}
+                  onClick={async () => {
+                    const current = sessionRef.current;
+                    if (!current) return;
+                    const pending = pendingWidgetPlacements(
+                      current.base,
+                      current.draft,
+                    );
+                    if (
+                      await commit(
+                        cancelWidgetPlacements(current.draft, pending),
+                      )
+                    ) {
+                      setPlacementWarning(false);
+                      notify(
+                        "Inclusão cancelada. Suas outras alterações foram mantidas no rascunho.",
+                      );
+                    }
+                  }}
+                >
+                  {pendingWidgetCount === 1
+                    ? "Cancelar inclusão"
+                    : "Cancelar inclusões"}
+                </button>
+                <button
+                  className="primary"
+                  disabled={busy}
+                  onClick={() => {
+                    const current = sessionRef.current,
+                      target = pendingPlacements[0];
+                    if (current && target && page.id !== target.pageId) {
+                      updateSession(
+                        edit(current, {
+                          ...current.draft,
+                          activeProfileId: target.profileId,
+                          profiles: current.draft.profiles.map((p) =>
+                            p.id === target.profileId
+                              ? { ...p, activePageId: target.pageId }
+                              : p,
+                          ),
+                        }),
+                      );
+                    }
+                    setPlacementWarning(false);
+                  }}
+                >
+                  Continuar organizando
+                </button>
+              </footer>
+            </Dialog>
           )}
           {closing && editMode && (
             <Dialog title="Edição em andamento" close={() => setClosing(false)}>
