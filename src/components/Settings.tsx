@@ -1,7 +1,14 @@
 import Select from "./Select";
 import ShortcutField from "./ShortcutField";
 import { useEffect, useRef, useState } from "react";
-import { Monitor, RefreshCw, Palette, Image, Archive } from "lucide-react";
+import {
+  Monitor,
+  RefreshCw,
+  Palette,
+  Image,
+  Archive,
+  BookOpen,
+} from "lucide-react";
 import { materialThemes } from "../appearance";
 import BackgroundSettings from "./BackgroundSettings";
 import { parseBackgroundCss } from "../backgrounds";
@@ -21,6 +28,7 @@ export default function Settings({
   saveError,
   restored,
   preview,
+  openGuide,
 }: {
   config: Config;
   dataDir: string;
@@ -30,6 +38,7 @@ export default function Settings({
   saveError?: string;
   restored: (config: Config) => void;
   preview: (value: Config["appearance"] | null) => void;
+  openGuide: () => void;
 }) {
   const [draft, setDraft] = useState(config);
   const backgroundError = parseBackgroundCss(
@@ -133,6 +142,14 @@ export default function Settings({
                 {label}
               </button>
             ))}
+            <button
+              type="button"
+              disabled={working || busy}
+              onClick={openGuide}
+            >
+              <BookOpen size={20} />
+              Guia rápido
+            </button>
           </nav>
           <div className="settings-body" key={section}>
             {section === "updates" && (

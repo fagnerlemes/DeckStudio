@@ -1,0 +1,25 @@
+import {test,expect} from '@playwright/test';
+test('controlled game readings keep FPS and LAT independent, with capture only in menu',async({page})=>{
+  await page.goto('/tests/fixtures/games.html');
+  const fps=page.locator('.games-fps strong'),lat=page.locator('.games-latency strong');
+  await expect(fps).toHaveText('144');
+  await expect(lat).toHaveText('4,2 ms');
+  await page.evaluate(()=>{const f=(window as any).fixture;f.foreground=null;f.readings[0].renderLatencyMs=null;});
+  await expect(lat).toHaveText('— ms');
+  await expect(fps).toHaveText('144');
+  await page.getByRole('button',{name:'Opções de Jogos'}).click();
+  await page.getByRole('button',{name:'Parar monitoramento',exact:true}).click();
+  await expect(fps).toHaveText('—');
+  await page.getByRole('button',{name:'Iniciar monitoramento',exact:true}).click();
+  await expect(fps).toHaveText('144');
+  const select=page.getByRole('combobox',{name:'Jogo monitorado'});
+  await select.click();
+  await page.getByRole('option',{name:'FixtureGame.exe',exact:true}).click();
+  await page.evaluate(()=>{const f=(window as any).fixture;f.readings.push({pid:43,name:'Other.exe',fps:60,renderLatencyMs:9});f.foreground=43;});
+  await expect(page.getByRole('status')).toHaveText('FixtureGame.exe');
+  await expect(fps).toHaveText('144');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(await page.evaluate(()=>(window as any).commands)).toEqual(['games_stop','games_start']);
+  await page.screenshot({path:'test-results/game-reading.png'});
+});

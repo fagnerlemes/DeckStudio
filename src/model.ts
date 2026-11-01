@@ -20,6 +20,7 @@ export type DeckButton = {
   };
 };
 export type WidgetKind =
+  | "folders"
   | "games"
   | "spacer"
   | "lighting"
@@ -142,7 +143,7 @@ export function initialConfig(): Config {
   ];
   profiles[0].pages[0] = starterPage(profiles[0].pages[0]);
   return {
-    schemaVersion: 13,
+    schemaVersion: 14,
     dockShortcut: "Ctrl+Alt+D",
     activeProfileId: profiles[0].id,
     profiles,
@@ -164,14 +165,14 @@ export function initialConfig(): Config {
 }
 export function migrateConfig(config: Config): Config {
   if (
-    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].includes(config.schemaVersion)
+    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].includes(config.schemaVersion)
   )
     throw new Error(
       "Configuração de uma versão mais recente. Seus dados foram preservados.",
     );
   const next: Config = {
     ...config,
-    schemaVersion: 13,
+    schemaVersion: 14,
     dockShortcut: config.dockShortcut ?? "Ctrl+Alt+D",
     appearance: { ...config.appearance, blur: config.appearance.blur ?? 32 },
     lifecycle: config.lifecycle || {
@@ -249,7 +250,7 @@ export function newWidget(kind: WidgetKind): Widget {
 }
 export function addWidget(page: Page, widget: Widget): Page {
   if (
-    widget.kind !== "spacer" &&
+    !["spacer", "folders"].includes(widget.kind) &&
     page.widgets.some((w) => w.kind === widget.kind)
   )
     throw new Error("Esse widget já foi adicionado nesta página.");

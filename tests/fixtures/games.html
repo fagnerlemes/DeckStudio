@@ -1,0 +1,29 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Controlled Games component test</title></head><body>
+<div id="root"></div>
+<script>
+window.isTauri=true;
+window.fixture={phase:'running',error:'',readings:[{pid:42,name:'FixtureGame.exe',fps:143.7,renderLatencyMs:4.2}],foreground:42};
+window.commands=[];
+window.__TAURI_INTERNALS__={invoke:async(cmd)=>{
+  if(cmd==='games_snapshot')return structuredClone(window.fixture);
+  window.commands.push(cmd);
+  if(cmd==='games_start')window.fixture.phase='running';
+  else if(cmd==='games_stop')window.fixture.phase='stopped';
+  else throw Error('Unexpected test command: '+cmd);
+}};
+</script>
+<script type="module">
+import React,{useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import GamesWidget from '/src/components/GamesWidget.tsx';
+import '/src/styles.css';
+import '/src/docking.css';
+function Fixture(){
+  const [widget,setWidget]=useState({id:'fixture',kind:'games',source:null});
+  const [optionsOpen,setOptions]=useState(false);
+  return React.createElement('article',{className:'widget-card widget-games',style:{width:220,height:280,margin:40}},
+    React.createElement('button',{onClick:()=>setOptions(true)},'Opções de Jogos'),
+    React.createElement(GamesWidget,{widget,change:async(w)=>{setWidget(w);return true},busy:false,optionsOpen,closeOptions:()=>setOptions(false),organize:()=>{}}));
+}
+createRoot(document.getElementById('root')).render(React.createElement(Fixture));
+</script></body></html>

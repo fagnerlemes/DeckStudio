@@ -118,6 +118,7 @@ pub enum MediaMode {
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum WidgetKind {
+    Folders,
     Games,
     Spacer,
     Lighting,
@@ -326,8 +327,8 @@ pub fn upgrade(config: &mut Config) {
             }
         }
     }
-    if config.schema_version <= 13 {
-        config.schema_version = 13;
+    if config.schema_version <= 14 {
+        config.schema_version = 14;
     }
 }
 
@@ -356,7 +357,9 @@ pub fn validate_widget_additions(previous: Option<&Config>, next: &Config) -> Re
                 let old_count = old_page.map_or(0, |p| {
                     p.widgets.iter().filter(|w| w.kind == widget.kind).count()
                 });
-                if widget.kind != WidgetKind::Spacer && count > old_count.max(1) {
+                if !matches!(widget.kind, WidgetKind::Spacer | WidgetKind::Folders)
+                    && count > old_count.max(1)
+                {
                     return Err("Esse widget já foi adicionado nesta página.".into());
                 }
             }
@@ -414,7 +417,7 @@ fn validate_appearance(appearance: &Appearance) -> Result<(), String> {
 }
 pub fn validate(config: &Config) -> Result<(), String> {
     crate::shortcuts::parse(&config.dock_shortcut)?;
-    if config.schema_version != 13 {
+    if config.schema_version != 14 {
         return Err("Esta configuração pertence a outra versão. Atualize o Deck Studio; seus dados foram preservados.".into());
     }
     if config.profiles.is_empty() || config.profiles.len() > 30 {
@@ -517,12 +520,21 @@ pub fn validate(config: &Config) -> Result<(), String> {
                 if widget.tasks.len() > 100 {
                     return Err("Limite de 100 tarefas por widget.".into());
                 }
-                if widget
-                    .source
-                    .as_ref()
-                    .is_some_and(|s| s.len() > 512 || s.chars().any(char::is_control))
-                {
+                if widget.source.as_ref().is_some_and(|s| {
+                    s.len()
+                        > if widget.kind == WidgetKind::Folders {
+                            32760
+                        } else {
+                            512
+                        }
+                        || s.chars().any(char::is_control)
+                }) {
                     return Err("Origem de mídia inválida.".into());
+                }
+                if widget.kind == WidgetKind::Folders {
+                    if let Some(path) = &widget.source {
+                        crate::folders::validate_path(path)?;
+                    }
                 }
                 for task in &widget.tasks {
                     add_id(&task.id)?;
@@ -583,7 +595,7 @@ pub fn validate(config: &Config) -> Result<(), String> {
 #[cfg(test)]
 pub fn sample() -> Config {
     Config {
-        schema_version: 13,
+        schema_version: 14,
         active_profile_id: "p".into(),
         profiles: vec![Profile {
             appearance: None,
@@ -709,7 +721,7 @@ mod tests {
         let mut c = sample();
         c.schema_version = 99;
         assert!(validate(&c).is_err());
-        c.schema_version = 13;
+        c.schema_version = 14;
         c.active_profile_id = "missing".into();
         assert!(validate(&c).is_err());
     }

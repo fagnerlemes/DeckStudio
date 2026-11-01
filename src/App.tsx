@@ -47,6 +47,7 @@ import { Icon, icons, iconLabels } from "./components/Icon";
 import Dialog from "./components/Dialog";
 import ButtonEditor from "./components/ButtonEditor";
 import Settings from "./components/Settings";
+import QuickGuide from "./components/QuickGuide";
 import FitLayoutDialog from "./components/FitLayoutDialog";
 import { WidgetPicker } from "./components/Widgets";
 import { ClosePrompt, SystemActions } from "./components/SystemActions";
@@ -109,6 +110,8 @@ export default function App() {
   const [fatal, setFatal] = useState("");
   const [dataDir, setDataDir] = useState("");
   const [modal, setModal] = useState<Modal>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const guideConsidered = useRef(false);
   const [closing, setClosing] = useState(false);
   const [menu, setMenu] = useState<Menu>(null);
   const [name, setName] = useState("");
@@ -211,7 +214,7 @@ export default function App() {
         !config ||
         busy ||
         editMode ||
-        !!document.querySelector("dialog[open]") ||
+        !!document.querySelector('dialog[open], [data-update-blocked="true"]') ||
         Array.from(
           document.querySelectorAll<HTMLInputElement>(".task-form input"),
         ).some((input) => !!input.value.trim());
@@ -227,7 +230,7 @@ export default function App() {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["open"],
+      attributeFilter: ["open", "data-update-blocked"],
     });
     document.addEventListener("input", sync);
     sync();
@@ -277,6 +280,40 @@ export default function App() {
     const timer = setTimeout(() => setNotice(null), 4000);
     return () => clearTimeout(timer);
   }, [notice]);
+  useEffect(() => {
+    if (!config || guideConsidered.current || modal || busy || editMode) return;
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout>;
+    async function check() {
+      try {
+        const preference = await api.guideState();
+        if (!alive) return;
+        if (preference.hideOnStartup) {
+          guideConsidered.current = true;
+          return;
+        }
+        // Observe visibility only. Never show/unminimize the native window.
+        const visible = await api.panelVisible();
+        if (!alive) return;
+        if (visible && !document.querySelector("dialog[open]")) {
+          guideConsidered.current = true;
+          setGuideOpen(true);
+          return;
+        }
+        timer = setTimeout(check, 750);
+      } catch (e) {
+        if (alive) {
+          guideConsidered.current = true;
+          notify(`Guia rápido: ${String(e)}`, true);
+        }
+      }
+    }
+    void check();
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [!!config, modal, busy, editMode]);
   useLayoutEffect(() => {
     const element = menuRef.current;
     if (!menu || !element) return;
@@ -1470,6 +1507,10 @@ export default function App() {
           )}
           {modal?.type === "settings" && (
             <Settings
+              openGuide={() => {
+                guideConsidered.current = true;
+                setGuideOpen(true);
+              }}
               preview={setPreviewAppearance}
               restored={(next) => {
                 setConfig(next);
@@ -1501,6 +1542,12 @@ export default function App() {
                     next.fullscreen !== config.fullscreen,
                 )
               }
+            />
+          )}
+          {guideOpen && (
+            <QuickGuide
+              shortcut={config.dockShortcut ?? "Ctrl+Alt+D"}
+              close={() => setGuideOpen(false)}
             />
           )}
           {modal?.type === "name" && (

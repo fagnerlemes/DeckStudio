@@ -37,6 +37,19 @@ export type ApplicationState = {
   count: number;
 };
 export const api = {
+  guideState: (): Promise<{ hideOnStartup: boolean }> =>
+    desktop
+      ? invoke("quick_guide_state")
+      : Promise.resolve({
+          hideOnStartup:
+            localStorage.getItem("deck-studio-hide-guide") === "true",
+        }),
+  saveGuide: async (hide: boolean): Promise<void> => {
+    if (desktop) await invoke("set_quick_guide", { hide });
+    else localStorage.setItem("deck-studio-hide-guide", String(hide));
+  },
+  panelVisible: (): Promise<boolean> =>
+    desktop ? invoke("panel_visible") : Promise.resolve(!document.hidden),
   importTargets: (
     paths: string[],
   ): Promise<

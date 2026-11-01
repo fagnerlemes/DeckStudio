@@ -202,7 +202,7 @@ fn validate_backup(bytes: &[u8]) -> Result<Backup, String> {
     let version = value["config"]["schemaVersion"]
         .as_u64()
         .ok_or("Backup sem versão.")?;
-    if !(1..=10).contains(&version) {
+    if !(1..=14).contains(&version) {
         return Err("Backup criado por uma versão incompatível.".into());
     }
     let mut backup: Backup =
@@ -319,6 +319,23 @@ pub fn restore_backup(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn current_and_previous_backups_can_be_imported_without_losing_data() {
+        for version in [10, 11, 12, 13, 14] {
+            let mut config = crate::model::sample();
+            config.schema_version = version;
+            let old = serde_json::to_value(&config.profiles).unwrap();
+            let bytes = serde_json::to_vec(&Backup {
+                format: "deck-studio-backup".into(),
+                version: 1,
+                config,
+            })
+            .unwrap();
+            let parsed = validate_backup(&bytes).unwrap();
+            assert_eq!(parsed.config.schema_version, 14);
+            assert_eq!(serde_json::to_value(parsed.config.profiles).unwrap(), old);
+        }
+    }
     #[test]
     fn backup_rejects_foreign_format_and_invalid_configuration() {
         assert!(validate_backup(br#"{"format":"other","version":1}"#).is_err());

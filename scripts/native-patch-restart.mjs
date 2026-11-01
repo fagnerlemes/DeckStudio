@@ -7,6 +7,9 @@ import { createHash } from 'node:crypto';
 const root=process.cwd(), fixture=JSON.parse(await fs.readFile('test-results/patch-restart-fixture.json','utf8'));
 const data=path.join(fixture.dir,'data'), report={passed:false,dir:fixture.dir,checks:[]};
 await fs.mkdir(data,{recursive:true});
+// Machine preference in the private fixture only; prevents onboarding obscuring
+// the editor used to verify that pending edits block a patch.
+await fs.writeFile(path.join(data,'quick-guide.json'),JSON.stringify({hideOnStartup:true}));
 const env={...process.env,DECK_STUDIO_TEST_DATA_DIR:data,WEBVIEW2_USER_DATA_FOLDER:path.join(fixture.dir,'webview'),WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port=9484'};
 const child=spawn(fixture.exe,[],{env,windowsHide:true});
 let browser,page,isolated=false;

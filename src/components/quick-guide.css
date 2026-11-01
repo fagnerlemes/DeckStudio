@@ -1,0 +1,224 @@
+.desktop-root .dialog.quick-guide-dialog {
+  width: min(1344px, 90vw, calc(86dvh * 16 / 9));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  overflow: hidden;
+  background: #080f1d;
+}
+.desktop-root .dialog.quick-guide-dialog::backdrop {
+  background: #02081480;
+  backdrop-filter: blur(10px);
+}
+.quick-guide-dialog > .dialog-heading {
+  display: none;
+}
+.quick-guide-viewport {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  position: relative;
+}
+.quick-guide {
+  position: absolute;
+  inset: 0;
+  width: 1600px;
+  height: 900px;
+  transform-origin: top left;
+  color: #eef4ff;
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+.quick-guide button {
+  touch-action: manipulation;
+}
+.desktop-root .quick-guide-dialog .quick-guide .choice {
+  font-size: 24px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin: 0;
+  font-weight: 400;
+}
+.quick-guide .choice input {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  margin: 0;
+  flex: none;
+  accent-color: #65cfff;
+}
+.desktop-root .quick-guide-dialog .quick-guide .nav-button {
+  font-size: 23px;
+  min-height: 80px;
+}
+@media (max-width: 899px), (max-height: 549px) {
+  .desktop-root .dialog.quick-guide-dialog {
+    width: min(800px, calc(100vw - 20px));
+    max-height: calc(100dvh - 20px);
+    overflow: auto;
+  }
+  .quick-guide-viewport {
+    aspect-ratio: auto;
+  }
+  .quick-guide {
+    position: relative;
+    width: 100%;
+    height: auto;
+    transform: none !important;
+  }
+  .quick-guide .frame {
+    width: 100%;
+    height: auto;
+    border: 0;
+  }
+  .quick-guide .top {
+    height: 78px;
+    padding: 14px 20px;
+  }
+  .quick-guide .brand {
+    font-size: 20px;
+    gap: 10px;
+  }
+  .quick-guide .brand small {
+    font-size: 12px;
+  }
+  .quick-guide .brand-mark {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+  }
+  .quick-guide .top-end {
+    gap: 12px;
+  }
+  .quick-guide .step {
+    font-size: 16px;
+  }
+  .quick-guide .top-close {
+    width: 44px;
+    height: 44px;
+  }
+  .quick-guide .slides {
+    position: relative;
+    top: auto;
+    height: auto;
+  }
+  .quick-guide .slide {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 15px;
+    padding: 15px 20px 20px;
+  }
+  .quick-guide .copy {
+    padding: 0;
+  }
+  .quick-guide h1 {
+    font-size: 34px;
+    letter-spacing: -1px;
+    margin: 0 0 16px;
+  }
+  .quick-guide .body {
+    font-size: 18px;
+    max-width: none;
+  }
+  .quick-guide .tip {
+    font-size: 15px;
+    margin-top: 18px;
+    max-width: none;
+    gap: 10px;
+  }
+  .quick-guide .tip > .icon {
+    width: 20px;
+    height: 20px;
+  }
+  .quick-guide .scene {
+    align-self: flex-start;
+    transform: scale(var(--scene-scale));
+    transform-origin: top left;
+    margin-bottom: calc(590px * (var(--scene-scale) - 1));
+  }
+  .quick-guide .footer {
+    position: sticky;
+    bottom: 0;
+    height: auto;
+    padding: 14px 20px;
+    gap: 14px;
+    flex-wrap: wrap;
+    background: #0b1729;
+  }
+  .desktop-root .quick-guide-dialog .quick-guide .choice {
+    font-size: 15px;
+    width: 100%;
+    white-space: normal;
+    min-height: 32px;
+  }
+  .quick-guide .choice input {
+    width: 22px;
+    height: 22px;
+  }
+  .quick-guide .actions {
+    margin-left: auto;
+    gap: 8px;
+  }
+  .desktop-root .quick-guide-dialog .quick-guide .nav-button {
+    font-size: 16px;
+    height: 44px;
+    min-height: 44px;
+    min-width: 100px;
+    padding-inline: 12px;
+    border-radius: 12px;
+  }
+  .quick-guide .dots {
+    gap: 7px;
+  }
+  .quick-guide .dot {
+    width: 6px;
+    height: 6px;
+  }
+  .quick-guide .dot.active {
+    width: 16px;
+  }
+  .quick-guide .guide-error {
+    position: static;
+    font-size: 15px;
+    margin: 10px;
+  }
+}
+.quick-guide .top-close {
+  width: 80px;
+  height: 80px;
+}
+.quick-guide .keys kbd {
+  min-width: 85px;
+}
+.quick-guide .keys {
+  gap: 18px;
+}
+.quick-guide .shortcut-disabled {
+  font-size: 30px;
+}
+.quick-guide .guide-error {
+  position: absolute;
+  bottom: 132px;
+  left: 70px;
+  right: 70px;
+  margin: 0;
+  padding: 10px;
+  font-size: 22px;
+  color: #ffb9c4;
+  background: #261324;
+  border-radius: 8px;
+}
+.deck-canvas .add-tile strong span {
+  display: block;
+  font-size: 0.83em;
+  font-weight: 400;
+  margin-top: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .quick-guide button {
+    transition: none;
+  }
+}

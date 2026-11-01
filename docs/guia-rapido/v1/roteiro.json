@@ -1,0 +1,37 @@
+[
+  {
+    "name": "01-boas-vindas",
+    "title": "Bem-vindo ao Deck Studio.",
+    "body": "Aplicativos, informações e controles. Seu espaço de comandos, do seu jeito."
+  },
+  {
+    "name": "02-arrastar-atalho",
+    "title": "Seu atalho, dentro do Deck.",
+    "body": "Arraste um atalho da área de trabalho para um espaço livre. O Deck identifica o destino e cria o botão."
+  },
+  {
+    "name": "03-organizar",
+    "title": "Tudo no seu lugar.",
+    "body": "Em  Organizar , mova os itens e ajuste o tamanho dos widgets. O encaixe mostra onde cada um pode ficar."
+  },
+  {
+    "name": "04-perfis",
+    "title": "Uma rotina. Um perfil.",
+    "body": "Crie espaços para trabalhar, estudar ou jogar. Escolha os ícones, duplique um perfil e organize a ordem da lista."
+  },
+  {
+    "name": "05-personalizacao",
+    "title": "Seu estilo, em cada detalhe.",
+    "body": "Escolha o tema, o fundo e as cores. Ajuste a transparência, os reflexos e o brilho do perfil ou de cada elemento."
+  },
+  {
+    "name": "06-widgets",
+    "title": "O que importa, sempre à vista.",
+    "body": "Acompanhe o computador e tenha música, tarefas, navegador e controles por perto. Adicione só o que faz sentido para você."
+  },
+  {
+    "name": "07-acesso-backup",
+    "title": "Seu Deck, sempre à mão.",
+    "body": "Recolha o programa para liberar a tela e volte pela lingueta lateral ou pelo seu atalho de teclado."
+  }
+]

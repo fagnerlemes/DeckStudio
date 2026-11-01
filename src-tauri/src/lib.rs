@@ -5,7 +5,9 @@ mod browser;
 mod display;
 mod dock_animation;
 mod docking;
+mod folders;
 mod games;
+mod guide;
 mod hardware;
 mod imports;
 mod lifecycle;
@@ -227,6 +229,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updates::Updates::default())
         .manage(docking::Docking::default())
+        .manage(folders::FolderIo::default())
         .on_window_event(|window, event| {
             if window.label() == "return-tab" {
                 if let tauri::WindowEvent::CloseRequested { api, .. } = event {
@@ -327,6 +330,12 @@ pub fn run() {
             let handler: fn(tauri::ipc::Invoke<tauri::Wry>) -> bool = tauri::generate_handler![
                 load_config,
                 save_config,
+                guide::quick_guide_state,
+                guide::set_quick_guide,
+                guide::panel_visible,
+                folders::folder_list,
+                folders::folder_open,
+                folders::folder_choose,
                 shortcuts::shortcut_status,
                 shortcuts::shortcut_capture,
                 execute_action,

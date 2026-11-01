@@ -796,11 +796,13 @@ export default function DeckCanvas({
                 >
                   <button
                     className="add-tile"
-                    aria-label={`Adicionar botão neste espaço ${index + 1}`}
+                    aria-label={`Adicionar botão ou arrastar atalho neste espaço ${index + 1}`}
                     onClick={() => addButton(rect)}
                   >
                     <Plus size={34} />
-                    <strong>Adicionar botão</strong>
+                    <strong>
+                      Adicionar botão <span>ou arrastar atalho</span>
+                    </strong>
                   </button>
                 </div>
               ))}

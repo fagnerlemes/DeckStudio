@@ -119,38 +119,49 @@
   background: #258cff30;
   pointer-events: none;
 }
+.widget-games { container-type: inline-size; }
 .games-body {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  text-align: center;
 }
-.games-values {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  padding-top: 4px;
-}
-.games-values > div {
+.games-fps {
+  flex: 1;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
   min-width: 0;
+  min-height: 0;
+  gap: 4px;
 }
-.games-values span {
+.games-fps > span,
+.games-latency > span {
   color: #bcc7df;
-  font-size: 14px;
+  font-size: 12px;
 }
-.games-values span small {
-  font-size: 10px;
-}
-.games-values strong {
-  font-size: 36px;
+.games-fps > strong {
+  font-size: clamp(42px, 28cqw, 72px);
+  line-height: 1;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -1px;
+  letter-spacing: -1.8px;
 }
-.games-values strong small {
+.games-latency {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 9px;
+  padding-bottom: 6px;
+}
+.games-latency > strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+.games-latency strong small {
   font-size: 13px;
   letter-spacing: 0;
   font-weight: 400;
@@ -164,7 +175,7 @@
 }
 .games-toggle {
   width: 100%;
-  margin-top: auto;
+  margin-block: 16px;
   min-height: 40px;
   font-size: 13px;
 }
@@ -172,9 +183,19 @@
   font-size: 11px;
   color: #a5b6d0;
 }
-.games-body .widget-error {
+.games-dialog .widget-error {
   white-space: normal;
   font-size: 12px;
+}
+.games-dialog .games-current {
+  font-size: 16px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.games-explanation {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.6;
 }
 .canvas-layout .sidebar-overlay {
   position: absolute;

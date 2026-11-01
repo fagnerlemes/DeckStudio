@@ -1,0 +1,25 @@
+{
+  "generatedAt": "2026-11-01T01:34:53.783Z",
+  "format": "1600x900",
+  "slides": [
+    "01-boas-vindas.png",
+    "02-arrastar-atalho.png",
+    "03-organizar.png",
+    "04-perfis.png",
+    "05-personalizacao.png",
+    "06-widgets.png",
+    "07-acesso-backup.png"
+  ],
+  "interactivePreview": true,
+  "checks": [
+    "All seven slides rendered",
+    "Previous/next and keyboard arrows",
+    "Checkbox persisted on reload",
+    "Suppressed guide can be reopened",
+    "1000px window preview",
+    "No browser JavaScript errors"
+  ],
+  "sourcePixelsRegenerated": false,
+  "appOrPackageModified": false,
+  "approvalStatus": "awaiting-user"
+}

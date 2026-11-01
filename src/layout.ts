@@ -20,6 +20,7 @@ export const resizeEdges: ResizeEdge[] = [
 
 // Narrow widgets change composition rather than shrinking all of their text.
 export function widgetMinimum(kind: WidgetKind, width: number) {
+  if (kind === "folders") return { w: 4, h: 4 };
   if (kind === "games") return { w: 4, h: 4 };
   if (kind === "spacer") return { w: 2, h: 2 };
   if (kind === "storage") return { w: 4, h: 3 };
@@ -32,7 +33,7 @@ export function widgetMinimum(kind: WidgetKind, width: number) {
   return { w: 3, h: 3 };
 }
 export function widgetMaximum(kind: WidgetKind | "button") {
-  if (kind === "games") return { w: 8, h: 6 };
+  if (kind === "games") return { w: 4, h: 5 };
   if (kind === "lighting") return { w: 6, h: 7 };
   if (kind === "controls") return { w: 9, h: 4 };
   return { w: COLS, h: 80 };
@@ -176,7 +177,8 @@ export function resizeFromEdge(
 export const overlaps = (a: GridRect, b: GridRect) =>
   a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 export function size(kind: WidgetKind | "button"): Pick<GridRect, "w" | "h"> {
-  if (kind === "games") return { w: 5, h: 5 };
+  if (kind === "folders") return { w: 6, h: 6 };
+  if (kind === "games") return { w: 4, h: 5 };
   if (kind === "spacer") return { w: 4, h: 4 };
   if (kind === "lighting") return { w: 6, h: 7 };
   if (kind === "button") return { w: 3, h: 3 };

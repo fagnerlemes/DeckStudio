@@ -35,11 +35,13 @@ import {
   Lightbulb,
   SquareDashed,
   Gamepad2,
+  FolderOpen,
 } from "lucide-react";
 import { surfaceStyle } from "../appearance";
 import BrowserWidget from "./BrowserWidget";
 import LightingWidget from "./LightingWidget";
 import GamesWidget from "./GamesWidget";
+import FoldersWidget from "./FoldersWidget";
 import Sparkline from "./Sparkline";
 import Dialog from "./Dialog";
 import { SystemActions } from "./SystemActions";
@@ -54,6 +56,12 @@ import { id, newWidget, type Widget, type WidgetKind } from "../model";
 import "./widgets.css";
 
 export const widgetCatalog = {
+  folders: {
+    name: "Pastas",
+    detail: "Navegue por arquivos e subpastas do computador",
+    icon: FolderOpen,
+    color: "#e8c58a",
+  },
   games: {
     name: "Jogos",
     detail: "FPS e latência de renderização do jogo monitorado",
@@ -169,7 +177,9 @@ export function WidgetPicker({
           .filter((kind) => kind !== "cputemp" && kind !== "gputemp")
           .map((kind) => {
             const { name, detail, icon: Icon, color } = widgetCatalog[kind];
-            const added = kind !== "spacer" && existingKinds.includes(kind);
+            const added =
+              !["spacer", "folders"].includes(kind) &&
+              existingKinds.includes(kind);
             return (
               <button
                 className={`widget-option${added ? " already-added" : ""}`}
@@ -904,6 +914,8 @@ export function WidgetCard({
   const { name, icon: WidgetIcon, color } = widgetCatalog[widget.kind];
   const [openingComputer, setOpeningComputer] = useState(false);
   const [lightingOptions, setLightingOptions] = useState(false);
+  const [gamesOptions, setGamesOptions] = useState(false);
+  const [folderOptions, setFolderOptions] = useState(false);
   const [openError, setOpenError] = useState("");
   const compactNetwork =
     widget.kind === "network" && gridWidth <= 5 && gridHeight <= 3;
@@ -968,7 +980,11 @@ export function WidgetCard({
             onClick={
               widget.kind === "lighting" && !organizing
                 ? () => setLightingOptions(true)
-                : resize
+                : widget.kind === "games" && !organizing
+                  ? () => setGamesOptions(true)
+                  : widget.kind === "folders" && !organizing
+                    ? () => setFolderOptions(true)
+                    : resize
             }
           >
             <MoreHorizontal size={18} />
@@ -978,8 +994,20 @@ export function WidgetCard({
       {widget.kind === "network" && <NetworkConnection state={state} />}
       {widget.kind === "spacer" ? (
         <div className="reserved-space" aria-label="Área livre reservada" />
+      ) : widget.kind === "folders" ? (
+        <FoldersWidget
+          widget={widget}
+          change={change}
+          busy={busy || organizing}
+          optionsOpen={folderOptions}
+          closeOptions={() => setFolderOptions(false)}
+          organize={resize}
+        />
       ) : widget.kind === "games" ? (
         <GamesWidget
+          optionsOpen={gamesOptions}
+          closeOptions={() => setGamesOptions(false)}
+          organize={resize}
           widget={widget}
           change={change}
           busy={busy || organizing}

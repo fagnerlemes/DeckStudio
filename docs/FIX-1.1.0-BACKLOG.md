@@ -2,6 +2,54 @@
 
 Implementação e validação concluídas no **1.1.0 · Patch Fix 1**. Consulte [a documentação da entrega](PATCH-FIX-1-1.1.0.md) para o comportamento final. Os diagnósticos abaixo são históricos e registram o estado anterior à implementação; as indicações de pendência nessa seção não representam o estado atual.
 
+## Patch Fix 2 — implementação aprovada e integrada
+
+O usuário aprovou as sete telas e autorizou o patch. Incluiu também Pastas nesta entrega. O guia agora pode ser revisto em Configurações, abre menor que a janela e desfoca o Deck ao fundo. Veja [escopo final](PATCH-FIX-2-1.1.0.md) e [validação](VALIDATION-1.1.0-FIX2.md). Os parágrafos abaixo conservam o briefing original; suas indicações anteriores de espera foram superadas por essa autorização.
+
+Pedido de 31/10/2026, após a entrega do Fix 1: atualizar a indicação de criação de botões para **“Adicionar botão ou arrastar atalho”**, deixando a importação por arraste visível para o usuário.
+
+### Widget Jogos / FPS — composição inspirada no RAM
+
+Pedido adicional de 31/10/2026, referência `codex-clipboard-ef312b59-9e47-4c72-b246-cbb14694da0f.png`:
+
+- Usar o widget RAM mostrado pelo usuário como referência de composição e acabamento, preservando a identidade de vidro do Deck.
+- Exibir **FPS como o número principal, maior e centralizado**, com **LAT menor**, em posição secundária. Preservar o significado atual de LAT de renderização.
+- Levar a faixa de espera/seleção de jogo e os controles de captura para o **menu dos três pontos**. A área principal deve ficar dedicada aos indicadores.
+- No menu, permitir escolher o jogo, iniciar ou retomar a detecção/captura quando não houver jogo captado e parar o monitoramento. O termo “pareamento” usado no pedido refere-se a essa captura do jogo.
+- Limitar o tamanho máximo a **4 colunas × 5 linhas**. Na implementação, adequar também o tamanho inicial e tratar widgets salvos maiores sem deslocar os demais itens.
+
+### Guia rápido de boas-vindas e personalização — carrossel no aplicativo
+
+Pedido adicional de 31/10/2026: oferecer dentro do Deck um manual rápido em carrossel, com mensagem de boas-vindas, principais funções e demonstração de arrastar um atalho da área de trabalho para o painel. Seguir a linguagem das composições de apresentação publicadas no GitHub, cuja fonte local é `docs/presentation-1.0.2/render.mjs`: fundo escuro, realces nas cores do Deck, títulos legíveis e recortes reais da interface. Adaptar a composição à janela; não exibir as imagens longas do README reduzidas até o texto ficar ilegível.
+
+**Prévia visual aprovada em 31/10/2026:** [carrossel horizontal](guia-rapido/v1/previa.html), sete PNGs em 1600 × 900 px e [registro da revisão](guia-rapido/v1/README.md). Integração concluída para o Fix 2. O encerramento “Prévia encerrada” pertence somente à demonstração externa e não aparece no programa.
+
+Roteiro proposto, uma ideia principal por tela:
+
+| Tela | Título | Orientação / demonstração |
+| --- | --- | --- |
+| 1 | Bem-vindo ao Deck Studio | “Seu espaço de comandos. Reúna aplicativos, informações e controles em um painel com a sua identidade.” Visão geral do painel. |
+| 2 | Adicione ou arraste um atalho | “Use Adicionar botão ou arraste um atalho da área de trabalho para um espaço livre no Deck.” Demonstrar origem, arraste e encaixe; incluir pastas e aplicativos. Informar discretamente que o original permanece no Windows. |
+| 3 | Organize o seu espaço | “Em Organizar, mova e redimensione os widgets. Use Espaço reservado para deixar uma área livre.” Mostrar a prévia de encaixe e explicar Ajustar espaços sem executar alterações no painel real durante o guia. |
+| 4 | Separe suas rotinas em perfis | “Crie perfis para trabalhar, jogar ou estudar. Personalize os ícones, duplique um perfil e altere sua ordem pelos três pontos.” Mostrar também os ícones na lateral recolhida. |
+| 5 | Personalize do seu jeito | “Escolha o tema, o fundo e as cores. Ajuste o vidro do perfil ou a aparência de cada botão e widget.” Mostrar prévia, Aplicar/Cancelar e acesso ao CSS de fundo como opção avançada. |
+| 6 | Tenha seus controles por perto | “Adicione os widgets que fazem sentido para você: sistema, rede, música, tarefas, navegador, iluminação e jogos.” Mostrar exemplos reais e indicar que opções e controles ficam nos três pontos. Recursos que exigem ativação devem ser apresentados como opcionais, sem autorizar sensores, captura ou RGB pelo guia. |
+| 7 | Acesse seu Deck e guarde seu painel | “Recolha e restaure pela lingueta ou pelo atalho configurado. Nas Configurações, você também pode exportar um backup.” Mostrar o atalho efetivamente configurado (padrão Ctrl + Alt + D), sem presumir que o usuário manteve o padrão. Ação final: “Começar a usar”. |
+
+Comportamento a implementar:
+
+- Carrossel manual com **Anterior**, **Próximo**, indicador de posição e **Fechar**; sem avanço automático. Suporte a mouse, teclado e touch, com controles confortáveis e foco visível. Não obrigar a percorrer todas as telas.
+- Caixa **“Não mostrar novamente ao abrir”** visível em todas as telas. A escolha deve ser salva de modo persistente, inclusive ao fechar o guia antes da última tela, e preservada nas atualizações comuns.
+- Enquanto a caixa não for marcada, mostrar na abertura visível do programa, no máximo uma vez por execução. Recolher/restaurar o Deck ou trocar de perfil não deve reabrir o guia. Não transformar a inicialização silenciosa na bandeja em abertura da janela.
+- Acrescentar **“Guia rápido”** nas Configurações para reabrir manualmente a qualquer momento, mesmo com a exibição automática desativada. Reabrir manualmente não muda essa preferência.
+- Usar recortes atualizados, títulos e textos em HTML legíveis; demonstrar o arraste sem depender de vídeo externo ou conexão à internet. Respeitar movimento reduzido e manter uma demonstração estática compreensível.
+- A preferência de exibição é global da instalação, não de um perfil. O guia não deve alterar os perfis, executar atalhos, reorganizar itens nem solicitar permissões de recursos por conta própria.
+- Na validação futura: conferir telas menores, legibilidade, navegação, fechamento, persistência da caixa após reabrir/atualizar, acesso pelas Configurações e ausência de interferência da WebView do mini navegador sobre o guia.
+
+O Fix 1 permanece preservado. O Fix 2 reúne esses ajustes, o guia aprovado e Pastas em um novo pacote delta.
+
+## Histórico do Fix 1 entregue
+
 Acrescentados durante a implementação:
 
 - Atalho global configurável para recolher/restaurar: **Ctrl + Alt + D**, escolhido pelo usuário. Win + Alt + D foi testado e recusado pelo Windows com erro 1409 (já registrado). Campo nas Configurações permite trocar ou desativar, validando conflito e preservando o atalho anterior se falhar.

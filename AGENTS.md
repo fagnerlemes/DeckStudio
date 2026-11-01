@@ -4,6 +4,17 @@ Este aplicativo tem repositório próprio nesta pasta. As instruções do diret�
 
 ## Versão 1.1.0 — 31/10/2026
 
+### Patch Fix 2 — 31/10/2026
+
+- Mantém **1.1.0**, entrega somente delta para **Fix 1** de hash `48665C9A4AD3BC491AE4630FAB6197B473EF50A6F72D71154C2DAAB0E37C98A7`. `output/1.1.0-fix2` e `releases/1.1.0-fix2`; preserve bases anteriores. Não instalar automaticamente nem publicar no GitHub.
+- Guia aprovado de sete telas integrado: menor que a janela, backdrop desfocado, Configurações → Guia rápido, preferência global `quick-guide.json` separada do backup. Mostrar uma vez por execução quando o Deck ficar visível; nunca abrir uma inicialização silenciosa. Sem tela “Prévia encerrada”. Arte aprovada em `docs/guia-rapido/v1`; gerador de assets `scripts/prepare-guide-assets.mjs`.
+- **Pastas** permite múltiplas instâncias, pasta inicial persistida em `Widget.source`, navegação local com voltar/subir/início/atualizar/filtro e abertura pelas regras existentes do Windows. I/O fora da thread de UI, até quatro operações e timeout, lista limitada a 1.000 itens. Não oferece exclusão/movimentação nem altera arquivos. Teste final nativo em `native-fix110-2-1793498523466`.
+- Jogos: FPS principal, LAT secundária, status/seleção/iniciar/parar nos três pontos, máximo e inicial 4 × 5; layouts maiores reduzidos no próprio lugar sem mover vizinhos. Texto dos espaços livres “Adicionar botão ou arrastar atalho”. Coletor e significado de LAT inalterados.
+- Esquema **14**, backup exato `config.v13.backup.json`. Corrigido importador que recusava backups acima de 10; agora aceita até 14. Não fazer downgrade manual sobre configuração migrada.
+- Validação: 46 testes frontend, 56 Rust (um ignorado que altera LEDs), 12 cenários UI distintos, nativo de pastas/guia/bandeja/backup, patch e reinício isolados. Touch físico/jogos reais permanecem não retestados. `docs/VALIDATION-1.1.0-FIX2.md` e `docs/PATCH-FIX-2-1.1.0.md` detalham evidências.
+- `scripts/build-patch-1.1.0-fix2.ps1` usa release `--no-bundle`, marca NSS e mantém desinstalador Fix 1 byte a byte; não há mudança de recursos. Patch SHA-256 `033CAA1DB0E6276BFEB35949583D6DAE8835ECD564DA00B973F08483613B8594`, 3.699.864 bytes. Candidata `43A3CB63831E6443109823073AB7E1D9E832E9F0D2F94CE2DBDFAEC33F9C6F86`.
+- Entregue no Drive em **Patch Fix 2**, `1uXR1Yr1_-2rZ1eDvujXY86do2OKf9_4-`, dentro de Oficial - DeckStudio-1.1.0. Apenas patch, guia e hashes, listados pelo conector e conferidos por SHA-256 na pasta sincronizada. Evidência: `maintenance/drive-1.1.0-fix2-verification.json`. Pacotes anteriores preservados; nenhuma publicação GitHub.
+
 ### Patch Fix 1 — 31/10/2026
 
 - Mantém **1.1.0**, entrega somente delta para a original `BE1F54397500C15CB365D58B331E02D6405C87031ACBDC3886C30DB6731CFCAB`. Pacote em `output/1.1.0-fix1`, base em `releases/1.1.0-fix1`. Preserve as bases antigas. Não instalar automaticamente nem publicar no GitHub.
