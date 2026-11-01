@@ -17,3 +17,4 @@ import "./refinements-102.css";
 
 import "./backgrounds.css";
 import "./docking.css";
+import "./update-notice.css";

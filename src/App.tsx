@@ -53,6 +53,8 @@ import { WidgetPicker, widgetCatalog } from "./components/Widgets";
 import { ClosePrompt, SystemActions } from "./components/SystemActions";
 import { useDevices } from "./devices";
 import TitleBar, { WindowDragRegion } from "./components/TitleBar";
+import UpdateNotice from "./components/UpdateNotice";
+import Select from "./components/Select";
 import DeckCanvas from "./components/DeckCanvas";
 import { resolveLayout, free, layoutColumns, type Layout } from "./layout";
 import {
@@ -75,7 +77,7 @@ import {
 
 type Modal =
   | { type: "button"; button?: DeckButton; slot?: GridRect }
-  | { type: "settings" }
+  | { type: "settings"; section?: "updates" }
   | { type: "widgets" }
   | { type: "fit" }
   | { type: "copy"; itemId: string }
@@ -139,6 +141,9 @@ export default function App() {
     null,
   );
   const [monitorLabel, setMonitorLabel] = useState("Monitor principal");
+  const [monitorOptions, setMonitorOptions] = useState<
+    import("./model").Monitor[]
+  >([]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsing, setCollapsing] = useState(false);
   const rail = useRef<HTMLButtonElement>(null);
@@ -363,6 +368,7 @@ export default function App() {
       try {
         const monitors = await api.monitors();
         if (!alive) return;
+        setMonitorOptions(monitors);
         const m =
           monitors.find((m) => m.id === config?.monitor) ||
           monitors.find((m) => m.primary);
@@ -948,6 +954,12 @@ export default function App() {
                   )}
               </div>
               <div className="topbar-actions">
+                <UpdateNotice
+                  disabled={busy}
+                  open={() =>
+                    openModal({ type: "settings", section: "updates" })
+                  }
+                />
                 <button
                   className="icon-button collapse-deck"
                   aria-label="Recolher Deck para a lingueta"
@@ -958,10 +970,49 @@ export default function App() {
                   <ChevronsLeft size={22} />
                 </button>
                 <SystemActions state={deviceState} />
-                <span className="monitor-status">
-                  <Monitor size={16} />
-                  {monitorLabel}
-                </span>
+                <div className="monitor-picker">
+                  <Select
+                    className="monitor-status"
+                    aria-label="Monitor de abertura do Deck"
+                    title={
+                      editMode
+                        ? "Conclua ou cancele a organização antes de trocar de monitor"
+                        : "Escolher onde o Deck deve abrir"
+                    }
+                    disabled={!desktop || busy || editMode}
+                    value={config.monitor || ""}
+                    minMenuWidth={300}
+                    triggerContent={
+                      <>
+                        <Monitor size={16} />
+                        {monitorLabel}
+                      </>
+                    }
+                    onChange={(e) => {
+                      const monitor = e.target.value || null;
+                      if (monitor !== config.monitor && !sessionRef.current)
+                        void commit(
+                          { ...config, monitor },
+                          "Monitor de abertura salvo",
+                          true,
+                        );
+                    }}
+                  >
+                    <option value="">Monitor principal (automático)</option>
+                    {monitorOptions.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name} · {m.width} × {m.height}
+                        {m.primary ? " · Principal" : ""}
+                      </option>
+                    ))}
+                    {config.monitor &&
+                      !monitorOptions.some((m) => m.id === config.monitor) && (
+                        <option value={config.monitor} disabled>
+                          Monitor salvo · desconectado
+                        </option>
+                      )}
+                  </Select>
+                </div>
                 <button
                   className="icon-button"
                   disabled={!desktop || busy}
@@ -1625,6 +1676,7 @@ export default function App() {
           )}
           {modal?.type === "settings" && (
             <Settings
+              initialSection={modal.section}
               openGuide={() => {
                 guideConsidered.current = true;
                 setGuideOpen(true);

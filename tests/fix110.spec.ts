@@ -81,10 +81,20 @@ test("reserved space uses its own material, persists and can restore inheritance
   page,
 }) => {
   await page.goto("/");
-  await page
-    .getByRole("button", { name: "Adicionar widget", exact: true })
-    .click();
-  await page.getByRole("button", { name: /Espaço reservado Uma área/ }).click();
+  // Appearance regression starts with a saved widget. Placement/overflow has
+  // separate coverage in widget-placement.spec.ts.
+  await expect(page.locator(".deck-canvas")).toBeVisible();
+  await page.evaluate(async () => {
+    const path = "/src/model.ts";
+    const { newWidget } = await import(path);
+    const config = JSON.parse(localStorage.getItem("deck-studio-preview")!);
+    const target = config.profiles[0].pages[0];
+    target.buttons = [];
+    target.widgets = [{ ...newWidget("spacer"), id: "appearance-spacer" }];
+    target.layout = { "appearance-spacer": { x: 0, y: 0, w: 4, h: 4 } };
+    localStorage.setItem("deck-studio-preview", JSON.stringify(config));
+  });
+  await page.reload();
   const widget = page.locator(".widget-spacer");
   await widget
     .getByRole("button", { name: "Opções de Espaço reservado", exact: true })
@@ -211,8 +221,14 @@ test("clock shows seconds when its face has room; network ping hides at compact 
   await expect
     .poll(() => page.locator(".clock-seconds").textContent())
     .not.toBe(seconds);
-  await page.locator(".widget-calendar").screenshot({ path: testInfo.outputPath("clock-seconds.png") });
-  expect(await page.locator(".clock-face time").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page
+    .locator(".widget-calendar")
+    .screenshot({ path: testInfo.outputPath("clock-seconds.png") });
+  expect(
+    await page
+      .locator(".clock-face time")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
   await page.evaluate(() => {
     const c = JSON.parse(localStorage.getItem("deck-studio-preview")!),
       p = c.profiles[0].pages[0];

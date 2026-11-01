@@ -1,5 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import type { Config, Monitor, DeckButton } from "./model";
+import { announceUpdate, rememberUpdate } from "./updateNotice";
 export const desktop = isTauri();
 export type Loaded = {
   config: Config | null;
@@ -58,9 +59,15 @@ export const api = {
   collapseDeck: (animate: boolean): Promise<void> =>
     invoke("collapse_deck", { animate }),
   restoreDeck: (): Promise<void> => invoke("restore_deck"),
-  updateState: (): Promise<UpdateStatus> => invoke("update_state"),
-  checkUpdate: (): Promise<UpdateStatus> => invoke("check_update"),
-  downloadUpdate: (): Promise<UpdateStatus> => invoke("download_update"),
+  updateState: (): Promise<UpdateStatus> =>
+    invoke<UpdateStatus>("update_state").then(announceUpdate),
+  checkUpdate: (): Promise<UpdateStatus> =>
+    invoke<UpdateStatus>("check_update").then((status) => {
+      rememberUpdate(status, localStorage);
+      return announceUpdate(status);
+    }),
+  downloadUpdate: (): Promise<UpdateStatus> =>
+    invoke<UpdateStatus>("download_update").then(announceUpdate),
   installUpdate: (): Promise<void> => invoke("install_update"),
   updateGuard: (blocked: boolean): Promise<void> =>
     desktop ? invoke("set_update_blocked", { blocked }) : Promise.resolve(),

@@ -17,10 +17,12 @@ export default function Updates({
   working,
   prepareInstall,
   disabled,
+  refreshOnOpen = false,
 }: {
   working: (busy: boolean) => void;
   prepareInstall: () => Promise<boolean>;
   disabled: boolean;
+  refreshOnOpen?: boolean;
 }) {
   const [status, setStatus] = useState(initial);
   const [error, setError] = useState("");
@@ -36,12 +38,28 @@ export default function Updates({
     if (desktop)
       void api
         .updateState()
-        .then((value) => !disposed && setStatus(value))
+        .then(async (value) => {
+          if (disposed) return;
+          setStatus(value);
+          // A notice restored from yesterday's process has no native download
+          // candidate yet. Revalidate through the official updater on this click.
+          if (
+            refreshOnOpen &&
+            ["idle", "error", "current"].includes(value.phase)
+          ) {
+            setPending(true);
+            try {
+              setStatus(await api.checkUpdate());
+            } finally {
+              if (!disposed) setPending(false);
+            }
+          }
+        })
         .catch((e) => !disposed && setError(String(e)));
     return () => {
       disposed = true;
     };
-  }, []);
+  }, [refreshOnOpen]);
   useEffect(() => {
     working(active || pending);
   }, [active, pending, working]);
@@ -183,8 +201,10 @@ export default function Updates({
         )}
       </div>
       <p className="field-hint">
-        As versões são distribuídas pelo GitHub. Você escolhe quando baixar e
-        instalar.
+        O Deck verifica atualizações em segundo plano na primeira abertura do
+        dia. Quando houver uma nova versão, um botão verde aparece no topo. Você
+        escolhe quando baixar e instalar, e pode verificar manualmente a
+        qualquer momento.
       </p>
     </section>
   );

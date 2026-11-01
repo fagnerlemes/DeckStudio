@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type SelectHTMLAttributes,
+  type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
@@ -12,7 +13,14 @@ import "./select.css";
 
 // Keep native change semantics for the existing controlled forms, while drawing
 // the popup inside its widget/dialog rather than in a Windows-owned window.
-export default function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
+export default function Select({
+  triggerContent,
+  minMenuWidth = 160,
+  ...props
+}: SelectHTMLAttributes<HTMLSelectElement> & {
+  triggerContent?: ReactNode;
+  minMenuWidth?: number;
+}) {
   const native = useRef<HTMLSelectElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const popup = useRef<HTMLDivElement>(null);
@@ -78,7 +86,10 @@ export default function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
       const wanted = Math.min(264, options.length * 40 + 12);
       const down = below >= Math.min(wanted, 100) || below >= above;
       const maxHeight = Math.max(40, Math.min(wanted, down ? below : above));
-      const menuWidth = Math.min(Math.max(b.width / scale, 160), width - 16);
+      const menuWidth = Math.min(
+        Math.max(b.width / scale, minMenuWidth),
+        width - 16,
+      );
       setPosition({
         left:
           Math.max(
@@ -112,7 +123,7 @@ export default function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
       document.removeEventListener("scroll", scroll, true);
       window.removeEventListener("resize", place);
     };
-  }, [open, host, options.length]);
+  }, [open, host, options.length, minMenuWidth]);
   useEffect(() => {
     if (props.disabled) setOpen(false);
   }, [props.disabled]);
@@ -151,6 +162,7 @@ export default function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
         id={props.id}
         className={`deck-select-trigger ${props.className || ""}`}
         disabled={props.disabled}
+        title={props.title}
         role="combobox"
         data-value={options[selected]?.value ?? ""}
         aria-label={props["aria-label"] || label || "Selecionar opção"}
@@ -230,7 +242,9 @@ export default function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
           }
         }}
       >
-        <span>{options[selected]?.label || "Selecione…"}</span>
+        <span>
+          {triggerContent ?? options[selected]?.label ?? "Selecione…"}
+        </span>
         <ChevronDown size={17} />
       </button>
       <select

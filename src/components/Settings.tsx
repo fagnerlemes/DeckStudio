@@ -29,6 +29,7 @@ export default function Settings({
   restored,
   preview,
   openGuide,
+  initialSection = "appearance",
 }: {
   config: Config;
   dataDir: string;
@@ -39,12 +40,13 @@ export default function Settings({
   restored: (config: Config) => void;
   preview: (value: Config["appearance"] | null) => void;
   openGuide: () => void;
+  initialSection?: "appearance" | "updates";
 }) {
   const [draft, setDraft] = useState(config);
   const backgroundError = parseBackgroundCss(
     draft.appearance.backgroundCss,
   ).error;
-  const [section, setSection] = useState("appearance");
+  const [section, setSection] = useState<string>(initialSection);
   const [adjusting, setAdjusting] = useState(false);
   const activeRange = useRef<HTMLLabelElement | null>(null);
   useEffect(() => {
@@ -154,6 +156,7 @@ export default function Settings({
           <div className="settings-body" key={section}>
             {section === "updates" && (
               <Updates
+                refreshOnOpen={initialSection === "updates"}
                 working={setWorking}
                 disabled={busy}
                 prepareInstall={() => save(draft)}
