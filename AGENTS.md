@@ -2,6 +2,14 @@
 
 Este aplicativo tem repositório próprio nesta pasta. As instruções do diretório pai específicas do TelaSync não mudam a raiz nem os arquivos do Deck Studio.
 
+## Patch 1.1.4 — gerado em 01/11/2026
+
+- Usuário autorizou gerar o novo patch após aprovar a aba Sobre e enviar sua assinatura original. Numeração **1.1.4**, delta exclusivo para a **1.1.3 oficial**. Pacote em `output/1.1.4`, base em `releases/1.1.4`. Não foi instalado no Deck real nem publicado no GitHub/Drive nesta etapa.
+- Inclui consulta diária silenciosa, aviso verde de atualização, seletor de monitor no topo compartilhando preferência das Configurações e Sobre com assinatura PNG original/suporte. Sem mudança de esquema ou recursos de sensores/coletor. Fonte da assinatura preservada em `public/branding/by-fagner-lemes.png`.
+- Patch SHA256 `D5B9585C89FB9B9C7B123D182B06F4CA8045D6C1B2E404647FEF0D59DCD33C03`, 1.321.574 bytes. Candidata `47AC7E672B745DACB18F602017F61CE0F2FDC25F65F1CC2F1AF3E57FFEB66FA4`. Guarda exata da base 1.1.3; mantém somente o par anterior `1.1.3-before-1.1.4` após sucesso. Arquivos antigos de distribuição preservados.
+- Build release/NSIS, 57 testes unitários, cinco UI e nativo com três monitores aprovados. Pacote final validado em `patch114-1793534966910`, frontend/backend nativos em `native114-1793535064872`, reinício NSIS com fixture debug em `patch114-restart-1793535087254`. Instalação real/processos/serviço preservados; touch físico não testado. Ver `docs/VALIDATION-1.1.4.md` e `docs/PATCH-1.1.4.md`.
+- Instalador completo gerado em `src-tauri/target/release/bundle/nsis` é intermediário, ainda não entregue/publicado; o feed público continua 1.1.3. Não confundir a geração local do patch com publicação ou atualização automática já disponível.
+
 ## Versão pública 1.1.3 — 01/11/2026
 
 - Usuário autorizou promover a **1.1.0 Fix 3** para **1.1.3**, publicar instalador completo e patch, substituir a apresentação pelo guia aprovado e manter somente a última Release no GitHub. Esta solicitação substitui as restrições históricas de publicação abaixo. Não instalar automaticamente no computador do usuário.

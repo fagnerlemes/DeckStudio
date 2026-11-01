@@ -1,6 +1,6 @@
 # Melhorias do topo — preparadas em 01/11/2026
 
-Implementadas nos fontes após a publicação 1.1.3. Não integram os executáveis já publicados. Nenhum novo número de versão, instalador ou patch foi gerado nesta etapa.
+Registro da preparação após a publicação 1.1.3. **Concluído em 01/11/2026 como patch 1.1.4, baseado na 1.1.3**, após autorização do usuário. Pacote em `output/1.1.4`; evidências finais em `VALIDATION-1.1.4.md` e instruções em `PATCH-1.1.4.md`. As notas abaixo conservam a validação feita durante a implementação. Não houve publicação no GitHub nesta etapa.
 
 ## Atualizações
 
