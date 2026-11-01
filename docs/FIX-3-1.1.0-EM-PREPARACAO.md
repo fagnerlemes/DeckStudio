@@ -1,6 +1,6 @@
-# Deck Studio 1.1.0 — Fix 3 em preparação
+# Deck Studio 1.1.0 — histórico de preparação do Fix 3
 
-Solicitações de 31/10/2026, após o usuário instalar o Fix 2. Implementação e testes isolados concluídos; **pacote final ainda não gerado, instalação real intacta, sem envio ao Drive ou ao GitHub**. O rótulo de desenvolvimento ainda é Fix 2: alterá-lo para Fix 3 antes da compilação de distribuição. Não confundir o patch de teste com uma entrega.
+Solicitações de 31/10/2026, após o usuário instalar o Fix 2. **Geração do pacote final autorizada e concluída:** consulte o [guia da entrega](PATCH-FIX-3-1.1.0.md) e a [validação final](VALIDATION-1.1.0-FIX3.md). O texto abaixo registra o trabalho anterior à geração. O rótulo foi promovido para Fix 3; a instalação real continua intacta.
 
 ## Correções implementadas
 
@@ -46,12 +46,12 @@ Consultadas `design-taste-frontend` (respeitada a exclusão de dashboards/apps) 
 | Apenas uma lista simples | Lista com datas quando couber ou grade de ícones grandes | Adequar a informação e o reconhecimento visual ao tamanho escolhido |
 | Widget novo fora da área podia ser salvo | Aviso com continuar ou cancelar só a inclusão | Impedir a expansão involuntária do painel mantendo o restante do rascunho |
 
-## Preparação do pacote final (pendente)
+## Roteiro usado na preparação do pacote final
 
 1. Fechar o escopo com os testes do usuário; manter somente o patch.
 2. Alterar `src/version.ts` para Fix 3 e compilar release com `npm run tauri -- build --no-bundle`.
 3. Executar `scripts/build-patch-1.1.0-fix3.ps1`. O script exige o rótulo novo, release posterior ao rótulo e base Fix 2 exata; não sobrescreve candidata já arquivada.
-4. Executar `scripts/test-patch-1.1.0-fix3.ps1` sobre o artefato final. Esse teste final ainda não foi executado; os testes de NSIS desta rodada usaram uma fixture debug.
+4. Executar `scripts/test-patch-1.1.0-fix3.ps1` sobre o artefato final. Concluído em `patch110-fix3-1793501412985`, além dos testes de reinício com fixture debug.
 5. Preparar guia e hashes; entregar no Drive em uma nova subpasta **Patch Fix 3**, preservando Fix 2 e anteriores. Não publicar código ou pacotes no GitHub sem pedido.
 
 Fontes reutilizáveis: `packaging/patch-backup-cleanup.cs`, `scripts/test-patch-backup-cleanup.ps1`, `scripts/build-patch110-fix3-restart-fixture.ps1`, `scripts/native-patch-restart.mjs`, `scripts/native-fix110-3.mjs`.

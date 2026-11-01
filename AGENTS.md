@@ -4,13 +4,14 @@ Este aplicativo tem repositório próprio nesta pasta. As instruções do diret�
 
 ## Versão 1.1.0 — 31/10/2026
 
-### Próximo Fix 3 — em preparação, ainda não distribuído
+### Patch Fix 3 — entregue em 31/10/2026
 
-- Correções desta rodada e evidências em `docs/FIX-3-1.1.0-EM-PREPARACAO.md`. Usuário ainda relatava ajustes; código e testes isolados concluídos, pacote final não gerado. Não confundir a fixture debug em `test-results` com distribuição. Rótulo `src/version.ts` ainda Fix 2; promover para Fix 3 ao fechar/compilar a entrega.
+- Geração autorizada pelo usuário; mantém **1.1.0**, rótulo **Fix 3**. Pacote final em `output/1.1.0-fix3`, base em `releases/1.1.0-fix3`. Guia `docs/PATCH-FIX-3-1.1.0.md`, evidências `docs/VALIDATION-1.1.0-FIX3.md`. O documento EM-PREPARACAO conserva o histórico, com indicação da conclusão.
 - Corrigida a exceção React ao remover navegador/armazenamento; widget recém-adicionado fora da área fica em organização até encaixar ou cancelar a inclusão. Pastas tem cabeçalho recolhível, busca sempre visível, lista com modificação em largura interna >=520 px e ícones grandes persistidos por widget.
-- Esquema **15**, backup exato `config.v14.backup.json`. Base do próximo delta: **Fix 2**, SHA-256 `43A3CB63831E6443109823073AB7E1D9E832E9F0D2F94CE2DBDFAEC33F9C6F86`, confirmado na instalação atual. Recursos/desinstalador não mudam.
+- Esquema **15**, backup exato `config.v14.backup.json`. Base aceita por este patch: **Fix 2**, SHA-256 `43A3CB63831E6443109823073AB7E1D9E832E9F0D2F94CE2DBDFAEC33F9C6F86`. Recursos/desinstalador não mudam. A candidata Fix 3 é `09F3880B42F0A04785D506D3ABAE9BA2971CE8DA72282545E9789359F7006F4B`; futuras atualizações devem distinguir as bases por hash.
 - Patches novos devem manter somente o par anterior de EXE/desinstalador na instalação, limpando nomes históricos conhecidos **após sucesso e conferência de hashes**. `packaging/patch-backup-cleanup.cs` não percorre subpastas, não remove sensores/coletor/dados e preserva arquivos em uso. Esta política não limpa bases de releases nem arquivos no Drive. Não executar limpeza manual na instalação real como teste.
-- 51 frontend, 57 Rust (um ignorado), seis UI, nativo `native-fix110-3-1793500621649`, limpeza `backup-cleanup-1793500700641`, NSIS/reinício debug `patch110-fix3-restart-1793500816509`: aprovados. Falta compilar e validar o **artefato final** com os novos scripts build/test-patch-1.1.0-fix3. Não instalar automaticamente nem publicar no GitHub.
+- 51 frontend, 57 Rust (um ignorado), seis UI, nativo `native-fix110-3-1793500621649`, limpeza `backup-cleanup-1793500700641`, NSIS/reinício debug `patch110-fix3-restart-1793500816509`: aprovados. Release compilada e **pacote final** aprovado em `patch110-fix3-1793501412985`. Instalação real e PID 4636 dos sensores preservados. Não instalar automaticamente nem publicar no GitHub.
+- Patch de 1.208.466 bytes, SHA-256 `52CEFAB0155BCA106435CDE3B1A15F1023C133319A4A2E9476E666A6D5F8EE09`. Entregue no Drive: **Oficial - DeckStudio-1.1.0 / Patch Fix 3**, pasta `1BFcv-Lxy91KXX1QkEc4e8vVYg8rvHI5Y`, EXE `1cAV9wYWdR9OkRMy3utMZBEgL3mqLndsX`. Somente patch, guia e hashes; conferidos pelo conector e SHA-256 da pasta sincronizada. Evidência `maintenance/drive-1.1.0-fix3-verification.json`. Fixes anteriores preservados; nenhuma publicação GitHub.
 
 ### Patch Fix 2 — 31/10/2026
 

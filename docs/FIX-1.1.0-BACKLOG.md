@@ -1,8 +1,8 @@
 # Fix da 1.1.0 — implementação autorizada
 
-## Rodada após Fix 2 — em preparação
+## Patch Fix 3 — implementação e pacote concluídos
 
-Correções implementadas e validadas localmente: remoção de Navegador/Armazenamento sem tela em branco; alocação obrigatória de widgets novos fora da área; cabeçalho recolhível de Pastas com pesquisa visível; lista com datas de modificação ou ícones grandes; retenção apenas do par anterior de backups na instalação após um patch bem-sucedido. **Ainda sem pacote final e sem alterar a instalação real.** Evidências e próximos passos em [Fix 3 em preparação](FIX-3-1.1.0-EM-PREPARACAO.md).
+Correções implementadas e validadas: remoção de Navegador/Armazenamento sem tela em branco; alocação obrigatória de widgets novos fora da área; cabeçalho recolhível de Pastas com pesquisa visível; lista com datas de modificação ou ícones grandes; retenção apenas do par anterior de backups na instalação após um patch bem-sucedido. O usuário autorizou gerar o Fix 3; pacote delta sobre Fix 2 concluído, sem alterar a instalação real. Veja [guia](PATCH-FIX-3-1.1.0.md), [validação](VALIDATION-1.1.0-FIX3.md) e [histórico da preparação](FIX-3-1.1.0-EM-PREPARACAO.md).
 
 ## Entregas anteriores
 
