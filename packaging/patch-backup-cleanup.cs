@@ -17,7 +17,7 @@ internal static class PatchBackupCleanup {
     // 0: pruned; 23: invalid/mismatched installation, nothing removed;
     // 24: one or more old backups could not be removed (e.g. locked file).
     static int Main(string[] args) {
-        if (args.Length != 6) return 23;
+        if (args.Length != 6 && args.Length != 7) return 23;
         try {
             string dir = Path.GetFullPath(args[0]);
             if (!Path.IsPathRooted(args[0]) || !Directory.Exists(dir) || !Plain(dir) ||
@@ -30,8 +30,8 @@ internal static class PatchBackupCleanup {
             // Validate the newly installed executable AND the recovery pair before
             // deleting any earlier backup. A failed/partial patch cannot prune.
             if (!HashIs(Path.Combine(dir, "deck-studio.exe"), args[3]) ||
-                !HashIs(Path.Combine(dir, keepExe), args[4]) ||
-                !HashIs(Path.Combine(dir, "uninstall.exe"), args[5]) ||
+                !HashIsAny(Path.Combine(dir, keepExe), args[4]) ||
+                !HashIs(Path.Combine(dir, "uninstall.exe"), args.Length == 7 ? args[6] : args[5]) ||
                 !HashIs(Path.Combine(dir, keepUninstaller), args[5])) return 23;
             bool incomplete = false;
             foreach (string file in Directory.GetFiles(dir, "*.exe", SearchOption.TopDirectoryOnly)) {
@@ -43,5 +43,9 @@ internal static class PatchBackupCleanup {
             }
             return incomplete ? 24 : 0;
         } catch { return 23; }
+    }
+    static bool HashIsAny(string path, string expected) {
+        foreach (string hash in expected.Split('|')) if (HashIs(path, hash)) return true;
+        return false;
     }
 }

@@ -2,6 +2,16 @@
 
 Este aplicativo tem repositório próprio nesta pasta. As instruções do diretório pai específicas do TelaSync não mudam a raiz nem os arquivos do Deck Studio.
 
+## Versão pública 1.1.3 — 01/11/2026
+
+- Usuário autorizou promover a **1.1.0 Fix 3** para **1.1.3**, publicar instalador completo e patch, substituir a apresentação pelo guia aprovado e manter somente a última Release no GitHub. Esta solicitação substitui as restrições históricas de publicação abaixo. Não instalar automaticamente no computador do usuário.
+- Versão alterada no frontend, Cargo e Tauri. Pacotes em `output/1.1.3`, base em `releases/1.1.3`; patch aceita as bases exatas **1.1.0 Fix 2 e Fix 3**. Outras versões usam o instalador completo. A candidata é `FB22D322662C8DC0D6EF73352A3E97F2FD4F1AD557286A24C6AFE8263FF30FAF`.
+- Patch substitui EXE e desinstalador, atualiza DisplayVersion somente quando a pasta corresponde ao registro e preserva o último par `1.1.0-before-1.1.3`. Limpeza aceita a lista explícita de bases e hash separado do novo desinstalador; interface de seis argumentos dos patches antigos continua válida.
+- Publicado `https://github.com/fagnerlemes/DeckStudio/releases/tag/v1.1.3`, ID `430520727`, Latest. Somente essa Release e tag permanecem. Históricos/pacotes locais e do Drive foram preservados. Main público `c2f54a458fc921021f05f4c5d1ce3676f532d14f` contém apenas README, CHANGELOG e sete imagens do guia. Não enviar o Git local ou fontes proprietárias.
+- Publicação feita por tarefa temporária do GitHub Actions (run `41299594920`), pois a conexão do navegador retornava desativada. Branch temporária foi excluída depois do sucesso; nenhuma workflow permaneceu em main. Scripts locais em `maintenance/publish-release-113.*` documentam essa execução específica, não são publicador genérico para reexecutar.
+- Feed `releases/latest/download/latest.json` aponta para o instalador assinado 1.1.3. Verificação anônima dos sete anexos, SHA256, sete imagens, tag/main e ausência da branch temporária em `maintenance/github-1.1.3-verification.json`. Download e assinatura não equivalem a teste de instalação completa: nesta renumeração o instalador foi extraído/inspecionado, sem executar sobre a instalação do usuário.
+- Testes do patch final em `test-results/patch113-1793528703615`, regressão do auxiliar em `backup-cleanup-1793528768944`; assinatura criptográfica e controle negativo aprovados. Recursos e EXE do instalador conferidos por SHA256. Instalação real, processos e serviço preservados. Detalhes em `docs/PUBLICACAO-1.1.3.md`.
+
 ## Versão 1.1.0 — 31/10/2026
 
 ### Patch Fix 3 — entregue em 31/10/2026

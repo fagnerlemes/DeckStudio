@@ -1,0 +1,27 @@
+name: Publicar Deck Studio 1.1.3
+on:
+  push:
+    branches: [publication/1.1.3]
+permissions: {}
+concurrency:
+  group: deck-studio-release-1.1.3
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Obter somente os arquivos públicos da publicação
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin https://github.com/fagnerlemes/DeckStudio.git
+          git fetch --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+      - name: Publicar, verificar downloads e consolidar versões
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .publication/publish.py

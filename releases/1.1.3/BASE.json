@@ -1,0 +1,13 @@
+﻿{
+    "version":  "1.1.3",
+    "edition":  "Publica",
+    "baseVersions":  [
+                         "1.1.0-fix2",
+                         "1.1.0-fix3"
+                     ],
+    "baseSha256":  "43A3CB63831E6443109823073AB7E1D9E832E9F0D2F94CE2DBDFAEC33F9C6F86|09F3880B42F0A04785D506D3ABAE9BA2971CE8DA72282545E9789359F7006F4B",
+    "candidateSha256":  "FB22D322662C8DC0D6EF73352A3E97F2FD4F1AD557286A24C6AFE8263FF30FAF",
+    "uninstallerSha256":  "C6A10AAD1824075FE4FA0886A84FD56BF794B1A1F67A3F888D92111DB5456207",
+    "patchSha256":  "87B9C9CA44EEEC79FADEE7E21044E426FC6F4BE45FB22CA63D84CC29CA03FCB6",
+    "build":  "C:\\Users\\Fagner Lemes\\Documents\\ChatGPT\\Eng Reverse\\DeckStudio\\test-results\\patch110-fix1-build-1793528592698"
+}
