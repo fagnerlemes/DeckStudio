@@ -1,0 +1,46 @@
+DECK STUDIO — INSTALADORES E VERSÕES
+By Fagner Lemes
+
+VERSÃO FINAL ATUAL: 1.1.4 — 01/11/2026
+Pasta: Oficial - DeckStudio-1.1.4
+Drive: https://drive.google.com/drive/folders/1UprPEruB0UGyrH5kmqWmUihFSkf255Qm
+GitHub: https://github.com/fagnerlemes/DeckStudio/releases/tag/v1.1.4
+
+INSTALADOR COMPLETO
+DeckStudio-1.1.4-x64-setup.exe
+Para primeira instalação ou atualização de versões anteriores.
+
+PATCH ATUAL
+DeckStudio-1.1.4-Patch-x64.exe
+Somente para a versão 1.1.3 oficial. O patch verifica a base por hash.
+Outras versões devem utilizar o instalador completo.
+
+Escolha apenas um dos pacotes; não precisa desinstalar.
+Conclua ou cancele edições antes de atualizar. O patch fecha e reabre o Deck
+quando está em execução. Perfis, botões, widgets, layouts, configurações,
+dados locais do navegador e sensores autorizados são preservados.
+
+A pasta contém instruções, assinatura do atualizador, latest.json,
+licenças e hashes SHA256. Downloads públicos e arquivos sincronizados
+foram comparados aos pacotes finais. A assinatura .sig é do atualizador;
+não é um certificado Authenticode do Windows.
+
+NOVIDADES
+- Consulta silenciosa de atualização na primeira abertura do dia.
+- Botão verde no topo quando existe atualização, abrindo as Configurações.
+- Indicador de monitor permite escolher e salvar a tela de abertura.
+- Aba Sobre com versão, assinatura original do criador e contato de suporte.
+
+CANAL DE ATUALIZAÇÕES
+A Release pública e o feed já apontam para 1.1.4.
+Na 1.1.3 e anteriores, use Configurações > Atualizações > Verificar atualizações.
+A consulta diária começa após instalar a 1.1.4; baixar e instalar continuam
+sob escolha do usuário. Não há consulta periódica se ficar aberto de um dia ao outro.
+
+HISTÓRICO
+https://github.com/fagnerlemes/DeckStudio/blob/main/CHANGELOG.md
+O GitHub mantém somente a Release atual. As pastas de distribuição anteriores
+no Drive foram preservadas. Seus guias registram o estado da época.
+
+SUPORTE
+fagner.lemes@gmail.com

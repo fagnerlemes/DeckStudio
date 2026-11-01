@@ -2,15 +2,20 @@
 
 Este aplicativo tem repositório próprio nesta pasta. As instruções do diretório pai específicas do TelaSync não mudam a raiz nem os arquivos do Deck Studio.
 
-## Patch 1.1.4 — gerado em 01/11/2026
+## Versão pública 1.1.4 — 01/11/2026
 
-- Usuário autorizou gerar o novo patch após aprovar a aba Sobre e enviar sua assinatura original. Numeração **1.1.4**, delta exclusivo para a **1.1.3 oficial**. Pacote em `output/1.1.4`, base em `releases/1.1.4`. Não foi instalado no Deck real nem publicado no GitHub/Drive nesta etapa.
+- Usuário aprovou a aba Sobre, confirmou que instalou o patch localmente e está funcional, e autorizou a publicação final no Drive/GitHub. Numeração **1.1.4**, delta exclusivo para a **1.1.3 oficial**. Pacotes completos em `output/1.1.4`, base em `releases/1.1.4`. Não executar novas instalações sobre o Deck real como validação.
 - Inclui consulta diária silenciosa, aviso verde de atualização, seletor de monitor no topo compartilhando preferência das Configurações e Sobre com assinatura PNG original/suporte. Sem mudança de esquema ou recursos de sensores/coletor. Fonte da assinatura preservada em `public/branding/by-fagner-lemes.png`.
 - Patch SHA256 `D5B9585C89FB9B9C7B123D182B06F4CA8045D6C1B2E404647FEF0D59DCD33C03`, 1.321.574 bytes. Candidata `47AC7E672B745DACB18F602017F61CE0F2FDC25F65F1CC2F1AF3E57FFEB66FA4`. Guarda exata da base 1.1.3; mantém somente o par anterior `1.1.3-before-1.1.4` após sucesso. Arquivos antigos de distribuição preservados.
 - Build release/NSIS, 57 testes unitários, cinco UI e nativo com três monitores aprovados. Pacote final validado em `patch114-1793534966910`, frontend/backend nativos em `native114-1793535064872`, reinício NSIS com fixture debug em `patch114-restart-1793535087254`. Instalação real/processos/serviço preservados; touch físico não testado. Ver `docs/VALIDATION-1.1.4.md` e `docs/PATCH-1.1.4.md`.
-- Instalador completo gerado em `src-tauri/target/release/bundle/nsis` é intermediário, ainda não entregue/publicado; o feed público continua 1.1.3. Não confundir a geração local do patch com publicação ou atualização automática já disponível.
+- Instalador completo promovido sem recompilar: SHA256 `CC12C61F276ACDB957EC897E732DC93731153D69E6AEDA4B0818AA0917E95B22`. Assinatura criptográfica, controle negativo, EXE e recursos extraídos conferidos. Instalador completo não executado nesta publicação.
+- Drive: **Oficial - DeckStudio-1.1.4**, pasta `1UprPEruB0UGyrH5kmqWmUihFSkf255Qm`. Sete anexos conferidos por conector e SHA256 da pasta sincronizada. Versões anteriores preservadas; guia da raiz atualizado. Ver `maintenance/drive-1.1.4-verification.json`.
+- GitHub: única Release e Latest `v1.1.4`, ID `430570392`; main/tag `e978925e259adb72ffd1ccab7eb361aa15c821cc`. Sete anexos baixados anonimamente e conferidos; feed já é 1.1.4. Tarefa temporária run `41306646344`, job `124848286631`, concluída e branch removida. Release/tag 1.1.3 retiradas somente após validar a nova; arquivos locais e Drive preservados. Não reexecutar os scripts de publicação específicos como publicador genérico.
+- README público restaura o mockup original antes das sete imagens do guia, com legenda identificando captura 1.0.2 ilustrativa. Main tem somente dez arquivos públicos, sem fontes proprietárias. Evidências em `maintenance/github-1.1.4-verification.json` e `docs/PUBLICACAO-1.1.4.md`.
 
-## Versão pública 1.1.3 — 01/11/2026
+## Histórico: publicação 1.1.3 — 01/11/2026
+
+Estado abaixo registrado na publicação anterior. A 1.1.4 substituiu sua Release, tag e feed; bases e pacotes locais foram preservados.
 
 - Usuário autorizou promover a **1.1.0 Fix 3** para **1.1.3**, publicar instalador completo e patch, substituir a apresentação pelo guia aprovado e manter somente a última Release no GitHub. Esta solicitação substitui as restrições históricas de publicação abaixo. Não instalar automaticamente no computador do usuário.
 - Versão alterada no frontend, Cargo e Tauri. Pacotes em `output/1.1.3`, base em `releases/1.1.3`; patch aceita as bases exatas **1.1.0 Fix 2 e Fix 3**. Outras versões usam o instalador completo. A candidata é `FB22D322662C8DC0D6EF73352A3E97F2FD4F1AD557286A24C6AFE8263FF30FAF`.

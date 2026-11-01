@@ -1,6 +1,6 @@
 # Deck Studio 1.1.4 — validação e entrega, 01/11/2026
 
-Atualização manual solicitada após aprovação da aba Sobre. Versão anterior pública e base exclusiva do delta: **1.1.3**. Sem mudança de esquema, de recursos de sensores/coletor ou dos dados do usuário. GitHub/Drive não foram alterados nesta etapa.
+Atualização manual solicitada após aprovação da aba Sobre. Versão anterior pública e base exclusiva do delta: **1.1.3**. Sem mudança de esquema, de recursos de sensores/coletor ou dos dados do usuário. Este relatório registra a validação inicial. Após o usuário confirmar a instalação local funcional, a publicação final no GitHub e Drive foi concluída em 01/11/2026; ver [PUBLICACAO-1.1.4.md](PUBLICACAO-1.1.4.md).
 
 ## Pacote
 
@@ -10,7 +10,7 @@ Atualização manual solicitada após aprovação da aba Sobre. Versão anterior
 - Candidata 1.1.4: `47AC7E672B745DACB18F602017F61CE0F2FDC25F65F1CC2F1AF3E57FFEB66FA4`.
 - Desinstalador novo: `CACAA67BCC828C92227FEF92B28FD61DA341D225D6F076B699B9CF5C579ADC54`.
 
-Pasta de entrega inclui patch, LEIA-ME, SHA256SUMS e licenças de terceiros. O instalador completo produzido por `npm run package` é intermediário em `src-tauri/target/release/bundle/nsis`; não foi executado, entregue ou publicado. Sua assinatura do atualizador foi gerada pela chave existente. O patch manual não é esse instalador assinado.
+Na validação inicial, a pasta incluía patch, LEIA-ME, SHA256SUMS e licenças de terceiros; o instalador completo produzido por `npm run package` permanecia intermediário em `src-tauri/target/release/bundle/nsis`. Na publicação final ele foi promovido sem recompilação e acompanhado da assinatura e do feed. Não foi executado sobre a instalação do usuário. Sua assinatura do atualizador foi gerada pela chave existente. O patch manual não é esse instalador assinado.
 
 `build-patch-1.1.4.ps1` extrai o EXE do bundle, confere byte a byte após a marca NSS do Tauri, gera o desinstalador em diretório de trabalho antes de qualquer seção de instalação e arquiva a base em `releases/1.1.4`. Delta, auxiliares e NSIS derivam do fluxo 1.1.3. Atualiza DisplayVersion só para a instalação registrada correspondente e mantém o par `1.1.3-before-1.1.4` após conferir os hashes.
 
