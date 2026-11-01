@@ -1,0 +1,112 @@
+.settings-dialog .settings-nav {
+  min-height: 0;
+  overflow-y: auto;
+}
+.about-settings {
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: 920px;
+  min-width: 0;
+  container-type: inline-size;
+  color: var(--studio-ink);
+}
+.about-settings > h3 {
+  margin: 0 0 26px;
+  font-size: 18px;
+}
+.about-product {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.about-mark {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
+  border: 1px solid #a2c6f350;
+  border-radius: 19px;
+  color: #86d2ff;
+  background: linear-gradient(145deg, #28547480, #28244170);
+  box-shadow: inset 0 1px 7px #aadfff30;
+}
+.about-product h4 {
+  margin: 0;
+  font-size: 28px;
+  letter-spacing: -0.7px;
+}
+.about-product p {
+  margin: 5px 0 0;
+  color: var(--studio-muted);
+  font-size: 14px;
+}
+.about-version {
+  margin-left: auto;
+  color: var(--studio-muted);
+  font-size: 14px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.about-description {
+  margin: 24px 0 30px;
+  max-width: 58ch;
+  color: var(--studio-muted);
+  line-height: 1.65;
+  font-size: 15px;
+}
+.about-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+  padding-top: 28px;
+  border-top: 1px solid #a2c6f330;
+}
+.about-details h4 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 18px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.about-signature {
+  display: block;
+  margin: 22px 0 12px;
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  object-fit: contain;
+}
+.about-email {
+  margin: 0 0 18px;
+  user-select: text;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  font-size: 16px;
+}
+.about-support button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.about-copy-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@container (max-width: 620px) {
+  .about-details {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .about-version {
+    width: 100%;
+    margin-left: 0;
+  }
+}

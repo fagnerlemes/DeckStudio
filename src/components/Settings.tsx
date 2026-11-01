@@ -8,6 +8,7 @@ import {
   Image,
   Archive,
   BookOpen,
+  Info,
 } from "lucide-react";
 import { materialThemes } from "../appearance";
 import BackgroundSettings from "./BackgroundSettings";
@@ -16,6 +17,7 @@ import SurfaceControls from "./SurfaceControls";
 import { APP_VERSION } from "../version";
 import Dialog from "./Dialog";
 import Updates from "./Updates";
+import About from "./About";
 import { restoreOriginalTheme } from "../profiles";
 import { api, desktop, type Backup } from "../api";
 import type { Config, Monitor as MonitorInfo } from "../model";
@@ -132,6 +134,7 @@ export default function Settings({
               { id: "system", label: "Tela e inicialização", icon: Monitor },
               { id: "backup", label: "Backup e dados", icon: Archive },
               { id: "updates", label: "Atualizações", icon: RefreshCw },
+              { id: "about", label: "Sobre o programa", icon: Info },
             ].map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
@@ -154,6 +157,7 @@ export default function Settings({
             </button>
           </nav>
           <div className="settings-body" key={section}>
+            {section === "about" && <About />}
             {section === "updates" && (
               <Updates
                 refreshOnOpen={initialSection === "updates"}

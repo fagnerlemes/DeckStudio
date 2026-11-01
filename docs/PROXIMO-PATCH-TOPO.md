@@ -19,6 +19,8 @@ O indicador de monitor agora abre o seletor existente do aplicativo, com opção
 | Atualização acessível apenas nas Configurações | Aviso verde somente quando existe versão nova | Tornar a atualização perceptível sem abrir mensagens automaticamente |
 | Texto estático do monitor | Seletor discreto com o mesmo acabamento do Deck | Acesso direto à preferência existente |
 | Sem novo indicador | Seta fixa, luz circulante na borda e foco visível | Manter o símbolo legível; movimento desativado com preferência de movimento reduzido |
+| Crédito apenas no menu e em Backup e dados | Aba Sobre o programa, assinatura original e suporte | Identificar o criador e disponibilizar o contato em um local próprio |
+| Categorias sem rolagem vertical própria | Categorias roláveis quando necessário | A nova aba não empurra o rodapé em janelas pequenas |
 
 Alvos do aviso e do seletor têm pelo menos 44 px em dispositivos de ponteiro grosso. Capturas revisadas: `test-results/topbar-update-notice.png` e `test-results/topbar-monitor-picker.png`.
 
@@ -29,3 +31,11 @@ Alvos do aviso e do seletor têm pelo menos 44 px em dispositivos de ponteiro gr
 - Dez cenários Playwright aprovados entre `topbar-updates.spec.ts`, `topbar-native-adapter.spec.ts` e `fix110.spec.ts`. A regressão de aparência do espaço reservado foi atualizada para iniciar com widget salvo, separando personalização do fluxo de alocação já coberto por `widget-placement.spec.ts`; passou na repetição isolada.
 - Mouse, teclado, toque emulado, movimento reduzido, persistência, falha de troca de monitor e reabertura do aplicativo cobertos. Comunicação Tauri e monitores simulados nos testes do adaptador; isso não comprova troca física de monitor nem touch físico.
 - Sem alterações no backend Rust, no esquema dos perfis, na instalação real ou nos pacotes públicos/Drive.
+
+## Sobre o programa — adicionado em 01/11/2026
+
+Nova categoria das Configurações com logotipo, descrição breve, versão lida de `APP_VERSION`, criador e contato `fagner.lemes@gmail.com`. Botão de copiar com confirmação acessível e orientação para cópia manual em caso de indisponibilidade. Não envia e-mails.
+
+Assinatura original fornecida pelo usuário em `G:\Meu Drive\by Fagner Lemes.png`, copiada sem edição para `public/branding/by-fagner-lemes.png`. PNG transparente de 405 × 98 px, exibido proporcionalmente até 360 px. SHA256 do original, da cópia e do recurso compilado: `09D6498CDEA9C3C6B2BF4C2CB934D0D39E92FCDD021F09E12FA55D303A9B22E2`.
+
+Build TypeScript/Vite aprovado. Verificação visual e funcional isolada em 1440 × 900, 1280 × 720 com touch emulado e 900 × 650: assinatura carregada, sem transbordamento horizontal, navegação rolável, versão correta, cópia do endereço validada com adaptador de clipboard simulado (sem tocar na área de transferência real), sem erros JavaScript. Capturas `test-results/about-1440.png`, `about-1280.png` e `about-900.png`; roteiro local `test-results/verify-about.mjs`. Nenhum instalador/patch gerado.
