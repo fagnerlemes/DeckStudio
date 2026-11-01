@@ -1,4 +1,5 @@
 import Select from "./Select";
+import ShortcutField from "./ShortcutField";
 import { useEffect, useRef, useState } from "react";
 import { Monitor, RefreshCw, Palette, Image, Archive } from "lucide-react";
 import { materialThemes } from "../appearance";
@@ -291,6 +292,12 @@ export default function Settings({
                 hidden={section !== "system"}
               >
                 <h3>Inicialização e fechamento</h3>
+                <ShortcutField
+                  value={draft.dockShortcut ?? "Ctrl+Alt+D"}
+                  change={(dockShortcut) =>
+                    setDraft({ ...draft, dockShortcut })
+                  }
+                />
                 <label className="check-label">
                   <input
                     type="checkbox"

@@ -4,6 +4,19 @@ Este aplicativo tem repositório próprio nesta pasta. As instruções do diret�
 
 ## Versão 1.1.0 — 31/10/2026
 
+### Patch Fix 1 — 31/10/2026
+
+- Mantém **1.1.0**, entrega somente delta para a original `BE1F54397500C15CB365D58B331E02D6405C87031ACBDC3886C30DB6731CFCAB`. Pacote em `output/1.1.0-fix1`, base em `releases/1.1.0-fix1`. Preserve as bases antigas. Não instalar automaticamente nem publicar no GitHub.
+- Corrige aparência individual de `spacer` e camada do menu de perfis; reordenação por subir/descer; lateral recolhida com ícones de perfis e Configurações; atalho global configurável **Ctrl+Alt+D**; importação OLE de pastas/arquivos/exes/atalhos; ping; segundos quando couber; widget Jogos opcional. Win+Alt+D foi recusado pelo Windows (1409); nunca afirmar que ficou registrado.
+- Esquema **13**, backup exato `config.v12.backup.json`; hotkey é preferência da máquina, preservada na importação de backup. `RegisterHotKey` pertence a thread própria; conflito mantém combinação anterior. Captura de atalho suspende temporariamente sua ação.
+- Jogos usa PresentMon 2.6.0 + `DeckGameMonitor.exe` temporário elevado por sessão, sem serviço permanente. LAT é Present→GPU concluída; não equivale necessariamente ao Alt+R ou à latência total. Nunca derivar LAT de 1000/FPS. Recursos `game-monitor-2.6.0` com novo desinstalador. Sensores existentes não são alterados.
+- Validado: 45 frontend, 51 Rust (um ignorado que altera LEDs), 9 cenários UI, hotkeys reais, OLE, coletor gráfico com seleção e números visíveis, patch com recusas/rollback e reinício isolado. Relatórios: `native-fix110-1793494093837`, `native-games-1793494561276`, `patch110-fix1-1793494722897`, `patch110-fix1-restart-1793494722369` em `test-results`. Jogos reais/Alt+R, GPUs AMD/Intel e touch físico ainda não confirmados.
+- `build-patch-1.1.0-fix1.ps1` usa candidato extraído do NSIS e gera o desinstalador por callback de escrita em pasta de trabalho, encerrando antes das seções de instalação. O instalador completo gerado é intermediário interno, não pacote de entrega. `test-patch-1.1.0-fix1.ps1` usa somente cópias temporárias. Preserve instalação real e serviço.
+- Guia: `docs/PATCH-FIX-1-1.1.0.md`. Diagnósticos anteriores ficaram históricos em `docs/FIX-1.1.0-BACKLOG.md`.
+- Drive: subpasta **Patch Fix 1** dentro de **Oficial - DeckStudio-1.1.0**, ID `138Hr3MDo9i-cG5VmsdWFsB-oAkSuYs9u`. Somente patch, guia e hashes. Patch SHA-256 `75635518E1F049C6C585A0F4167C807E4AEBA006ACE661E190FC98E467B65396`, 1.774.882 bytes. Arquivos anteriores preservados; nenhuma publicação GitHub nesta entrega.
+
+### Publicação original
+
 - Base verificada: 1.0.2 Patch Atual. Entrega nova **1.1.0**, instalador completo e patch delta compatível com a original, Fixes 1–6 e Patch Atual da 1.0.2. Preserve as oito bases antigas e a candidata nova. Não instalar automaticamente nem publicar no GitHub sem nova solicitação; a autorização anterior cobriu somente o Patch Atual 1.0.2.
 - Painel lateral recolhido libera área efetivamente utilizável: canvas passa de 24 para pelo menos 30 colunas, com limite persistível de 48. Interface aceita até 120 botões por página. Teste preencheu a área antiga e adicionou o 13º botão nas colunas novas. Abrir o menu sobreposto não altera o canvas; WebView nativa é ocultada enquanto houver sobreposição.
 - Widget `spacer`, nome **Espaço reservado**, é recurso normal, sem rótulo experimental. Permite múltiplas instâncias, bloqueia ocupação/troca por vizinhos e mantém posição no ajuste automático. Não integrar avatar, ChatGPT ou API. Posicionamento físico do robozinho ainda depende do teste manual do usuário.

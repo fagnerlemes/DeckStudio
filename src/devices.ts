@@ -7,6 +7,7 @@ export type Metrics = {
   connection?: "wifi" | "ethernet" | "mixed" | "other" | "disconnected" | null;
   downloadBps: number | null;
   uploadBps: number | null;
+  latencyMs?: number | null;
   cpu: number | null;
   gpu: number | null;
   ram: number | null;

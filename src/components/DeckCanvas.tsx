@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { Plus, Wrench, LockKeyhole, Copy } from "lucide-react";
 import { toggleLock } from "../editing";
 import { Icon } from "./Icon";
@@ -8,9 +9,12 @@ import { surfaceStyle } from "../appearance";
 import SurfaceDialog from "./SurfaceDialog";
 import BrowserSizeEditor from "./BrowserSizeEditor";
 import type { Page, DeckButton, GridRect, Widget } from "../model";
+import { id } from "../model";
 import type { DeviceState } from "../devices";
 import {
   BASE_ROWS,
+  free,
+  firstFree,
   CELL,
   COLS,
   layoutColumns,
@@ -57,6 +61,7 @@ export default function DeckCanvas({
   context,
   applicationStates,
   copyItem,
+  notify,
 }: {
   page: Page;
   expandedArea?: boolean;
@@ -71,6 +76,7 @@ export default function DeckCanvas({
   context: (e: React.MouseEvent, b?: DeckButton) => void;
   applicationStates: Record<string, ApplicationState>;
   copyItem: (id: string) => void;
+  notify: (message: string, error?: boolean) => void;
 }) {
   const viewport = useRef<HTMLDivElement>(null),
     canvas = useRef<HTMLDivElement>(null);
@@ -81,7 +87,12 @@ export default function DeckCanvas({
   const [appearanceWidget, setAppearanceWidget] = useState<Widget | null>(null);
   const [widgetMenu, setWidgetMenu] = useState<Widget | null>(null);
   const [hint, setHint] = useState("");
-  const layout = resolveLayout(page, expandedArea ? Math.max(30, layoutColumns(page.layout)) : undefined);
+  const [externalSlot, setExternalSlot] = useState<GridRect | null>(null);
+  const importing = useRef(false);
+  const layout = resolveLayout(
+    page,
+    expandedArea ? Math.max(30, layoutColumns(page.layout)) : undefined,
+  );
   const locksFor = (id: string) => [
     ...(page.locked || []),
     ...page.widgets
@@ -100,6 +111,155 @@ export default function DeckCanvas({
       available.height / (rows * CELL),
     ),
   );
+  const currentDrop = useRef({
+    page,
+    busy,
+    editing,
+    query,
+    scale,
+    layout,
+    columns,
+    save,
+    notify,
+  });
+  currentDrop.current = {
+    page,
+    busy,
+    editing,
+    query,
+    scale,
+    layout,
+    columns,
+    save,
+    notify,
+  };
+  useEffect(() => {
+    if (!desktop) return;
+    let disposed = false;
+    let unlisten: (() => void) | undefined;
+    void getCurrentWebview()
+      .onDragDropEvent(async (event) => {
+        if (disposed) return;
+        const payload = event.payload;
+        if (payload.type === "leave") {
+          setExternalSlot(null);
+          return;
+        }
+        const c = currentDrop.current,
+          node = canvas.current;
+        if (
+          !node ||
+          c.busy ||
+          c.editing ||
+          c.query ||
+          importing.current ||
+          document.querySelector("dialog[open], .sidebar-overlay")
+        ) {
+          setExternalSlot(null);
+          return;
+        }
+        const box = node.getBoundingClientRect(),
+          x = payload.position.x / window.devicePixelRatio,
+          y = payload.position.y / window.devicePixelRatio;
+        const rect = {
+          x: Math.max(
+            0,
+            Math.min(
+              c.columns - 3,
+              Math.round((x - box.left) / c.scale / CELL - 1.5),
+            ),
+          ),
+          y: Math.max(0, Math.round((y - box.top) / c.scale / CELL - 1.5)),
+          w: 3,
+          h: 3,
+        };
+        const valid =
+          x >= box.left &&
+          x <= box.right &&
+          y >= box.top &&
+          y <= box.bottom &&
+          free(c.layout, rect, c.columns);
+        setExternalSlot(valid ? rect : null);
+        if (payload.type !== "drop") return;
+        setExternalSlot(null);
+        if (!valid) {
+          c.notify(
+            "Solte em um espaço livre de pelo menos 3 × 3 células.",
+            true,
+          );
+          return;
+        }
+        importing.current = true;
+        setHint("Identificando atalhos…");
+        try {
+          const result = await api.importTargets(payload.paths);
+          if (disposed) return;
+          if (currentDrop.current.page !== c.page || currentDrop.current.busy) {
+            c.notify(
+              "O painel mudou durante a leitura. Arraste novamente para a página desejada.",
+              true,
+            );
+            return;
+          }
+          const buttons = [...c.page.buttons],
+            layout = { ...c.layout };
+          let count = 0;
+          const errors = result
+            .filter((r) => r.error)
+            .map((r) => `${r.path.split(/[\\/]/).pop()}: ${r.error}`);
+          for (const item of result) {
+            if (!item.button) continue;
+            if (buttons.length >= 120) {
+              errors.push("Limite de 120 botões atingido.");
+              break;
+            }
+            const slot =
+              count === 0
+                ? rect
+                : firstFree(layout, { w: 3, h: 3 }, rect.y, c.columns);
+            if (!free(layout, slot, c.columns)) {
+              errors.push("Não há mais espaço livre para os atalhos.");
+              break;
+            }
+            const button = { ...item.button, id: id() };
+            buttons.push(button);
+            layout[button.id] = slot;
+            count++;
+          }
+          if (count && !(await c.save({ ...c.page, buttons, layout }))) {
+            c.notify(
+              "Não foi possível salvar os atalhos. Seus arquivos originais foram preservados.",
+              true,
+            );
+            return;
+          }
+          c.notify(
+            [
+              count
+                ? `${count} ${count === 1 ? "botão criado" : "botões criados"}.`
+                : "",
+              ...errors,
+            ]
+              .filter(Boolean)
+              .join(" "),
+            errors.length > 0,
+          );
+        } catch (error) {
+          if (!disposed) c.notify(String(error), true);
+        } finally {
+          importing.current = false;
+        }
+      })
+      .then((stop) => {
+        if (disposed) stop();
+        else unlisten = stop;
+      })
+      .catch((error) => setHint(String(error)));
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, []);
   useEffect(() => {
     const el = viewport.current!;
     const ro = new ResizeObserver(() =>
@@ -466,6 +626,11 @@ export default function DeckCanvas({
               } as CSSProperties
             }
           >
+            {externalSlot && (
+              <div className="external-drop-slot" style={style(externalSlot)}>
+                Soltar para criar botão
+              </div>
+            )}
             {page.widgets.map((widget) => {
               const resizing = drag?.id === widget.id && !!drag.edge;
               const rect = resizing ? drag.target : layout[widget.id];

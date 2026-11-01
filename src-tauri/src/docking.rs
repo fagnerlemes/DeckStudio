@@ -31,8 +31,18 @@ impl Drop for Busy<'_> {
     }
 }
 pub fn is_docked(app: &tauri::AppHandle) -> bool {
-    app.try_state::<Docking>()
-        .is_some_and(|s| s.busy.load(Ordering::Acquire) || s.docked.lock().is_ok_and(|v| v.is_some()))
+    app.try_state::<Docking>().is_some_and(|s| {
+        s.busy.load(Ordering::Acquire) || s.docked.lock().is_ok_and(|v| v.is_some())
+    })
+}
+pub fn toggle(app: &tauri::AppHandle) -> Result<(), String> {
+    let main = app.get_window("main").ok_or("Janela indisponível")?;
+    if is_docked(app) || !main.is_visible().unwrap_or(false) || main.is_minimized().unwrap_or(false)
+    {
+        return restore(app);
+    }
+    // Keyboard actions are immediate; the click/touch button retains its animation preference.
+    collapse(app, false)
 }
 fn target(app: &tauri::AppHandle) -> Result<Rect, String> {
     let main = app.get_window("main").ok_or("Janela indisponível")?;
@@ -86,7 +96,7 @@ fn collapse(app: &tauri::AppHandle, animate: bool) -> Result<(), String> {
         return Ok(());
     }
     let _busy = Busy(&state.busy);
-    if state.docked.lock().map_err(|e|e.to_string())?.is_some() {
+    if state.docked.lock().map_err(|e| e.to_string())?.is_some() {
         return Ok(());
     }
     let main = app.get_window("main").ok_or("Janela indisponível")?;
@@ -139,7 +149,9 @@ fn collapse(app: &tauri::AppHandle, animate: bool) -> Result<(), String> {
         animate,
     });
     drop(_busy);
-    if state.restore_requested.swap(false, Ordering::AcqRel) { restore(app)?; }
+    if state.restore_requested.swap(false, Ordering::AcqRel) {
+        restore(app)?;
+    }
     Ok(())
 }
 #[tauri::command]

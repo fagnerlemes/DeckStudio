@@ -1,5 +1,18 @@
 import { id, type Config, type Profile } from "./model";
 
+export function moveProfile(
+  config: Config,
+  profileId: string,
+  direction: -1 | 1,
+): Config {
+  const index = config.profiles.findIndex((p) => p.id === profileId);
+  const to = index + direction;
+  if (index < 0 || to < 0 || to >= config.profiles.length) return config;
+  const profiles = [...config.profiles];
+  [profiles[index], profiles[to]] = [profiles[to], profiles[index]];
+  return { ...config, profiles };
+}
+
 /** Regenerate all identities and remap references; no nested state is shared. */
 export function duplicateProfile(
   config: Config,

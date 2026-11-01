@@ -5,7 +5,9 @@ mod browser;
 mod display;
 mod dock_animation;
 mod docking;
+mod games;
 mod hardware;
+mod imports;
 mod lifecycle;
 mod lighting;
 mod media;
@@ -15,6 +17,7 @@ mod metrics;
 mod model;
 mod network;
 mod patch_guard;
+mod shortcuts;
 mod storage;
 mod system;
 mod updates;
@@ -68,7 +71,12 @@ fn save_config(
                 .iter()
                 .flat_map(|p| &p.pages)
                 .flat_map(|p| &p.buttons)
-                .any(|b| b.id == button.id && b.kind == button.kind && b.target == button.target)
+                .any(|b| {
+                    b.id == button.id
+                        && b.kind == button.kind
+                        && b.target == button.target
+                        && b.application == button.application
+                })
         });
         if !unchanged {
             actions::validate_target(button, true)?;
@@ -76,20 +84,43 @@ fn save_config(
     }
     model::validate(&config)?;
     model::validate_widget_additions(store.config.as_ref(), &config)?;
+    let old_shortcut = store
+        .config
+        .as_ref()
+        .map(|c| c.dock_shortcut.clone())
+        .unwrap_or_else(shortcuts::default_shortcut);
+    let shortcut_changed = old_shortcut != config.dock_shortcut;
     let previous = app
         .state::<lifecycle::Autostart>()
         .is_enabled()
         .map_err(|e| e.to_string())?;
     let changed = previous != config.lifecycle.autostart;
+    if shortcut_changed {
+        shortcuts::configure(&app, &config.dock_shortcut)?;
+    }
     if changed {
         if config.lifecycle.autostart {
             app.state::<lifecycle::Autostart>().enable()
         } else {
             app.state::<lifecycle::Autostart>().disable()
         }
-        .map_err(|e| format!("Não foi possível atualizar a inicialização com o Windows: {e}"))?;
+        .map_err(|e| {
+            if shortcut_changed {
+                let _ = shortcuts::configure(&app, &old_shortcut);
+            }
+            format!("Não foi possível atualizar a inicialização com o Windows: {e}")
+        })?;
     }
+    let has_games = config
+        .profiles
+        .iter()
+        .flat_map(|p| &p.pages)
+        .flat_map(|p| &p.widgets)
+        .any(|w| w.kind == model::WidgetKind::Games);
     if let Err(error) = store.save(config) {
+        if shortcut_changed {
+            let _ = shortcuts::configure(&app, &old_shortcut);
+        }
         if changed {
             let rollback = if previous {
                 app.state::<lifecycle::Autostart>().enable()
@@ -103,6 +134,9 @@ fn save_config(
             }
         }
         return Err(error);
+    }
+    if !has_games {
+        games::games_stop(app);
     }
     Ok(())
 }
@@ -225,6 +259,7 @@ pub fn run() {
             let config = store.as_ref().ok().and_then(|s| s.config.clone());
             let geometry_dir = store.as_ref().ok().map(|s| s.dir.clone());
             app.manage(AppState(Mutex::new(store)));
+            app.manage(games::Games::default());
             window_placement::init(app.handle(), geometry_dir);
             app.manage(browser::BrowserState::default());
             lifecycle::setup(app.handle())?;
@@ -248,6 +283,13 @@ pub fn run() {
             hardware::start(app.handle().clone());
             media::start(app.handle());
             applications::start();
+            shortcuts::start(
+                app.handle(),
+                config
+                    .as_ref()
+                    .map(|c| c.dock_shortcut.as_str())
+                    .unwrap_or(shortcuts::DEFAULT),
+            );
             Ok(())
         })
         .invoke_handler(|invoke: tauri::ipc::Invoke<tauri::Wry>| {
@@ -265,6 +307,12 @@ pub fn run() {
                 return true;
             }
             #[cfg(debug_assertions)]
+            if invoke.message.command() == "games_diagnostics" {
+                let diagnostics: fn(tauri::ipc::Invoke<tauri::Wry>) -> bool =
+                    tauri::generate_handler![games::games_diagnostics];
+                return diagnostics(invoke);
+            }
+            #[cfg(debug_assertions)]
             if invoke.message.command() == "docking_diagnostics" {
                 let handler: fn(tauri::ipc::Invoke<tauri::Wry>) -> bool =
                     tauri::generate_handler![docking::docking_diagnostics];
@@ -279,10 +327,16 @@ pub fn run() {
             let handler: fn(tauri::ipc::Invoke<tauri::Wry>) -> bool = tauri::generate_handler![
                 load_config,
                 save_config,
+                shortcuts::shortcut_status,
+                shortcuts::shortcut_capture,
                 execute_action,
                 applications::applications_snapshot,
                 applications::application_windows,
                 pick_target,
+                imports::import_targets,
+                games::games_start,
+                games::games_stop,
+                games::games_snapshot,
                 list_monitors,
                 set_display,
                 display_state,

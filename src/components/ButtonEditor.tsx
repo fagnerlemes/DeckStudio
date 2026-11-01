@@ -202,13 +202,51 @@ export default function ButtonEditor({
             </label>
             <p className="field-hint">
               {button.kind === "application"
-                ? "Selecione o arquivo .exe. Argumentos e scripts ficam para uma próxima versão."
+                ? "Selecione o arquivo .exe ou arraste um atalho do Windows para o painel."
                 : button.kind === "url"
                   ? "O site será aberto no seu navegador padrão."
                   : "O Windows abrirá o destino com o aplicativo padrão."}
             </p>
             {button.kind === "application" && (
               <section className="application-options">
+                {(button.application?.arguments ||
+                  button.application?.workingDirectory) && (
+                  <details className="imported-options">
+                    <summary>Opções preservadas do atalho</summary>
+                    <label>
+                      Argumentos
+                      <input
+                        aria-label="Argumentos do atalho"
+                        maxLength={32760}
+                        value={button.application.arguments || ""}
+                        onChange={(e) =>
+                          patch({
+                            application: {
+                              ...button.application!,
+                              arguments: e.target.value || null,
+                            },
+                          })
+                        }
+                      />
+                    </label>
+                    <label>
+                      Pasta de trabalho
+                      <input
+                        aria-label="Pasta de trabalho do atalho"
+                        maxLength={32760}
+                        value={button.application.workingDirectory || ""}
+                        onChange={(e) =>
+                          patch({
+                            application: {
+                              ...button.application!,
+                              workingDirectory: e.target.value || null,
+                            },
+                          })
+                        }
+                      />
+                    </label>
+                  </details>
+                )}
                 <label>
                   Ao clicar
                   <Select
@@ -217,6 +255,7 @@ export default function ButtonEditor({
                     onChange={(e) =>
                       patch({
                         application: {
+                          ...button.application,
                           mode: e.target.value as
                             "launch" | "activate" | "toggle",
                           appId: button.application?.appId || null,
@@ -302,6 +341,7 @@ export default function ButtonEditor({
                       onClick={() =>
                         patch({
                           application: {
+                            ...button.application,
                             mode: button.application!.mode,
                             appId: null,
                           },

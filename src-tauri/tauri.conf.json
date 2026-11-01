@@ -20,7 +20,7 @@
         "minHeight": 360,
         "visible": false,
         "backgroundColor": "#070e23",
-        "dragDropEnabled": false,
+        "dragDropEnabled": true,
         "decorations": false
       }
     ],
@@ -50,7 +50,8 @@
       }
     },
     "resources": {
-      "sensors/": "sensors-1.0.1/"
+      "sensors/": "sensors-1.0.1/",
+      "game-monitor/": "game-monitor-2.6.0/"
     },
     "createUpdaterArtifacts": true
   },

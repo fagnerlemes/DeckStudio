@@ -25,6 +25,8 @@ import {
   PanelLeftOpen,
   ChevronsLeft,
   Pin,
+  ArrowUp,
+  ArrowDown,
 } from "lucide-react";
 import { listen } from "@tauri-apps/api/event";
 import { api, desktop, type AppWindow } from "./api";
@@ -64,7 +66,7 @@ import {
 } from "./editing";
 import { appearanceStyle, AppearanceContext } from "./appearance";
 import CopyItemDialog from "./components/CopyItemDialog";
-import { duplicateProfile } from "./profiles";
+import { duplicateProfile, moveProfile } from "./profiles";
 
 type Modal =
   | { type: "button"; button?: DeckButton; slot?: GridRect }
@@ -154,7 +156,10 @@ export default function App() {
     if (!sidebarOpen) return;
     sidebar.current?.querySelector<HTMLButtonElement>("button")?.focus();
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
+      if (
+        e.key === "Escape" &&
+        !document.querySelector('dialog[open], [role="menu"]')
+      ) {
         e.preventDefault();
         e.stopImmediatePropagation();
         setSidebarOpen(false);
@@ -400,7 +405,12 @@ export default function App() {
         ...p,
         pages: p.pages.map((pg) => ({
           ...pg,
-          layout: resolveLayout(pg, next.sidebarCollapsed ? Math.max(30, layoutColumns(pg.layout)) : undefined),
+          layout: resolveLayout(
+            pg,
+            next.sidebarCollapsed
+              ? Math.max(30, layoutColumns(pg.layout))
+              : undefined,
+          ),
           locked: (pg.locked || []).filter((key) =>
             [...pg.buttons, ...pg.widgets].some((item) => item.id === key),
           ),
@@ -662,16 +672,53 @@ export default function App() {
             />
           </svg>
           {collapsed && (
-            <button
-              ref={rail}
+            <nav
               className="sidebar-rail"
-              aria-label="Abrir painel lateral"
-              aria-expanded={sidebarOpen}
-              aria-controls="deck-sidebar"
-              onClick={() => setSidebarOpen(!sidebarOpen)}
+              aria-label="Acesso rápido aos perfis"
+              inert={sidebarOpen}
+              aria-hidden={sidebarOpen || undefined}
             >
-              <PanelLeftOpen size={20} />
-            </button>
+              <button
+                ref={rail}
+                aria-label="Abrir painel lateral"
+                title="Abrir painel lateral"
+                aria-expanded={sidebarOpen}
+                aria-controls="deck-sidebar"
+                onClick={() => setSidebarOpen(!sidebarOpen)}
+              >
+                <PanelLeftOpen size={20} />
+              </button>
+              <div className="rail-profiles">
+                {config.profiles.map((p) => (
+                  <button
+                    key={p.id}
+                    aria-label={p.name}
+                    title={p.name}
+                    aria-current={p.id === profile.id ? "page" : undefined}
+                    disabled={busy || editMode}
+                    onClick={() => {
+                      setSidebarOpen(false);
+                      setQuery("");
+                      void commit({ ...config, activeProfileId: p.id });
+                    }}
+                  >
+                    <Icon name={p.icon} />
+                  </button>
+                ))}
+              </div>
+              <button
+                className="rail-settings"
+                aria-label="Configurações"
+                title="Configurações"
+                disabled={busy || editMode}
+                onClick={() => {
+                  setSidebarOpen(false);
+                  openModal({ type: "settings" });
+                }}
+              >
+                <Settings2 size={20} />
+              </button>
+            </nav>
           )}
           {collapsed && sidebarOpen && (
             <button
@@ -1029,6 +1076,7 @@ export default function App() {
                 </button>
               </div>
               <DeckCanvas
+                notify={notify}
                 expandedArea={collapsed}
                 key={`${page.id}-${boardRevision}`}
                 page={page}
@@ -1175,6 +1223,43 @@ export default function App() {
                 </>
               ) : menu.scope ? (
                 <>
+                  {menu.scope === "profile" &&
+                    ([-1, 1] as const).map((direction) => (
+                      <button
+                        key={direction}
+                        role="menuitem"
+                        disabled={
+                          editMode ||
+                          busy ||
+                          config.profiles.findIndex(
+                            (p) => p.id === profile.id,
+                          ) +
+                            direction <
+                            0 ||
+                          config.profiles.findIndex(
+                            (p) => p.id === profile.id,
+                          ) +
+                            direction >=
+                            config.profiles.length
+                        }
+                        onClick={() => {
+                          setMenu(null);
+                          void commit(
+                            moveProfile(config, profile.id, direction),
+                            "Ordem dos perfis salva",
+                          );
+                        }}
+                      >
+                        {direction === -1 ? (
+                          <ArrowUp size={16} />
+                        ) : (
+                          <ArrowDown size={16} />
+                        )}
+                        {direction === -1
+                          ? "Mover para cima"
+                          : "Mover para baixo"}
+                      </button>
+                    ))}
                   {menu.scope === "profile" && (
                     <button
                       role="menuitem"

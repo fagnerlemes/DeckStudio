@@ -2,6 +2,28 @@ use crate::model::{ActionKind, DeckButton};
 use std::path::Path;
 
 pub fn validate_target(button: &DeckButton, exists: bool) -> Result<(), String> {
+    if let Some(args) = &button.application.arguments {
+        if args.len() > 32760
+            || args.chars().any(char::is_control)
+            || button.kind != ActionKind::Application
+        {
+            return Err("Argumentos do atalho inválidos.".into());
+        }
+    }
+    if let Some(dir) = &button.application.working_directory {
+        if button.kind != ActionKind::Application
+            || !Path::new(dir).is_absolute()
+            || dir.len() > 32760
+            || dir.chars().any(char::is_control)
+            || dir.contains('"')
+            || dir.starts_with("\\\\.\\")
+        {
+            return Err("Pasta de trabalho do atalho inválida.".into());
+        }
+        if exists && !Path::new(dir).is_dir() {
+            return Err("A pasta de trabalho do atalho não está disponível. Edite o botão.".into());
+        }
+    }
     let target = &button.target;
     if target.trim().is_empty() || target.len() > 32760 || target.chars().any(char::is_control) {
         return Err("Destino vazio ou inválido.".into());
@@ -45,11 +67,19 @@ pub fn validate_target(button: &DeckButton, exists: bool) -> Result<(), String> 
 pub fn execute(button: &DeckButton) -> Result<(), String> {
     validate_target(button, true)?;
     if button.kind == ActionKind::Application {
-        // No shell, command line parsing or implicit arguments.
+        // Imported .lnk arguments retain Windows quoting, without a command shell.
         let canonical = std::fs::canonicalize(&button.target).map_err(|e| e.to_string())?;
         let mut command = std::process::Command::new(&canonical);
         if let Some(parent) = canonical.parent() {
             command.current_dir(parent);
+        }
+        if let Some(dir) = &button.application.working_directory {
+            command.current_dir(dir);
+        }
+        #[cfg(windows)]
+        if let Some(args) = &button.application.arguments {
+            use std::os::windows::process::CommandExt;
+            command.raw_arg(args);
         }
         let mut child = command
             .spawn()

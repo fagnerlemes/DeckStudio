@@ -1,5 +1,5 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import type { Config, Monitor } from "./model";
+import type { Config, Monitor, DeckButton } from "./model";
 export const desktop = isTauri();
 export type Loaded = {
   config: Config | null;
@@ -37,6 +37,11 @@ export type ApplicationState = {
   count: number;
 };
 export const api = {
+  importTargets: (
+    paths: string[],
+  ): Promise<
+    { path: string; button: DeckButton | null; error: string | null }[]
+  > => invoke("import_targets", { paths }),
   collapseDeck: (animate: boolean): Promise<void> =>
     invoke("collapse_deck", { animate }),
   restoreDeck: (): Promise<void> => invoke("restore_deck"),

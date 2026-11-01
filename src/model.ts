@@ -15,9 +15,12 @@ export type DeckButton = {
   application?: {
     mode: "launch" | "activate" | "toggle";
     appId: string | null;
+    arguments?: string | null;
+    workingDirectory?: string | null;
   };
 };
 export type WidgetKind =
+  | "games"
   | "spacer"
   | "lighting"
   | "cputemp"
@@ -75,6 +78,7 @@ export type Profile = {
 export type Config = {
   sidebarCollapsed?: boolean;
   collapseAnimation?: boolean;
+  dockShortcut?: string;
   schemaVersion: number;
   activeProfileId: string;
   profiles: Profile[];
@@ -138,7 +142,8 @@ export function initialConfig(): Config {
   ];
   profiles[0].pages[0] = starterPage(profiles[0].pages[0]);
   return {
-    schemaVersion: 12,
+    schemaVersion: 13,
+    dockShortcut: "Ctrl+Alt+D",
     activeProfileId: profiles[0].id,
     profiles,
     appearance: {
@@ -158,13 +163,16 @@ export function initialConfig(): Config {
   };
 }
 export function migrateConfig(config: Config): Config {
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(config.schemaVersion))
+  if (
+    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].includes(config.schemaVersion)
+  )
     throw new Error(
       "Configuração de uma versão mais recente. Seus dados foram preservados.",
     );
   const next: Config = {
     ...config,
-    schemaVersion: 12,
+    schemaVersion: 13,
+    dockShortcut: config.dockShortcut ?? "Ctrl+Alt+D",
     appearance: { ...config.appearance, blur: config.appearance.blur ?? 32 },
     lifecycle: config.lifecycle || {
       closeBehavior: "ask",

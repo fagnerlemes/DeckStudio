@@ -59,7 +59,7 @@ pub async fn application_icon(path: String) -> Result<String, String> {
         .map_err(|e| e.to_string())?
 }
 #[cfg(windows)]
-fn extract(path: &str) -> Result<String, String> {
+pub(crate) fn extract(path: &str) -> Result<String, String> {
     use base64::Engine;
     use std::os::windows::ffi::OsStrExt;
     use windows::{
@@ -289,6 +289,8 @@ pub fn restore_backup(
     let mut restored =
         validate_backup(&serde_json::to_vec(&backup).map_err(|e| e.to_string())?)?.config;
     // Import never executes targets, changes monitor or enables Windows startup.
+    // A new installation has already registered the default machine shortcut.
+    restored.dock_shortcut = crate::shortcuts::default_shortcut();
     let state = app.state::<AppState>();
     let mut guard = state.0.lock().map_err(|e| e.to_string())?;
     let store = guard.as_mut().map_err(|e| e.clone())?;
@@ -296,6 +298,7 @@ pub fn restore_backup(
         restored.lifecycle = old.lifecycle.clone();
         restored.monitor = old.monitor.clone();
         restored.fullscreen = old.fullscreen;
+        restored.dock_shortcut = old.dock_shortcut.clone();
         let stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap_or_default()

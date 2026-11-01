@@ -104,22 +104,59 @@ fn delta(before: &Counters, after: &Counters, elapsed: f64) -> Option<(f64, f64)
 pub struct Network {
     previous: Option<(Instant, Counters)>,
     pub connection: Option<Connection>,
+    pub latency_ms: Option<u32>,
+    last_ping: Option<Instant>,
 }
 impl Network {
     pub fn sample(&mut self) -> Option<(f64, f64)> {
         let Some((current, connection)) = counters() else {
             self.previous = None;
             self.connection = None;
+            self.latency_ms = None;
+            self.last_ping = None;
             return None;
         };
         self.connection = Some(connection);
         let now = Instant::now();
+        if connection == Connection::Disconnected {
+            self.latency_ms = None;
+            self.last_ping = None;
+        } else if self.last_ping.is_none_or(|at| at.elapsed().as_secs() >= 5) {
+            // This runs only on the metrics worker, never the UI/IPC thread.
+            self.latency_ms = ping();
+            self.last_ping = Some(Instant::now());
+        }
         let result = self
             .previous
             .as_ref()
             .and_then(|(at, old)| delta(old, &current, now.duration_since(*at).as_secs_f64()));
         self.previous = Some((now, current));
         result
+    }
+}
+
+fn ping() -> Option<u32> {
+    use windows::Win32::NetworkManagement::IpHelper::{
+        IcmpCloseHandle, IcmpCreateFile, IcmpSendEcho, ICMP_ECHO_REPLY,
+    };
+    unsafe {
+        let handle = IcmpCreateFile().ok()?;
+        let payload = *b"DeckStudio";
+        // Aligned, oversized storage includes the reply structure, payload and ICMP error data.
+        let mut reply = [0u64; 64];
+        let count = IcmpSendEcho(
+            handle,
+            u32::from_ne_bytes([1, 1, 1, 1]),
+            payload.as_ptr().cast(),
+            payload.len() as u16,
+            None,
+            reply.as_mut_ptr().cast(),
+            std::mem::size_of_val(&reply) as u32,
+            800,
+        );
+        let _ = IcmpCloseHandle(handle);
+        let echo = &*reply.as_ptr().cast::<ICMP_ECHO_REPLY>();
+        (count > 0 && echo.Status == 0).then_some(echo.RoundTripTime)
     }
 }
 

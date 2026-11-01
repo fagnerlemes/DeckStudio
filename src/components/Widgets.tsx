@@ -34,10 +34,12 @@ import {
   MoreHorizontal,
   Lightbulb,
   SquareDashed,
+  Gamepad2,
 } from "lucide-react";
 import { surfaceStyle } from "../appearance";
 import BrowserWidget from "./BrowserWidget";
 import LightingWidget from "./LightingWidget";
+import GamesWidget from "./GamesWidget";
 import Sparkline from "./Sparkline";
 import Dialog from "./Dialog";
 import { SystemActions } from "./SystemActions";
@@ -52,6 +54,12 @@ import { id, newWidget, type Widget, type WidgetKind } from "../model";
 import "./widgets.css";
 
 export const widgetCatalog = {
+  games: {
+    name: "Jogos",
+    detail: "FPS e latência de renderização do jogo monitorado",
+    icon: Gamepad2,
+    color: "#adbcff",
+  },
   spacer: {
     name: "Espaço reservado",
     detail: "Uma área livre, ajustável, que mantém os outros itens afastados",
@@ -196,12 +204,24 @@ export function WidgetPicker({
   );
 }
 function ClockCalendar({ compact }: { compact: boolean }) {
+  const face = useRef<HTMLDivElement>(null);
+  const [seconds, setSeconds] = useState(false);
+  useEffect(() => {
+    const node = face.current!;
+    const observer = new ResizeObserver(() =>
+      setSeconds(node.clientWidth >= 350),
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   const [now, setNow] = useState(() => new Date());
   const [month, setMonth] = useState(
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
   );
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 10000);
+    const timer = setInterval(() => {
+      if (!document.hidden) setNow(new Date());
+    }, 1000);
     return () => clearInterval(timer);
   }, []);
   const first = month.getDay();
@@ -212,6 +232,7 @@ function ClockCalendar({ compact }: { compact: boolean }) {
   return (
     <div className={`clock-calendar ${compact ? "clock-only" : ""}`}>
       <div
+        ref={face}
         className={`clock-face ${now.getHours() >= 6 && now.getHours() < 18 ? "day" : "night"}`}
       >
         <i
@@ -227,11 +248,22 @@ function ClockCalendar({ compact }: { compact: boolean }) {
           )}
         </i>
         <span>{now.toLocaleDateString("pt-BR", { weekday: "long" })}</span>
-        <time>
+        <time
+          aria-label={now.toLocaleTimeString("pt-BR", {
+            hour: "2-digit",
+            minute: "2-digit",
+            ...(seconds ? { second: "2-digit" } : {}),
+          })}
+        >
           {now.toLocaleTimeString("pt-BR", {
             hour: "2-digit",
             minute: "2-digit",
           })}
+          {seconds && (
+            <span className="clock-seconds">
+              :{String(now.getSeconds()).padStart(2, "0")}
+            </span>
+          )}
         </time>
         <strong>
           {now.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}
@@ -914,6 +946,20 @@ export function WidgetCard({
           </span>
           {name}
         </h2>
+        {widget.kind === "network" && !compactNetwork && (
+          <span
+            className="network-ping"
+            title="Ping até 1.1.1.1 · Tempo de ida e volta. Não representa a latência do servidor do jogo. Sem resposta não significa estar desconectado."
+            aria-label={`Latência de rede: ${state.metrics?.latencyMs == null ? "sem resposta" : `${state.metrics.latencyMs} ms`}`}
+          >
+            {state.metrics?.latencyMs == null
+              ? "—"
+              : state.metrics.latencyMs === 0
+                ? "<1"
+                : state.metrics.latencyMs}{" "}
+            <small>ms</small>
+          </span>
+        )}
         {!["calendar", "media", "browser"].includes(widget.kind) && (
           <button
             className="icon-button widget-options"
@@ -932,6 +978,12 @@ export function WidgetCard({
       {widget.kind === "network" && <NetworkConnection state={state} />}
       {widget.kind === "spacer" ? (
         <div className="reserved-space" aria-label="Área livre reservada" />
+      ) : widget.kind === "games" ? (
+        <GamesWidget
+          widget={widget}
+          change={change}
+          busy={busy || organizing}
+        />
       ) : widget.kind === "lighting" ? (
         <LightingWidget
           width={gridWidth}

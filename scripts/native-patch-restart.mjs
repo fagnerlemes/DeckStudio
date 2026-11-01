@@ -51,7 +51,7 @@ try {
   }
   expect(result).toBe(0);
   expect(await hash(fixture.exe)).toBe(fixture.candidateHash);
-  expect(await hash(path.join(path.dirname(fixture.exe),'deck-studio.1.0.2-before-fix6.exe'))).toBe(fixture.baseHash);
+  expect(await hash(path.join(path.dirname(fixture.exe),fixture.backupName || 'deck-studio.1.0.2-before-fix6.exe'))).toBe(fixture.baseHash);
   expect(child.exitCode).toBe(0);
   browser=null;page=null;const after=await connect();
   expect(after.config).toEqual(before.config);

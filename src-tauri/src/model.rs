@@ -16,6 +16,8 @@ pub struct Config {
     pub sidebar_collapsed: bool,
     #[serde(default = "enabled")]
     pub collapse_animation: bool,
+    #[serde(default = "crate::shortcuts::default_shortcut")]
+    pub dock_shortcut: String,
 }
 fn enabled() -> bool {
     true
@@ -116,6 +118,7 @@ pub enum MediaMode {
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum WidgetKind {
+    Games,
     Spacer,
     Lighting,
     Cputemp,
@@ -161,13 +164,17 @@ pub struct DeckButton {
     #[serde(default)]
     pub application: ApplicationOptions,
 }
-#[derive(Clone, Serialize, Deserialize, Debug, Default)]
+#[derive(Clone, Serialize, Deserialize, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ApplicationOptions {
     #[serde(default)]
     pub mode: ApplicationMode,
     #[serde(default)]
     pub app_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub arguments: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub working_directory: Option<String>,
 }
 #[derive(Clone, Serialize, Deserialize, Debug, Default, PartialEq)]
 #[serde(rename_all = "lowercase")]
@@ -319,8 +326,8 @@ pub fn upgrade(config: &mut Config) {
             }
         }
     }
-    if config.schema_version <= 12 {
-        config.schema_version = 12;
+    if config.schema_version <= 13 {
+        config.schema_version = 13;
     }
 }
 
@@ -406,7 +413,8 @@ fn validate_appearance(appearance: &Appearance) -> Result<(), String> {
     Ok(())
 }
 pub fn validate(config: &Config) -> Result<(), String> {
-    if config.schema_version != 12 {
+    crate::shortcuts::parse(&config.dock_shortcut)?;
+    if config.schema_version != 13 {
         return Err("Esta configuração pertence a outra versão. Atualize o Deck Studio; seus dados foram preservados.".into());
     }
     if config.profiles.is_empty() || config.profiles.len() > 30 {
@@ -575,7 +583,7 @@ pub fn validate(config: &Config) -> Result<(), String> {
 #[cfg(test)]
 pub fn sample() -> Config {
     Config {
-        schema_version: 12,
+        schema_version: 13,
         active_profile_id: "p".into(),
         profiles: vec![Profile {
             appearance: None,
@@ -612,6 +620,7 @@ pub fn sample() -> Config {
         lifecycle: Lifecycle::default(),
         sidebar_collapsed: false,
         collapse_animation: true,
+        dock_shortcut: crate::shortcuts::default_shortcut(),
     }
 }
 #[cfg(test)]
@@ -700,7 +709,7 @@ mod tests {
         let mut c = sample();
         c.schema_version = 99;
         assert!(validate(&c).is_err());
-        c.schema_version = 12;
+        c.schema_version = 13;
         c.active_profile_id = "missing".into();
         assert!(validate(&c).is_err());
     }
