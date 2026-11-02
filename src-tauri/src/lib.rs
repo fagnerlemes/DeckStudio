@@ -1,10 +1,12 @@
 mod actions;
 mod applications;
 mod assets;
+mod audio_outputs;
 mod browser;
 mod display;
 mod dock_animation;
 mod docking;
+mod file_menu;
 mod folders;
 mod games;
 mod guide;
@@ -335,6 +337,7 @@ pub fn run() {
                 guide::panel_visible,
                 folders::folder_list,
                 folders::folder_open,
+                folders::folder_context_menu,
                 folders::folder_choose,
                 shortcuts::shortcut_status,
                 shortcuts::shortcut_capture,
@@ -370,6 +373,8 @@ pub fn run() {
                 media::media_snapshot,
                 media::media_control,
                 system::audio_snapshot,
+                audio_outputs::audio_outputs,
+                audio_outputs::audio_output_set,
                 system::audio_control,
                 system::bluetooth_snapshot,
                 system::bluetooth_set,

@@ -68,7 +68,7 @@ test("widget edges resize, snap and persist; compact network and controls remain
   expect(rates[1].y).toBeGreaterThan(rates[0].y + 30);
   const controls = page.locator(".widget-controls");
   await expect(
-    controls.getByRole("button", { name: "Silenciar áudio", exact: true }),
+    controls.getByRole("button", { name: "Saída de áudio", exact: true }),
   ).toBeVisible();
   await expect(controls.locator(".quick-controls span").first()).toBeHidden();
   await expect(

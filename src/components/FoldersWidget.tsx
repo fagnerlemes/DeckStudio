@@ -26,6 +26,7 @@ import {
 } from "../folderTabs";
 import Dialog from "./Dialog";
 import Select from "./Select";
+import FileEntry from "./FileEntry";
 import "./folders.css";
 type Listing = {
   path: string;
@@ -141,6 +142,28 @@ function FolderPane({
       setWorking(false);
     }
   }
+  async function contextMenu(target: string, x: number, y: number) {
+    if (lock.current || busy || loading || !active || !desktop) return;
+    lock.current = true;
+    setWorking(true);
+    setError("");
+    const token = sequence.current;
+    try {
+      await invoke("folder_context_menu", {
+        widgetId: widget.id,
+        target,
+        x: Math.round(x * window.devicePixelRatio),
+        y: Math.round(y * window.devicePixelRatio),
+      });
+      // Shell actions may change the directory. Keep this tab's path and filter.
+      if (token === sequence.current) await navigate(listing?.path, "refresh");
+    } catch (e) {
+      if (token === sequence.current) setError(String(e));
+    } finally {
+      lock.current = false;
+      setWorking(false);
+    }
+  }
   const disabled = busy || working || loading;
   const entries =
     listing?.entries.filter((e) =>
@@ -214,7 +237,14 @@ function FolderPane({
   );
   return (
     <>
-      <div className="folders-body" data-update-blocked={working || undefined}>
+      <div
+        className="folders-body"
+        data-update-blocked={working || undefined}
+        onContextMenu={(e) => {
+          e.stopPropagation();
+          if (!(e.target instanceof HTMLInputElement)) e.preventDefault();
+        }}
+      >
         {widget.controlsHidden ? (
           toggle
         ) : (
@@ -324,20 +354,20 @@ function FolderPane({
               aria-label="Arquivos e subpastas"
               aria-busy={loading}
             >
-              {loading && (
+              {loading && !listing && (
                 <p className="folder-state" role="status">
                   Lendo pasta…
                 </p>
               )}
-              {!loading &&
+              {(!loading || listing) &&
                 entries.map((e) => (
-                  <button
-                    className="folder-entry"
+                  <FileEntry
                     key={e.path}
-                    title={e.name}
-                    aria-label={e.name}
+                    name={e.name}
+                    active={active}
                     disabled={disabled}
-                    onClick={() =>
+                    menu={(x, y) => void contextMenu(e.path, x, y)}
+                    open={() =>
                       void (e.directory ? navigate(e.path) : open(e.path))
                     }
                   >
@@ -355,7 +385,7 @@ function FolderPane({
                         {modified(e.modifiedAt)}
                       </time>
                     )}
-                  </button>
+                  </FileEntry>
                 ))}
               {!loading && listing && !entries.length && (
                 <p className="folder-state">

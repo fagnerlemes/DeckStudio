@@ -32,14 +32,14 @@ unsafe extern "system" fn callback(
     data: usize,
 ) -> LRESULT {
     if MESSAGE.get() == Some(&msg) {
-        return if BLOCKED.load(Ordering::Relaxed) {
+        return if BLOCKED.load(Ordering::Relaxed) || crate::file_menu::is_open() {
             2
         } else {
             1
         };
     }
     if msg == WM_QUERYENDSESSION && l as u32 & ENDSESSION_CLOSEAPP != 0 {
-        if BLOCKED.load(Ordering::Relaxed) {
+        if BLOCKED.load(Ordering::Relaxed) || crate::file_menu::is_open() {
             return 0;
         }
         crate::window_placement::record(&*(data as *const tauri::Window));

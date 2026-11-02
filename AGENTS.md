@@ -2,6 +2,14 @@
 
 Este aplicativo tem repositório próprio nesta pasta. As instruções do diretório pai específicas do TelaSync não mudam a raiz nem os arquivos do Deck Studio.
 
+## Patch Fix 2 sobre 1.1.4 Fix 1 — gerado localmente em 01/11/2026
+
+- Mantida **1.1.4**, rótulo **v1.1.4 · Fix 2**. Usuário autorizou menu Windows em Arquivos, toque de 2 s e seletor de saída no lugar do mute de reprodução. Pacote local em `output/1.1.4-fix2`, base em `releases/1.1.4-fix2`; sem instalar automaticamente nem publicar/copiar para GitHub/Drive nesta geração.
+- Delta exclusivo para a **1.1.4 Fix 1**, SHA256 `A04B0E31BBCF812A075C17F1DF9E99537856799A5B0F6F5E4D79BD7A67EF90D5`. Candidata `1C49EF930CAFB137F7362AA33BCB1EB7E530382EF26AD01BF928D056D51EF145`. Patch de **1.320.131 bytes**, SHA256 `61A3A0FC1399657F96FBD4B942BBB012F3A02DC5556728314A155265DC2E4A09`. Esquema 16, recursos e desinstalador preservados; apenas par anterior before-fix2 conservado após sucesso.
+- Arquivos isola eventos do canvas. Shell IContextMenu permanece no STA, sem mutex de dados; menu aberto bloqueia atualização. Não anunciar renomear inline do Explorer, pois CMF_CANRENAME requer IShellView. Rolagem, segundo dedo e troca de aba cancelam o gesto de toque; soltura não abre arquivo acidentalmente.
+- Áudio enumera endpoints Core Audio e usa PolicyConfig interno para console/multimídia, com confirmação, rollback limitado e alternativa Abrir no Windows. Não altera comunicações/microfone. Volume acima de zero retira mute anterior; não reintroduzir mute no botão de saída.
+- 60 frontend, 60 Rust, smoke nativo de áudio e 17 cenários UI aprovados; build release, menu/Propriedades nativos, enumeração real e pacote/reinício isolados conferidos. Toque físico e reprodução audível trocando dispositivos não confirmados. Instalação real e serviço preservados. Guia `docs/PATCH-FIX-2-1.1.4.md`; evidências e limites em `docs/VALIDATION-1.1.4-FIX2.md`.
+
 ## Patch Fix 1 sobre 1.1.4 — gerado localmente em 01/11/2026
 
 - Usuário pediu o patch fix. Mantida **1.1.4**, rótulo **v1.1.4 · Fix 1**. Pacote manual em `output/1.1.4-fix1`, base em `releases/1.1.4-fix1`. Aceita somente a 1.1.4 oficial de SHA256 `47AC7E672B745DACB18F602017F61CE0F2FDC25F65F1CC2F1AF3E57FFEB66FA4`, conferida com a instalação real e a release pública. Não instalar automaticamente nem publicar/copiar para GitHub/Drive nesta geração local.

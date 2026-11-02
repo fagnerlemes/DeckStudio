@@ -20,6 +20,7 @@ export type AudioState = {
   muted: boolean | null;
   micMuted: boolean | null;
 };
+export type AudioOutput = { id: string; name: string; isDefault: boolean };
 export type Temperature = { celsius: number; source: string; sensor: string };
 export type Hardware = {
   cpuTemperature: Temperature | null;
@@ -78,7 +79,10 @@ export const devices = {
   installSensorDriver: () => native<boolean>("install_sensor_driver"),
   hardware: () => native<Hardware>("hardware_snapshot"),
   audio: () => native<AudioState>("audio_snapshot"),
-  audioControl: (action: "volume" | "mute" | "microphone", value: number) =>
+  audioOutputs: () => native<AudioOutput[]>("audio_outputs"),
+  setAudioOutput: (id: string) =>
+    native<AudioOutput[]>("audio_output_set", { id }),
+  audioControl: (action: "volume" | "microphone", value: number) =>
     native<void>("audio_control", { action, value }),
   bluetooth: () => native<Radio[]>("bluetooth_snapshot"),
   setBluetooth: (name: string, enabled: boolean) =>

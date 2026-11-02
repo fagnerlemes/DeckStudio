@@ -1,6 +1,7 @@
 import { test, expect } from "./fixtures";
 
 test.setTimeout(90_000);
+test.use({ hasTouch: true });
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -152,6 +153,188 @@ test.beforeEach(async ({ page }) => {
       },
     }),
   );
+});
+
+test("file menu isolates right click, keyboard and empty widget space from the canvas", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const file = page.getByRole("button", { name: "Notes.txt", exact: true });
+  await file.click({ button: "right" });
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (window as any).commands.filter(
+            (c: any) => c.command === "folder_context_menu",
+          ).length,
+      ),
+    )
+    .toBe(1);
+  const command = await page.evaluate(() =>
+    (window as any).commands.find(
+      (c: any) => c.command === "folder_context_menu",
+    ),
+  );
+  expect(command.args.target).toBe("C:\\Root\\Notes.txt");
+  expect(command.args.x).toBeGreaterThan(0);
+  expect(command.args.y).toBeGreaterThan(0);
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(
+    page.getByRole("dialog", { name: "Adicionar botão" }),
+  ).toHaveCount(0);
+  await file.focus();
+  await file.press("Shift+F10");
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (window as any).commands.filter(
+            (c: any) => c.command === "folder_context_menu",
+          ).length,
+      ),
+    )
+    .toBe(2);
+  await page
+    .locator(".folder-entries")
+    .click({ button: "right", position: { x: 1, y: 1 } });
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  expect(
+    await page.evaluate(() =>
+      (window as any).commands.filter((c: any) => c.command === "folder_open"),
+    ),
+  ).toHaveLength(0);
+  await page
+    .getByRole("button", { name: "Child", exact: true })
+    .click({ button: "right" });
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (window as any).commands.filter(
+            (c: any) => c.command === "folder_context_menu",
+          ).length,
+      ),
+    )
+    .toBe(3);
+});
+
+test("touch hold waits two seconds, ignores browser menu and never opens on release", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const file = page.getByRole("button", { name: "Notes.txt", exact: true });
+  await expect(file).toBeVisible();
+  await page.clock.install();
+  const cdp = await page.context().newCDPSession(page);
+  const box = (await file.boundingBox())!;
+  const touch = { x: box.x + 35, y: box.y + box.height / 2, id: 1 };
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [touch],
+  });
+  await page.clock.fastForward(1900);
+  await file.dispatchEvent("contextmenu", {
+    pointerType: "touch",
+    clientX: touch.x,
+    clientY: touch.y,
+  });
+  expect(
+    await page.evaluate(() =>
+      (window as any).commands.filter(
+        (c: any) => c.command === "folder_context_menu",
+      ),
+    ),
+  ).toHaveLength(0);
+  await page.clock.fastForward(100);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (window as any).commands.filter(
+            (c: any) => c.command === "folder_context_menu",
+          ).length,
+      ),
+    )
+    .toBe(1);
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await page.clock.fastForward(300);
+  expect(
+    await page.evaluate(() =>
+      (window as any).commands.filter((c: any) => c.command === "folder_open"),
+    ),
+  ).toHaveLength(0);
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  // A deliberate subsequent short tap still opens the file normally.
+  await file.tap();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (window as any).commands.filter(
+            (c: any) => c.command === "folder_open",
+          ).length,
+      ),
+    )
+    .toBe(1);
+});
+
+test("touch scroll, cancellation, second finger and tab change cancel file hold", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const file = page.getByRole("button", { name: "Notes.txt", exact: true });
+  await expect(file).toBeVisible();
+  await page.clock.install();
+  const cdp = await page.context().newCDPSession(page);
+  const box = (await file.boundingBox())!;
+  const touch = { x: box.x + 35, y: box.y + box.height / 2, id: 1 };
+  for (const action of ["move", "cancel", "multitouch", "tab"]) {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [touch],
+    });
+    await page.clock.fastForward(600);
+    if (action === "move")
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ ...touch, y: touch.y - 25 }],
+      });
+    if (action === "cancel")
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchCancel",
+        touchPoints: [],
+      });
+    if (action === "multitouch")
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [touch, { ...touch, x: touch.x + 40, id: 2 }],
+      });
+    if (action === "tab")
+      await page
+        .getByRole("button", { name: "Nova aba de Arquivos" })
+        .evaluate((button: HTMLButtonElement) => button.click());
+    await page.clock.fastForward(2200);
+    if (action !== "cancel")
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchEnd",
+        touchPoints: [],
+      });
+    await page.clock.fastForward(200);
+  }
+  expect(
+    await page.evaluate(() =>
+      (window as any).commands.filter((c: any) =>
+        ["folder_context_menu", "folder_open"].includes(c.command),
+      ),
+    ),
+  ).toHaveLength(0);
+  await expect(
+    page.getByRole("dialog", { name: "Adicionar botão" }),
+  ).toHaveCount(0);
 });
 
 test("three file tabs preserve separate navigation/search, close, limit, and restart", async ({

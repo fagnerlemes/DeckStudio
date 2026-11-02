@@ -199,6 +199,27 @@ pub async fn folder_open(
     })
     .await
 }
+#[tauri::command]
+pub async fn folder_context_menu(
+    window: tauri::Window,
+    state: State<'_, AppState>,
+    widget_id: String,
+    target: String,
+    x: i32,
+    y: i32,
+) -> Result<(), String> {
+    home(&state, &widget_id)?;
+    let check = target.clone();
+    io(window.app_handle(), move || {
+        let path = validate_path(&check)?;
+        std::fs::metadata(path)
+            .map(|_| ())
+            .map_err(|e| format!("O arquivo não está disponível: {e}"))
+    })
+    .await?;
+    crate::file_menu::open(window, target, x, y).await
+}
+
 #[cfg(test)]
 mod tests {
     #[test]

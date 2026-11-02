@@ -517,17 +517,28 @@ body {
 .radio-row > svg {
   flex: none;
 }
-.bluetooth-dialog :is(.radio-row, .dialog-footer) > button {
+:is(.bluetooth-dialog, .audio-output-dialog)
+  :is(.radio-row, .dialog-footer)
+  > button {
   min-height: 44px;
   min-width: 96px;
   flex-shrink: 0;
   border-radius: 10px;
 }
-.bluetooth-dialog .dialog-footer {
+:is(.bluetooth-dialog, .audio-output-dialog) .dialog-footer {
   flex-wrap: wrap;
 }
-.bluetooth-dialog .dialog-footer > button > svg {
+:is(.bluetooth-dialog, .audio-output-dialog) .dialog-footer > button > svg {
   flex: none;
+}
+.audio-output-dialog .radio-row[data-selected] {
+  border-color: #66d3a45e;
+  background: #66d3a409;
+}
+.audio-output-note {
+  color: #9eafcc;
+  font-size: 12px;
+  line-height: 1.6;
 }
 .radio-row > div {
   flex: 1;

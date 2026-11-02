@@ -26,8 +26,6 @@ import {
   SkipForward,
   Play,
   Pause,
-  Volume2,
-  VolumeX,
   Mic,
   MicOff,
   Globe,
@@ -47,6 +45,7 @@ import { weatherFits } from "../weather";
 import Sparkline from "./Sparkline";
 import Dialog from "./Dialog";
 import { SystemActions } from "./SystemActions";
+import AudioOutputPicker from "./AudioOutputPicker";
 import { desktop } from "../api";
 import {
   devices,
@@ -700,28 +699,7 @@ function Controls({ state }: { state: DeviceState }) {
   return (
     <div className="controls-widget">
       <div className="quick-controls">
-        <button
-          aria-label={state.audio?.muted ? "Ativar áudio" : "Silenciar áudio"}
-          title={state.audio?.muted ? "Ativar áudio" : "Silenciar áudio"}
-          aria-pressed={state.audio?.muted ?? false}
-          data-control="audio"
-          data-state={
-            state.errors.audio || state.audio?.muted == null
-              ? "unavailable"
-              : state.audio.muted
-                ? "off"
-                : "on"
-          }
-          disabled={busy || state.audio?.muted == null}
-          onClick={() =>
-            void act(() =>
-              devices.audioControl("mute", state.audio?.muted ? 0 : 1),
-            )
-          }
-        >
-          {state.audio?.muted ? <VolumeX /> : <Volume2 />}
-          <span>{state.audio?.muted ? "Ativar áudio" : "Silenciar áudio"}</span>
-        </button>
+        <AudioOutputPicker state={state} disabled={busy} />
         <button
           aria-label={
             state.audio?.micMuted ? "Ativar microfone" : "Silenciar microfone"

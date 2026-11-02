@@ -108,7 +108,7 @@ test("storage click, native-state colors, connection badges and Spotify cover", 
   await page.goto("/tests/fixtures/widget-states.html");
   const controls = page.locator(".widget-controls");
   for (const [label, color] of [
-    ["Silenciar áudio", "rgb(102, 211, 164)"],
+    ["Saída de áudio", "rgb(102, 211, 164)"],
     ["Silenciar microfone", "rgb(236, 130, 146)"],
     ["Bluetooth", "rgb(114, 175, 245)"],
   ])
@@ -175,7 +175,7 @@ test("storage click, native-state colors, connection badges and Spotify cover", 
       radios: [{ name: "Teste", state: "off" }],
     }),
   );
-  for (const label of ["Ativar áudio", "Ativar microfone", "Bluetooth"])
+  for (const label of ["Saída de áudio", "Ativar microfone", "Bluetooth"])
     await expect(
       page.getByRole("button", { name: label, exact: true }).locator("svg"),
     ).toHaveCSS("color", "rgb(170, 180, 194)");

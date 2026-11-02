@@ -63,7 +63,7 @@ pub async fn audio_snapshot() -> Result<Audio, String> {
 }
 #[tauri::command]
 pub async fn audio_control(action: String, value: f32) -> Result<(), String> {
-    if !["volume", "mute", "microphone"].contains(&action.as_str())
+    if !["volume", "microphone"].contains(&action.as_str())
         || !value.is_finite()
         || !(0.0..=1.0).contains(&value)
     {
@@ -74,7 +74,11 @@ pub async fn audio_control(action: String, value: f32) -> Result<(), String> {
         let endpoint = endpoint(action == "microphone")?;
         unsafe {
             if action == "volume" {
-                endpoint.SetMasterVolumeLevelScalar(value, std::ptr::null())
+                endpoint.SetMasterVolumeLevelScalar(value, std::ptr::null())?;
+                if value > 0.0 {
+                    endpoint.SetMute(false, std::ptr::null())?;
+                }
+                Ok(())
             } else {
                 endpoint.SetMute(value != 0.0, std::ptr::null())
             }
