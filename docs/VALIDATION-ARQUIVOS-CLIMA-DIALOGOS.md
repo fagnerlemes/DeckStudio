@@ -1,6 +1,6 @@
 # Arquivos, clima e diálogos — validação de desenvolvimento
 
-01/11/2026. Alterações locais sobre o código 1.1.4. Nenhum instalador ou patch novo gerado; instalação real, sensores e distribuição pública preservados. Próximo número e base de atualização ficam para o empacotamento solicitado pelo usuário.
+01/11/2026. Registro da etapa de desenvolvimento sobre o código 1.1.4, com instalação real, sensores e distribuição pública preservados. Posteriormente o usuário solicitou o **Patch Fix 1**; o empacotamento e seus testes estão em [VALIDATION-1.1.4-FIX1.md](VALIDATION-1.1.4-FIX1.md).
 
 ## Comportamento entregue
 
@@ -44,4 +44,4 @@ As primeiras tentativas do editor identificaram 94 px de rolagem em 1536 × 864 
 
 ## Limites
 
-Toque foi emulado no navegador; não testado em touchscreen físico. Os testes de Bluetooth interceptam comandos e não alteram o adaptador real. A busca de clima depende de internet e da disponibilidade do provedor. Campos opcionais expandidos (argumentos de atalho, vínculo de janela e resultados de busca de ícones), nomes muito longos ou escala de fonte maior podem exigir rolagem; os botões de ação continuam acessíveis. Nenhum pacote de distribuição foi validado para estas mudanças porque ainda não foi gerado.
+Toque foi emulado no navegador; não testado em touchscreen físico. Os testes de Bluetooth interceptam comandos e não alteram o adaptador real. A busca de clima depende de internet e da disponibilidade do provedor. Campos opcionais expandidos (argumentos de atalho, vínculo de janela e resultados de busca de ícones), nomes muito longos ou escala de fonte maior podem exigir rolagem; os botões de ação continuam acessíveis. Os testes de desenvolvimento aqui descritos são distintos da validação posterior do pacote Fix 1.
