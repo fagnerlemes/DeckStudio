@@ -45,7 +45,11 @@ fn home(state: &State<AppState>, id: &str) -> Result<String, String> {
                 .flat_map(|p| &p.widgets)
                 .find(|w| w.id == id && w.kind == WidgetKind::Folders)
         })
-        .and_then(|w| w.source.clone())
+        .and_then(|w| {
+            w.source
+                .clone()
+                .or_else(|| w.folder_tabs.iter().find_map(|tab| tab.source.clone()))
+        })
         .ok_or("Escolha primeiro a pasta inicial deste widget.".into())
 }
 #[derive(Serialize)]

@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeft,
+  Plus,
+  X,
   ArrowUp,
   Home,
   RefreshCw,
@@ -15,7 +17,13 @@ import {
 } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { desktop } from "../api";
-import type { Widget } from "../model";
+import { id, type Widget } from "../model";
+import {
+  folderTabs,
+  folderTabName,
+  withFolderTabs,
+  MAX_FOLDER_TABS,
+} from "../folderTabs";
 import Dialog from "./Dialog";
 import Select from "./Select";
 import "./folders.css";
@@ -31,7 +39,9 @@ type Listing = {
   truncated: boolean;
 };
 
-export default function FoldersWidget({
+function FolderPane({
+  active,
+  tabBar,
   widget,
   change,
   busy,
@@ -40,6 +50,8 @@ export default function FoldersWidget({
   closeOptions,
   organize,
 }: {
+  active: boolean;
+  tabBar: ReactNode;
   widget: Widget;
   change: (w: Widget) => Promise<boolean>;
   busy: boolean;
@@ -67,7 +79,7 @@ export default function FoldersWidget({
     try {
       const next = await invoke<Listing>("folder_list", {
         widgetId: widget.id,
-        directory: directory ?? null,
+        directory: directory ?? widget.source,
       });
       if (token !== sequence.current) return;
       if (mode === "back") setHistory((h) => h.slice(0, -1));
@@ -86,11 +98,15 @@ export default function FoldersWidget({
     setHistory([]);
     setQuery("");
     setError("");
-    void navigate(undefined, "refresh");
+    if (active) void navigate(undefined, "refresh");
     return () => {
       sequence.current++;
     };
   }, [widget.id, widget.source]);
+  useEffect(() => {
+    if (active && !listing && !loading && widget.source)
+      void navigate(undefined, "refresh");
+  }, [active]);
   async function choose() {
     if (lock.current) return;
     lock.current = true;
@@ -177,13 +193,13 @@ export default function FoldersWidget({
       className={`icon-button folder-chrome-toggle ${widget.controlsHidden ? "folder-restore" : ""}`}
       aria-label={
         widget.controlsHidden
-          ? "Mostrar controles de Pastas"
-          : "Recolher controles de Pastas"
+          ? "Mostrar controles de Arquivos"
+          : "Recolher controles de Arquivos"
       }
       title={
         widget.controlsHidden
-          ? "Mostrar controles de Pastas"
-          : "Recolher controles de Pastas"
+          ? "Mostrar controles de Arquivos"
+          : "Recolher controles de Arquivos"
       }
       aria-expanded={!widget.controlsHidden}
       disabled={busy || working}
@@ -204,11 +220,11 @@ export default function FoldersWidget({
         ) : (
           <>
             <header className="folder-header">
-              <h2 title="Pastas">
+              <h2 title="Arquivos">
                 <span className="widget-icon">
                   <FolderOpen size={22} />
                 </span>
-                <span className="folder-title">Pastas</span>
+                <span className="folder-title">Arquivos</span>
               </h2>
               <nav className="folder-toolbar" aria-label="Navegação de pastas">
                 <button
@@ -250,8 +266,8 @@ export default function FoldersWidget({
               </nav>
               <button
                 className="icon-button widget-options"
-                aria-label="Opções de Pastas"
-                title="Opções de Pastas"
+                aria-label="Opções de Arquivos"
+                title="Opções de Arquivos"
                 disabled={busy || working}
                 onClick={openOptions}
               >
@@ -269,6 +285,7 @@ export default function FoldersWidget({
             )}
           </>
         )}
+        {tabBar}
         {!widget.source ? (
           <div className="folder-empty">
             <FolderOpen size={34} />
@@ -363,13 +380,13 @@ export default function FoldersWidget({
       </div>
       {optionsOpen && (
         <Dialog
-          title="Pastas · Opções"
+          title="Arquivos · Opções"
           className="folder-dialog"
           close={() => !working && closeOptions()}
         >
           <p>
-            Escolha a pasta que este widget abre ao iniciar. Navegar por outras
-            pastas não altera a pasta inicial.
+            Escolha a pasta inicial desta aba. Cada aba mantém sua própria
+            navegação e busca enquanto o widget estiver aberto.
           </p>
           <div className="folder-home-path">
             {widget.source || "Nenhuma pasta escolhida"}
@@ -378,7 +395,7 @@ export default function FoldersWidget({
             <label className="folder-view-choice">
               Modo de visualização
               <Select
-                aria-label="Modo de visualização de Pastas"
+                aria-label="Modo de visualização de Arquivos"
                 value={widget.folderView || "list"}
                 disabled={busy || working}
                 onChange={(e) =>
@@ -438,5 +455,177 @@ export default function FoldersWidget({
         </Dialog>
       )}
     </>
+  );
+}
+
+export default function FoldersWidget(props: {
+  widget: Widget;
+  change: (w: Widget) => Promise<boolean>;
+  busy: boolean;
+  optionsOpen: boolean;
+  openOptions: () => void;
+  closeOptions: () => void;
+  organize: () => void;
+}) {
+  const tabs = folderTabs(props.widget);
+  const activeId = tabs.some((t) => t.id === props.widget.activeFolderTab)
+    ? props.widget.activeFolderTab!
+    : tabs[0].id;
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const lock = useRef(false);
+  const buttons = useRef(new Map<string, HTMLButtonElement>());
+  async function commit(next: Widget, focus?: string) {
+    if (lock.current || props.busy) return false;
+    lock.current = true;
+    setSaving(true);
+    setError("");
+    try {
+      const saved = await props.change(next);
+      if (saved && focus)
+        requestAnimationFrame(() => buttons.current.get(focus)?.focus());
+      return saved;
+    } catch (e) {
+      setError(String(e));
+      return false;
+    } finally {
+      lock.current = false;
+      setSaving(false);
+    }
+  }
+  function select(tabId: string, focus = false) {
+    if (tabId === activeId) return;
+    props.closeOptions();
+    void commit(
+      withFolderTabs(props.widget, tabs, tabId),
+      focus ? tabId : undefined,
+    );
+  }
+  function add() {
+    if (tabs.length >= MAX_FOLDER_TABS) return;
+    const tab = { id: id(), source: null };
+    void commit(withFolderTabs(props.widget, [...tabs, tab], tab.id), tab.id);
+  }
+  function remove(tabId: string) {
+    if (tabs.length === 1) return;
+    const index = tabs.findIndex((t) => t.id === tabId);
+    const next = tabs.filter((t) => t.id !== tabId);
+    const nextActive =
+      tabId === activeId ? next[Math.min(index, next.length - 1)].id : activeId;
+    void commit(withFolderTabs(props.widget, next, nextActive), nextActive);
+  }
+  const bar = (
+    <div className="folder-tabs-row">
+      <div className="folder-tabs" role="tablist" aria-label="Abas de Arquivos">
+        {tabs.map((tab, index) => (
+          <div
+            className="folder-tab-shell"
+            data-active={tab.id === activeId}
+            key={tab.id}
+          >
+            <button
+              role="tab"
+              id={props.widget.id + "-tab-" + tab.id}
+              aria-controls={props.widget.id + "-pane-" + tab.id}
+              aria-selected={tab.id === activeId}
+              tabIndex={tab.id === activeId ? 0 : -1}
+              title={tab.source || "Nova aba"}
+              disabled={props.busy || saving}
+              ref={(node) => {
+                if (node) buttons.current.set(tab.id, node);
+                else buttons.current.delete(tab.id);
+              }}
+              onClick={() => select(tab.id)}
+              onKeyDown={(e) => {
+                const next =
+                  e.key === "ArrowRight"
+                    ? (index + 1) % tabs.length
+                    : e.key === "ArrowLeft"
+                      ? (index + tabs.length - 1) % tabs.length
+                      : e.key === "Home"
+                        ? 0
+                        : e.key === "End"
+                          ? tabs.length - 1
+                          : -1;
+                if (next >= 0) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  select(tabs[next].id, true);
+                }
+                if (e.key === "Delete" && tabs.length > 1) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  remove(tab.id);
+                }
+              }}
+            >
+              <Folder size={15} />
+              <span>{folderTabName(tab.source)}</span>
+            </button>
+            {tabs.length > 1 && (
+              <button
+                className="folder-tab-close"
+                aria-label={"Fechar aba " + folderTabName(tab.source)}
+                disabled={props.busy || saving}
+                onClick={() => remove(tab.id)}
+                title="Fechar aba"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+      <button
+        className="folder-tab-add icon-button"
+        onClick={add}
+        disabled={props.busy || saving || tabs.length >= MAX_FOLDER_TABS}
+        aria-label="Nova aba de Arquivos"
+        title={
+          tabs.length === MAX_FOLDER_TABS ? "Limite de três abas" : "Nova aba"
+        }
+      >
+        <Plus size={18} />
+      </button>
+    </div>
+  );
+  return (
+    <div className="folder-workspace" data-update-blocked={saving || undefined}>
+      {error && (
+        <p className="folder-error" role="alert">
+          {error}
+        </p>
+      )}
+      {tabs.map((tab) => (
+        <div
+          className="folder-tab-pane"
+          role="tabpanel"
+          hidden={tab.id !== activeId}
+          id={props.widget.id + "-pane-" + tab.id}
+          aria-labelledby={props.widget.id + "-tab-" + tab.id}
+          key={tab.id}
+        >
+          <FolderPane
+            {...props}
+            active={tab.id === activeId}
+            tabBar={tab.id === activeId ? bar : null}
+            widget={{ ...props.widget, source: tab.source }}
+            busy={props.busy || saving}
+            optionsOpen={props.optionsOpen && tab.id === activeId}
+            change={(next) =>
+              commit(
+                withFolderTabs(
+                  next,
+                  tabs.map((t) =>
+                    t.id === tab.id ? { ...t, source: next.source } : t,
+                  ),
+                  activeId,
+                ),
+              )
+            }
+          />
+        </div>
+      ))}
+    </div>
   );
 }

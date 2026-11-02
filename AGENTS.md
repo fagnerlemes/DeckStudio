@@ -2,6 +2,15 @@
 
 Este aplicativo tem repositório próprio nesta pasta. As instruções do diretório pai específicas do TelaSync não mudam a raiz nem os arquivos do Deck Studio.
 
+## Em desenvolvimento — Arquivos, clima e diálogos — 01/11/2026
+
+- A versão publicada/instalada continua **1.1.4**. Estas mudanças estão no fonte local; não há novo instalador, patch, numeração nem publicação. Identificar novamente a base oficial antes de empacotar. Preservar a instalação real.
+- **Pastas → Arquivos**, até três abas por widget, raízes e aba ativa persistidas. Histórico e filtro independentes enquanto o widget permanece montado. O campo legado `source` acompanha a primeira aba. Migração para esquema **16**, com backup exato `config.v15.backup.json`; sem mudar posições, tamanhos ou arquivos do usuário.
+- Clima no relógio somente a partir de **8 × 4**, cidade escolhida manualmente nas opções. Open-Meteo por dois domínios HTTPS fixos no CSP, sem geolocalização automática. Cache de 30 minutos compartilhado, falhas com espera e dados antigos identificados; consulta pausada quando a página está oculta. Hora continua sendo a do computador. Documentar a licença/provedor antes de futura distribuição comercial.
+- Bluetooth: os estilos de Controles rápidos só atingem seus botões diretos; o diálogo conserva os botões horizontais padrão, altura mínima de 44 px e ícone de 16 px em Abrir no Windows. Testes simulam os adaptadores; não desligar o Bluetooth real como validação.
+- Editor de botões usa até 1320 px, três colunas em janelas largas, controles de vidro distribuídos horizontalmente e rodapé fora da rolagem. Campos completos com vidro expandido conferidos em 1920×1080, 1536×864 e 1440×900; janelas pequenas continuam roláveis. Não transformar esse ajuste em redimensionamento global de todos os diálogos.
+- Evidências e limites em `docs/VALIDATION-ARQUIVOS-CLIMA-DIALOGOS.md`. Fontes/relatórios privados não devem ser enviados ao repositório público de distribuição.
+
 ## Versão pública 1.1.4 — 01/11/2026
 
 - Usuário aprovou a aba Sobre, confirmou que instalou o patch localmente e está funcional, e autorizou a publicação final no Drive/GitHub. Numeração **1.1.4**, delta exclusivo para a **1.1.3 oficial**. Pacotes completos em `output/1.1.4`, base em `releases/1.1.4`. Não executar novas instalações sobre o Deck real como validação.

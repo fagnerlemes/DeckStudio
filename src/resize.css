@@ -226,18 +226,18 @@
     font-size: 23px;
     white-space: nowrap;
   }
-  .deck-canvas .quick-controls span {
+  .deck-canvas .quick-controls > button > span {
     display: none;
   }
   .deck-canvas .quick-controls {
     gap: 5px;
   }
-  .deck-canvas .quick-controls button {
+  .deck-canvas .quick-controls > button {
     padding: 5px;
     min-width: 0;
     min-height: 34px;
   }
-  .deck-canvas .quick-controls button svg {
+  .deck-canvas .quick-controls > button > svg {
     width: 32px;
     height: 32px;
     flex: none;
@@ -483,7 +483,7 @@
 }
 /* Short controls reserve room for the larger icons and the volume slider. */
 @container widget (height < 228px) {
-  .deck-canvas .widget-controls .quick-controls span {
+  .deck-canvas .widget-controls .quick-controls > button > span {
     display: none;
   }
 }

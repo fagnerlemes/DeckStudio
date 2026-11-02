@@ -17,14 +17,14 @@ fn read(path: &Path) -> Result<Config, String> {
     let bytes = fs::read(path).map_err(|e| e.to_string())?;
     let value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
     let version = value.get("schemaVersion").and_then(|v| v.as_u64());
-    if !matches!(version, Some(1..=15)) {
+    if !matches!(version, Some(1..=16)) {
         return Err("VERSAO: configuração de outra versão; dados preservados.".into());
     }
     let mut config: Config = serde_json::from_value(value).map_err(|e| e.to_string())?;
     upgrade(&mut config);
     validate(&config)?;
     // Keep original bytes of each prior schema, independent of the rotating backup.
-    if version != Some(15) {
+    if version != Some(16) {
         let backup = path.with_file_name(format!("config.v{}.backup.json", version.unwrap()));
         if !backup.exists() {
             atomic_write(&backup, &bytes)?;
@@ -115,6 +115,56 @@ pub(crate) fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn v15_preserves_folder_root_layout_and_exact_backup_then_saves_tabs() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut old = serde_json::to_value(crate::model::sample()).unwrap();
+        old["schemaVersion"] = 15.into();
+        old["profiles"][0]["pages"][0]["widgets"] = serde_json::json!([{
+            "id":"files", "kind":"folders", "placement":"bottom", "tasks":[],
+            "source":"C:\\Users", "folderView":"icons", "controlsHidden":true
+        }]);
+        old["profiles"][0]["pages"][0]["layout"] =
+            serde_json::json!({"files":{"x":0,"y":0,"w":9,"h":4}});
+        let bytes = serde_json::to_vec_pretty(&old).unwrap();
+        std::fs::write(dir.path().join("config.json"), &bytes).unwrap();
+        let mut store = super::Store::open(dir.path().into()).unwrap();
+        let mut config = store.config.clone().unwrap();
+        assert_eq!(config.schema_version, 16);
+        assert_eq!(
+            std::fs::read(dir.path().join("config.v15.backup.json")).unwrap(),
+            bytes
+        );
+        let page = &mut config.profiles[0].pages[0];
+        assert_eq!(page.layout["files"].w, 9);
+        let w = &mut page.widgets[0];
+        assert_eq!(w.source.as_deref(), Some("C:\\Users"));
+        assert!(w.controls_hidden);
+        assert_eq!(w.folder_view, crate::model::FolderView::Icons);
+        w.folder_tabs = vec![
+            crate::model::FolderTab {
+                id: "first".into(),
+                source: w.source.clone(),
+            },
+            crate::model::FolderTab {
+                id: "second".into(),
+                source: Some("D:\\".into()),
+            },
+        ];
+        w.active_folder_tab = Some("second".into());
+        store.save(config).unwrap();
+        let next = super::Store::open(dir.path().into())
+            .unwrap()
+            .config
+            .unwrap();
+        assert_eq!(next.profiles[0].pages[0].widgets[0].folder_tabs.len(), 2);
+        assert_eq!(
+            next.profiles[0].pages[0].widgets[0]
+                .active_folder_tab
+                .as_deref(),
+            Some("second")
+        );
+    }
+    #[test]
     fn v14_keeps_exact_backup_and_persists_folder_controls() {
         let dir = tempfile::tempdir().unwrap();
         let mut old = serde_json::to_value(crate::model::sample()).unwrap();
@@ -135,7 +185,7 @@ mod tests {
         std::fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let mut store = super::Store::open(dir.path().into()).unwrap();
         let mut next = store.config.clone().unwrap();
-        assert_eq!(next.schema_version, 15);
+        assert_eq!(next.schema_version, 16);
         assert_eq!(
             std::fs::read(dir.path().join("config.v14.backup.json")).unwrap(),
             bytes
@@ -168,7 +218,7 @@ mod tests {
         .unwrap();
         let store = super::Store::open(dir.path().into()).unwrap();
         let next = serde_json::to_value(store.config.unwrap()).unwrap();
-        assert_eq!(next["schemaVersion"], 15);
+        assert_eq!(next["schemaVersion"], 16);
         for (key, value) in old.as_object().unwrap() {
             if key != "schemaVersion" {
                 assert_eq!(&next[key], value, "{key}");
@@ -194,7 +244,7 @@ mod tests {
         std::fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let mut store = super::Store::open(dir.path().into()).unwrap();
         let next = store.config.clone().unwrap();
-        assert_eq!(next.schema_version, 15);
+        assert_eq!(next.schema_version, 16);
         assert_eq!(next.dock_shortcut, "Ctrl+Alt+D");
         assert!(next.sidebar_collapsed);
         assert_eq!(
@@ -218,7 +268,7 @@ mod tests {
         std::fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let store = super::Store::open(dir.path().into()).unwrap();
         let config = store.config.unwrap();
-        assert_eq!(config.schema_version, 15);
+        assert_eq!(config.schema_version, 16);
         assert!(!config.sidebar_collapsed);
         assert!(config.collapse_animation);
         assert_eq!(
@@ -240,7 +290,7 @@ mod tests {
         std::fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let mut store = super::Store::open(dir.path().into()).unwrap();
         let config = store.config.clone().unwrap();
-        assert_eq!(config.schema_version, 15);
+        assert_eq!(config.schema_version, 16);
         assert_eq!(config.appearance.background, "#aabbcc");
         assert!(config.profiles[0].appearance.is_none());
         store.save(config).unwrap();
@@ -258,7 +308,7 @@ mod tests {
         let bytes = serde_json::to_vec(&old).unwrap();
         fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let upgraded = Store::open(dir.path().into()).unwrap().config.unwrap();
-        assert_eq!(upgraded.schema_version, 15);
+        assert_eq!(upgraded.schema_version, 16);
         assert_eq!(
             fs::read(dir.path().join("config.v6.backup.json")).unwrap(),
             bytes
@@ -289,7 +339,7 @@ mod tests {
         fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let mut store = Store::open(dir.path().into()).unwrap();
         let config = store.config.clone().unwrap();
-        assert_eq!(config.schema_version, 15);
+        assert_eq!(config.schema_version, 16);
         assert_eq!(config.profiles[0].name, "Design");
         assert_eq!(
             config.lifecycle.close_behavior,
@@ -307,7 +357,7 @@ mod tests {
                 .config
                 .unwrap()
                 .schema_version,
-            15
+            16
         );
     }
     #[test]
@@ -330,7 +380,7 @@ mod tests {
         fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let mut store = Store::open(dir.path().into()).unwrap();
         let config = store.config.clone().unwrap();
-        assert_eq!(config.schema_version, 15);
+        assert_eq!(config.schema_version, 16);
         assert_eq!(config.appearance.blur, 32);
         let layout = &config.profiles[0].pages[0].layout;
         assert_eq!(
@@ -431,7 +481,7 @@ mod upgrade_eight_tests {
         fs::write(dir.path().join("config.json"), &original).unwrap();
         let mut store = Store::open(dir.path().into()).unwrap();
         let mut next = store.config.clone().unwrap();
-        assert_eq!(next.schema_version, 15);
+        assert_eq!(next.schema_version, 16);
         next.appearance.theme = crate::model::Theme::Neon;
         next.appearance.surface.opacity = Some(22);
         next.profiles[0].pages[0].widgets[0].surface.blur = Some(0);
@@ -461,7 +511,7 @@ mod upgrade_eight_tests {
         fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let mut store = Store::open(dir.path().into()).unwrap();
         let mut next = store.config.clone().unwrap();
-        assert_eq!(next.schema_version, 15);
+        assert_eq!(next.schema_version, 16);
         assert!(next.profiles[0].pages[0].locked.is_empty());
         assert_eq!(next.profiles[0].pages[0].layout["b"].x, 7);
         next.profiles[0].pages[0].locked.push("b".into());
@@ -494,7 +544,7 @@ mod upgrade_eight_tests {
         fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let mut store = Store::open(dir.path().into()).unwrap();
         let next = store.config.clone().unwrap();
-        assert_eq!(next.schema_version, 15);
+        assert_eq!(next.schema_version, 16);
         let page = &next.profiles[0].pages[0];
         assert_eq!(page.widgets.len(), 2);
         assert_eq!(page.widgets[0].kind, crate::model::WidgetKind::Cpu);
@@ -517,7 +567,7 @@ mod upgrade_eight_tests {
                 .config
                 .unwrap()
                 .schema_version,
-            15
+            16
         );
     }
 }

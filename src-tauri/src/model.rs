@@ -73,6 +73,12 @@ pub enum CloseBehavior {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Widget {
     #[serde(default)]
+    pub folder_tabs: Vec<FolderTab>,
+    #[serde(default)]
+    pub active_folder_tab: Option<String>,
+    #[serde(default)]
+    pub weather_location: Option<WeatherLocation>,
+    #[serde(default)]
     pub controls_hidden: bool,
     #[serde(default)]
     pub folder_view: FolderView,
@@ -96,6 +102,19 @@ pub enum FolderView {
     #[default]
     List,
     Icons,
+}
+#[derive(Clone, Serialize, Deserialize, Debug)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FolderTab {
+    pub id: String,
+    pub source: Option<String>,
+}
+#[derive(Clone, Serialize, Deserialize, Debug)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct WeatherLocation {
+    pub name: String,
+    pub latitude: f64,
+    pub longitude: f64,
 }
 #[derive(Clone, Serialize, Deserialize, Debug)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -338,8 +357,8 @@ pub fn upgrade(config: &mut Config) {
             }
         }
     }
-    if config.schema_version <= 15 {
-        config.schema_version = 15;
+    if config.schema_version <= 16 {
+        config.schema_version = 16;
     }
 }
 
@@ -428,7 +447,7 @@ fn validate_appearance(appearance: &Appearance) -> Result<(), String> {
 }
 pub fn validate(config: &Config) -> Result<(), String> {
     crate::shortcuts::parse(&config.dock_shortcut)?;
-    if config.schema_version != 15 {
+    if config.schema_version != 16 {
         return Err("Esta configuração pertence a outra versão. Atualize o Deck Studio; seus dados foram preservados.".into());
     }
     if config.profiles.is_empty() || config.profiles.len() > 30 {
@@ -547,6 +566,36 @@ pub fn validate(config: &Config) -> Result<(), String> {
                         crate::folders::validate_path(path)?;
                     }
                 }
+                if widget.folder_tabs.len() > 3 {
+                    return Err("Arquivos permite no máximo três abas.".into());
+                }
+                let mut tab_ids = std::collections::HashSet::new();
+                for tab in &widget.folder_tabs {
+                    label(&tab.id, 80)?;
+                    if !tab_ids.insert(&tab.id) {
+                        return Err("Identificadores de abas repetidos.".into());
+                    }
+                    if let Some(path) = &tab.source {
+                        crate::folders::validate_path(path)?;
+                    }
+                }
+                if widget
+                    .active_folder_tab
+                    .as_ref()
+                    .is_some_and(|id| !tab_ids.contains(id))
+                {
+                    return Err("Aba de arquivos não encontrada.".into());
+                }
+                if let Some(location) = &widget.weather_location {
+                    label(&location.name, 180)?;
+                    if !location.latitude.is_finite()
+                        || !location.longitude.is_finite()
+                        || !(-90.0..=90.0).contains(&location.latitude)
+                        || !(-180.0..=180.0).contains(&location.longitude)
+                    {
+                        return Err("Localização do clima inválida.".into());
+                    }
+                }
                 for task in &widget.tasks {
                     add_id(&task.id)?;
                     label(&task.text, 240)?;
@@ -606,7 +655,7 @@ pub fn validate(config: &Config) -> Result<(), String> {
 #[cfg(test)]
 pub fn sample() -> Config {
     Config {
-        schema_version: 15,
+        schema_version: 16,
         active_profile_id: "p".into(),
         profiles: vec![Profile {
             appearance: None,
@@ -728,11 +777,43 @@ mod tests {
     }
     use super::*;
     #[test]
+    fn validates_file_tabs_and_weather_location() {
+        let mut c = sample();
+        let w: Widget = serde_json::from_value(serde_json::json!({
+            "id":"files", "kind":"folders", "placement":"bottom", "tasks":[],
+            "source":"C:\\Users", "activeFolderTab":"a",
+            "folderTabs":[{"id":"a","source":"C:\\Users"},{"id":"b","source":"D:\\"},{"id":"c","source":null}],
+            "weatherLocation":{"name":"Curitiba","latitude":-25.4,"longitude":-49.3}
+        })).unwrap();
+        c.profiles[0].pages[0].widgets.push(w);
+        assert!(validate(&c).is_ok());
+        let mut bad = c.clone();
+        bad.profiles[0].pages[0].widgets[0]
+            .folder_tabs
+            .push(FolderTab {
+                id: "d".into(),
+                source: None,
+            });
+        assert!(validate(&bad).is_err());
+        let mut bad = c.clone();
+        bad.profiles[0].pages[0].widgets[0].active_folder_tab = Some("missing".into());
+        assert!(validate(&bad).is_err());
+        let mut bad = c.clone();
+        bad.profiles[0].pages[0].widgets[0].folder_tabs[1].source = Some("relative/path".into());
+        assert!(validate(&bad).is_err());
+        c.profiles[0].pages[0].widgets[0]
+            .weather_location
+            .as_mut()
+            .unwrap()
+            .latitude = 91.0;
+        assert!(validate(&c).is_err());
+    }
+    #[test]
     fn rejects_new_schema_and_invalid_selection() {
         let mut c = sample();
         c.schema_version = 99;
         assert!(validate(&c).is_err());
-        c.schema_version = 15;
+        c.schema_version = 16;
         c.active_profile_id = "missing".into();
         assert!(validate(&c).is_err());
     }

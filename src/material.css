@@ -234,7 +234,7 @@
     inset 0 1px 2px #b5e3ff88,
     0 0 10px #007bff66;
 }
-.deck-canvas .quick-controls button {
+.deck-canvas .quick-controls > button {
   --control-tint: #aab4c2;
   background: linear-gradient(
     145deg,
@@ -248,28 +248,30 @@
   text-align: center;
   gap: 7px;
 }
-.deck-canvas .quick-controls button[data-state="on"][data-control="audio"] {
+.deck-canvas .quick-controls > button[data-state="on"][data-control="audio"] {
   --control-tint: #66d3a4;
 }
 .deck-canvas
   .quick-controls
-  button[data-state="on"][data-control="microphone"] {
+  > button[data-state="on"][data-control="microphone"] {
   --control-tint: #ec8292;
 }
-.deck-canvas .quick-controls button[data-state="on"][data-control="bluetooth"] {
+.deck-canvas
+  .quick-controls
+  > button[data-state="on"][data-control="bluetooth"] {
   --control-tint: #72aff5;
 }
-.deck-canvas .quick-controls button svg {
+.deck-canvas .quick-controls > button > svg {
   width: 34px;
   height: 34px;
   flex: none;
   color: var(--control-tint);
 }
-.deck-canvas .quick-controls button span {
+.deck-canvas .quick-controls > button > span {
   line-height: 1.25;
   max-width: 100%;
 }
-.deck-canvas .quick-controls button[data-state="on"] {
+.deck-canvas .quick-controls > button[data-state="on"] {
   color: #edf3fc;
 }
 .deck-canvas .controls-widget .widget-footnote {

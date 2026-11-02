@@ -42,6 +42,8 @@ import BrowserWidget from "./BrowserWidget";
 import LightingWidget from "./LightingWidget";
 import GamesWidget from "./GamesWidget";
 import FoldersWidget from "./FoldersWidget";
+import { ClockWeather, ClockOptions } from "./ClockWeather";
+import { weatherFits } from "../weather";
 import Sparkline from "./Sparkline";
 import Dialog from "./Dialog";
 import { SystemActions } from "./SystemActions";
@@ -57,8 +59,8 @@ import "./widgets.css";
 
 export const widgetCatalog = {
   folders: {
-    name: "Pastas",
-    detail: "Navegue por arquivos e subpastas do computador",
+    name: "Arquivos",
+    detail: "Navegue por pastas e arquivos em até três abas",
     icon: FolderOpen,
     color: "#e8c58a",
   },
@@ -213,7 +215,22 @@ export function WidgetPicker({
     </Dialog>
   );
 }
-function ClockCalendar({ compact }: { compact: boolean }) {
+function ClockCalendar({
+  compact,
+  showWeather,
+  widget,
+  change,
+  organize,
+  busy,
+}: {
+  compact: boolean;
+  showWeather: boolean;
+  widget: Widget;
+  change: (w: Widget) => Promise<boolean>;
+  organize: () => void;
+  busy: boolean;
+}) {
+  const [options, setOptions] = useState(false);
   const face = useRef<HTMLDivElement>(null);
   const [seconds, setSeconds] = useState(false);
   useEffect(() => {
@@ -240,107 +257,139 @@ function ClockCalendar({ compact }: { compact: boolean }) {
     now.getFullYear() === month.getFullYear() &&
     now.getMonth() === month.getMonth();
   return (
-    <div className={`clock-calendar ${compact ? "clock-only" : ""}`}>
+    <>
       <div
-        ref={face}
-        className={`clock-face ${now.getHours() >= 6 && now.getHours() < 18 ? "day" : "night"}`}
+        className={`clock-calendar ${compact ? "clock-only" : ""} ${showWeather ? "has-weather" : ""}`}
       >
-        <i
-          className="day-period"
-          aria-label={
-            now.getHours() >= 6 && now.getHours() < 18 ? "Dia" : "Noite"
-          }
-        >
-          {now.getHours() >= 6 && now.getHours() < 18 ? (
-            <Sun size={20} />
-          ) : (
-            <Moon size={20} />
-          )}
-        </i>
-        <span>{now.toLocaleDateString("pt-BR", { weekday: "long" })}</span>
-        <time
-          aria-label={now.toLocaleTimeString("pt-BR", {
-            hour: "2-digit",
-            minute: "2-digit",
-            ...(seconds ? { second: "2-digit" } : {}),
-          })}
-        >
-          {now.toLocaleTimeString("pt-BR", {
-            hour: "2-digit",
-            minute: "2-digit",
-          })}
-          {seconds && (
-            <span className="clock-seconds">
-              :{String(now.getSeconds()).padStart(2, "0")}
-            </span>
-          )}
-        </time>
-        <strong>
-          {now.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}
-        </strong>
-        <small>Hora local</small>
-      </div>
-      <div className="calendar" hidden={compact}>
-        <div className="calendar-nav">
-          <button
-            className="icon-button"
-            aria-label="Mês anterior"
-            onClick={() =>
-              setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))
-            }
-          >
-            <ChevronLeft size={17} />
-          </button>
-          <button
-            className="calendar-month"
-            title="Voltar ao mês atual"
-            onClick={() =>
-              setMonth(new Date(now.getFullYear(), now.getMonth(), 1))
-            }
-          >
-            {month.toLocaleDateString("pt-BR", {
-              month: "long",
-              year: "numeric",
-            })}
-          </button>
-          <button
-            className="icon-button"
-            aria-label="Próximo mês"
-            onClick={() =>
-              setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))
-            }
-          >
-            <ChevronRight size={17} />
-          </button>
-        </div>
         <div
-          className="calendar-days"
-          aria-label="Calendário do mês"
-          style={
-            {
-              "--calendar-rows": 1 + Math.ceil((first + days) / 7),
-            } as CSSProperties
-          }
+          ref={face}
+          className={`clock-face ${now.getHours() >= 6 && now.getHours() < 18 ? "day" : "night"}`}
         >
-          {["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => (
-            <small key={`w${i}`}>{d}</small>
-          ))}
-          {Array.from({ length: Math.ceil((first + days) / 7) * 7 }, (_, i) => {
-            const day = i - first + 1;
-            return (
-              <span
-                key={i}
-                aria-current={
-                  sameMonth && day === now.getDate() ? "date" : undefined
-                }
-              >
-                {day > 0 && day <= days ? day : ""}
+          <button
+            className="icon-button clock-options"
+            aria-label="Opções de Relógio"
+            title="Opções de Relógio"
+            disabled={busy}
+            onClick={() => setOptions(true)}
+          >
+            <MoreHorizontal size={18} />
+          </button>
+          <i
+            className="day-period"
+            aria-label={
+              now.getHours() >= 6 && now.getHours() < 18 ? "Dia" : "Noite"
+            }
+          >
+            {now.getHours() >= 6 && now.getHours() < 18 ? (
+              <Sun size={20} />
+            ) : (
+              <Moon size={20} />
+            )}
+          </i>
+          <span>{now.toLocaleDateString("pt-BR", { weekday: "long" })}</span>
+          <time
+            aria-label={now.toLocaleTimeString("pt-BR", {
+              hour: "2-digit",
+              minute: "2-digit",
+              ...(seconds ? { second: "2-digit" } : {}),
+            })}
+          >
+            {now.toLocaleTimeString("pt-BR", {
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
+            {seconds && (
+              <span className="clock-seconds">
+                :{String(now.getSeconds()).padStart(2, "0")}
               </span>
-            );
-          })}
+            )}
+          </time>
+          <strong>
+            {now.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}
+          </strong>
+          {showWeather ? (
+            <ClockWeather
+              location={widget.weatherLocation}
+              configure={() => setOptions(true)}
+            />
+          ) : (
+            <small>Hora local</small>
+          )}
+        </div>
+        <div className="calendar" hidden={compact}>
+          <div className="calendar-nav">
+            <button
+              className="icon-button"
+              aria-label="Mês anterior"
+              onClick={() =>
+                setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))
+              }
+            >
+              <ChevronLeft size={17} />
+            </button>
+            <button
+              className="calendar-month"
+              title="Voltar ao mês atual"
+              onClick={() =>
+                setMonth(new Date(now.getFullYear(), now.getMonth(), 1))
+              }
+            >
+              {month.toLocaleDateString("pt-BR", {
+                month: "long",
+                year: "numeric",
+              })}
+            </button>
+            <button
+              className="icon-button"
+              aria-label="Próximo mês"
+              onClick={() =>
+                setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))
+              }
+            >
+              <ChevronRight size={17} />
+            </button>
+          </div>
+          <div
+            className="calendar-days"
+            aria-label="Calendário do mês"
+            style={
+              {
+                "--calendar-rows": 1 + Math.ceil((first + days) / 7),
+              } as CSSProperties
+            }
+          >
+            {["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => (
+              <small key={`w${i}`}>{d}</small>
+            ))}
+            {Array.from(
+              { length: Math.ceil((first + days) / 7) * 7 },
+              (_, i) => {
+                const day = i - first + 1;
+                return (
+                  <span
+                    key={i}
+                    aria-current={
+                      sameMonth && day === now.getDate() ? "date" : undefined
+                    }
+                  >
+                    {day > 0 && day <= days ? day : ""}
+                  </span>
+                );
+              },
+            )}
+          </div>
         </div>
       </div>
-    </div>
+      {options && (
+        <ClockOptions
+          widget={widget}
+          change={change}
+          close={() => setOptions(false)}
+          organize={organize}
+          busy={busy}
+        />
+      )}
+    </>
   );
 }
 function Metric({
@@ -1033,7 +1082,14 @@ export function WidgetCard({
       ) : widget.kind === "network" ? (
         <NetworkWidget state={state} />
       ) : widget.kind === "calendar" ? (
-        <ClockCalendar compact={gridWidth < 9} />
+        <ClockCalendar
+          compact={gridWidth < 9}
+          showWeather={weatherFits(gridWidth, gridHeight)}
+          widget={widget}
+          change={change}
+          organize={resize}
+          busy={busy || organizing}
+        />
       ) : widget.kind === "media" ? (
         <Media widget={widget} state={state} change={change} />
       ) : widget.kind === "controls" ? (

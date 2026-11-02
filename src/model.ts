@@ -37,7 +37,16 @@ export type WidgetKind =
   | "tasks"
   | "browser";
 export type Task = { id: string; text: string; done: boolean };
+export type FolderTab = { id: string; source: string | null };
+export type WeatherLocation = {
+  name: string;
+  latitude: number;
+  longitude: number;
+};
 export type Widget = {
+  folderTabs?: FolderTab[];
+  activeFolderTab?: string | null;
+  weatherLocation?: WeatherLocation | null;
   controlsHidden?: boolean;
   folderView?: "list" | "icons";
   surface?: Surface;
@@ -145,7 +154,7 @@ export function initialConfig(): Config {
   ];
   profiles[0].pages[0] = starterPage(profiles[0].pages[0]);
   return {
-    schemaVersion: 15,
+    schemaVersion: 16,
     dockShortcut: "Ctrl+Alt+D",
     activeProfileId: profiles[0].id,
     profiles,
@@ -167,14 +176,16 @@ export function initialConfig(): Config {
 }
 export function migrateConfig(config: Config): Config {
   if (
-    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].includes(config.schemaVersion)
+    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].includes(
+      config.schemaVersion,
+    )
   )
     throw new Error(
       "Configuração de uma versão mais recente. Seus dados foram preservados.",
     );
   const next: Config = {
     ...config,
-    schemaVersion: 15,
+    schemaVersion: 16,
     dockShortcut: config.dockShortcut ?? "Ctrl+Alt+D",
     appearance: { ...config.appearance, blur: config.appearance.blur ?? 32 },
     lifecycle: config.lifecycle || {

@@ -1,0 +1,132 @@
+.deck-canvas .clock-face .clock-options {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 10px;
+  background: #07152685;
+  z-index: 1;
+}
+.deck-canvas .clock-face .day-period {
+  right: auto;
+  left: 12px;
+}
+.deck-canvas .clock-calendar.has-weather .clock-face {
+  padding: 34px 12px 10px;
+  gap: 3px;
+}
+.deck-canvas .has-weather .clock-face time {
+  font-size: clamp(42px, 8cqw, 68px);
+  line-height: 1.05;
+  margin: 3px 0;
+}
+.deck-canvas .has-weather .clock-face strong {
+  font-size: 15px;
+}
+.clock-face .clock-weather {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  border-radius: 12px;
+  padding: 6px 10px;
+  background: #07152670;
+  border: 1px solid #d2eaff30;
+  color: #e8f4ff;
+  box-shadow: inset 0 1px 1px #ffffff14;
+  touch-action: manipulation;
+}
+.weather-symbol {
+  flex: none;
+  color: #ffe4a1;
+}
+.weather-temperature {
+  font-size: 25px;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.deck-canvas .clock-weather small {
+  display: block;
+}
+.deck-canvas .clock-weather .weather-temperature small {
+  display: inline;
+}
+.clock-face .weather-temperature small {
+  font-size: 13px;
+  color: inherit;
+  margin: 0 0 0 2px;
+}
+.weather-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  min-width: 0;
+}
+.weather-label > span {
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.clock-face .weather-label small {
+  font-size: 11px;
+  line-height: 1.2;
+  margin: 0;
+  color: #c4d5e9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.weather-city-search {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+.weather-city-search label {
+  flex: 1;
+  min-width: 180px;
+  display: grid;
+  gap: 8px;
+}
+.weather-city-results {
+  display: grid;
+  gap: 8px;
+  margin-block: 16px;
+  max-height: 240px;
+  overflow: auto;
+}
+.weather-city-results button {
+  justify-content: flex-start;
+  text-align: left;
+}
+.weather-city-results button svg,
+.weather-current-city svg {
+  flex: none;
+}
+.weather-current-city {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.clock-options-dialog .weather-attribution {
+  font-size: 12px;
+  color: #a8bdd5;
+}
+@media (hover: hover) and (pointer: fine) {
+  .clock-weather:hover {
+    border-color: #c8e6ff80;
+    background: #163049a8;
+  }
+}

@@ -85,6 +85,7 @@ export function SystemActions({
       {bluetoothOpen && (
         <Dialog
           title="Bluetooth"
+          className="bluetooth-dialog"
           close={() => !busy && setBluetoothOpen(false)}
         >
           <p className="widget-intro">

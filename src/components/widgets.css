@@ -384,7 +384,7 @@ body {
   gap: 9px;
   margin: 2px 0 25px;
 }
-.quick-controls button {
+.quick-controls > button {
   display: flex;
   align-items: center;
   flex-direction: column;
@@ -395,7 +395,7 @@ body {
   padding: 15px 8px 10px;
   background: linear-gradient(145deg, #c0d6ff0d, #c0d6ff04);
 }
-.quick-controls span {
+.quick-controls > button > span {
   font-size: 10px;
   line-height: 1.4;
 }
@@ -514,12 +514,28 @@ body {
   border-radius: 12px;
   border: 1px solid #abcaff30;
 }
+.radio-row > svg {
+  flex: none;
+}
+.bluetooth-dialog :is(.radio-row, .dialog-footer) > button {
+  min-height: 44px;
+  min-width: 96px;
+  flex-shrink: 0;
+  border-radius: 10px;
+}
+.bluetooth-dialog .dialog-footer {
+  flex-wrap: wrap;
+}
+.bluetooth-dialog .dialog-footer > button > svg {
+  flex: none;
+}
 .radio-row > div {
   flex: 1;
   min-width: 0;
 }
 .radio-row strong {
-  font-size: 13px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
 }
 .radio-row small {
   display: block;
@@ -894,17 +910,17 @@ body {
     margin: 0 0 12px;
     gap: 8px;
   }
-  .reference-layout .quick-controls button {
+  .reference-layout .quick-controls > button {
     min-height: 0;
     padding: 8px 4px;
     gap: 7px;
     justify-content: center;
   }
-  .reference-layout .quick-controls button svg {
+  .reference-layout .quick-controls > button > svg {
     width: 21px;
     height: 21px;
   }
-  .reference-layout .quick-controls span {
+  .reference-layout .quick-controls > button > span {
     font-size: clamp(9px, 0.8vw, 13px);
   }
   .reference-layout .volume-label {

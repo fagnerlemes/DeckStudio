@@ -1,0 +1,152 @@
+/* Let the editor use the desktop width before introducing vertical scrolling. */
+.desktop-root .dialog.button-editor-dialog {
+  width: min(1320px, calc(100vw - 40px));
+  max-height: calc(100dvh - 40px);
+  padding: 22px;
+  overflow: hidden;
+}
+.button-editor-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.button-editor-dialog > .dialog-heading {
+  flex: none;
+  margin-bottom: 16px;
+}
+.button-editor-dialog > form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.button-editor-content {
+  min-height: 0;
+  overflow: auto;
+  padding: 2px 6px 2px 2px;
+  scrollbar-gutter: stable;
+}
+.button-editor-dialog .editor-layout {
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr) 220px;
+  gap: 12px 28px;
+  align-items: start;
+}
+.button-editor-dialog :is(.editor-fields, .editor-visuals) {
+  min-width: 0;
+}
+.button-editor-dialog .editor-fields > label {
+  margin-bottom: 10px;
+}
+.button-editor-dialog .editor-fields > label:last-child,
+.button-editor-dialog .application-options label {
+  margin-bottom: 0;
+}
+.button-editor-dialog .application-options {
+  gap: 10px;
+  margin-block: 12px;
+}
+.button-editor-dialog .field-hint {
+  line-height: 1.5;
+  margin: 0 0 14px;
+}
+.button-editor-dialog .application-options .field-hint {
+  margin: 0;
+}
+.button-editor-dialog .editor-visuals > fieldset {
+  margin: 0 0 18px;
+}
+.button-editor-dialog .icon-choices {
+  gap: 7px;
+}
+.button-editor-dialog .icon-choices > button {
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+}
+.button-editor-dialog .image-upload {
+  margin-bottom: 12px;
+}
+.button-editor-dialog .image-upload .upload-label {
+  margin-bottom: 0;
+}
+.button-editor-dialog .preview {
+  top: 0;
+  padding: 18px 14px;
+}
+.button-editor-dialog .appearance-details {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-top: 8px;
+}
+.button-editor-dialog .appearance-details > summary {
+  padding-block: 4px;
+}
+.button-editor-dialog .surface-controls {
+  margin: 8px 0 0;
+}
+.button-editor-dialog .surface-controls > legend {
+  /* The surrounding details already names this section. Keep its accessible name. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.button-editor-dialog .surface-controls .field-hint {
+  margin-bottom: 8px;
+}
+.button-editor-dialog .surface-sliders {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
+  margin-block: 12px;
+}
+.button-editor-dialog .surface-sliders label {
+  margin: 0;
+}
+.button-editor-dialog .surface-sliders label > span {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.desktop-root .button-editor-dialog .dialog-footer {
+  flex: none;
+  position: static;
+  padding-top: 16px;
+  margin-top: 0;
+  background: transparent;
+}
+@media (max-width: 1179px) {
+  .button-editor-dialog .editor-layout {
+    grid-template-columns: minmax(0, 1fr) 220px;
+  }
+  .button-editor-dialog .editor-fields {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .button-editor-dialog .editor-visuals {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .button-editor-dialog .preview {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+  .button-editor-dialog .surface-sliders {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .button-editor-dialog .editor-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .button-editor-dialog .preview {
+    display: flex;
+    position: static;
+    grid-column: 1;
+    grid-row: auto;
+    width: min(220px, 100%);
+    justify-self: center;
+  }
+  .button-editor-dialog .surface-sliders {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
