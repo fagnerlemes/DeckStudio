@@ -4,6 +4,7 @@ import {
   BluetoothOff,
   ExternalLink,
   Power,
+  MonitorOff,
   PanelBottom,
   LogOut,
 } from "lucide-react";
@@ -67,15 +68,26 @@ export function SystemActions({
         </button>
       )}
       {mode === "power" && (
-        <button
-          className="icon-button power-button"
-          title="Desligar computador"
-          aria-label="Desligar computador"
-          disabled={!desktop || busy}
-          onClick={() => void act(devices.shutdown)}
-        >
-          <Power size={20} />
-        </button>
+        <>
+          <button
+            className="icon-button"
+            title="Apagar todas as telas · mova o mouse ou pressione uma tecla para voltar"
+            aria-label="Apagar todas as telas"
+            disabled={!desktop || busy}
+            onClick={() => void act(devices.turnOffDisplays)}
+          >
+            <MonitorOff size={20} />
+          </button>
+          <button
+            className="icon-button power-button"
+            title="Desligar computador"
+            aria-label="Desligar computador"
+            disabled={!desktop || busy}
+            onClick={() => void act(devices.shutdown)}
+          >
+            <Power size={20} />
+          </button>
+        </>
       )}
       {error && !bluetoothOpen && (
         <span role="alert" className="system-inline-error">

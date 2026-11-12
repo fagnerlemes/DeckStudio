@@ -15,7 +15,10 @@ function pageArea(page: Page, collapsed: boolean) {
   );
   return {
     columns: Math.max(layoutColumns(layout), collapsed ? 30 : COLS),
-    rows: Math.max(BASE_ROWS, ...Object.values(layout).map((r) => r.y + r.h)),
+    rows: Math.max(
+      page.gridRows ?? BASE_ROWS,
+      ...Object.values(layout).map((r) => r.y + r.h),
+    ),
   };
 }
 
@@ -25,6 +28,8 @@ function pageArea(page: Page, collapsed: boolean) {
 export function pendingWidgetPlacements(
   base: Config,
   draft: Config,
+  visibleColumns: Record<string, number> = {},
+  visibleRows: Record<string, number> = {},
 ): PendingWidgetPlacement[] {
   const pending: PendingWidgetPlacement[] = [];
   for (const profile of draft.profiles) {
@@ -37,7 +42,15 @@ export function pendingWidgetPlacements(
         (w) => !original.widgets.some((old) => old.id === w.id),
       );
       if (!added.length) continue;
-      const area = pageArea(original, !!base.sidebarCollapsed);
+      const area = pageArea(
+        { ...original, gridRows: page.gridRows ?? original.gridRows },
+        !!base.sidebarCollapsed,
+      );
+      area.columns = Math.max(
+        area.columns,
+        Math.min(48, visibleColumns[page.id] || 0),
+      );
+      area.rows = Math.max(area.rows, visibleRows[page.id] || 0);
       const layout = resolveLayout(page, area.columns);
       const outside = Object.keys(layout).filter((id) => {
         const r = layout[id];

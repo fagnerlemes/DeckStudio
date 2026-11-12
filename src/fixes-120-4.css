@@ -1,0 +1,73 @@
+/* Compact, independent system columns. Preview scale never changes the real tab. */
+.desktop-root .system-body .settings-column {
+  display: block;
+  min-width: 0;
+  align-self: start;
+  padding: 0;
+  border: 0;
+}
+.desktop-root .system-body .settings-section:not([hidden]) {
+  display: block;
+}
+.desktop-root .system-body .settings-section > .check-label {
+  margin: 8px 0;
+  min-height: 32px;
+}
+.desktop-root .system-body .shortcut-actions {
+  margin: 4px 0;
+}
+.desktop-root .system-body .settings-section > label:not(.check-label) {
+  margin-top: 12px;
+}
+.desktop-root .system-body .settings-section p {
+  margin: 8px 0 12px;
+}
+.desktop-root .system-body .settings-subheading {
+  margin-top: 20px;
+}
+.desktop-root .system-body .motion-settings[data-part="tab"] {
+  margin-top: 12px;
+}
+.desktop-root .system-body .tab-preview-layout {
+  grid-template-columns: minmax(90px, 0.65fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+.desktop-root .system-body .motion-tab-preview {
+  height: 150px;
+  margin: 0;
+}
+.desktop-root .system-body .tab-preview-controls {
+  gap: 10px;
+}
+.desktop-root .system-body .tab-preview-controls label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: 13px;
+}
+.desktop-root .system-body .tab-preview-controls output {
+  position: static;
+  font-size: 12px;
+}
+.desktop-root .system-body .tab-preview-controls input {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  min-height: 28px;
+}
+/* Keep the two add actions recognizable even when other toolbar labels collapse. */
+.desktop-root .canvas-layout .heading-actions .widget-add-button,
+.desktop-root .canvas-layout .heading-actions .shortcut-add-button {
+  width: auto;
+  min-width: 44px;
+  gap: 6px;
+  padding-inline: 10px;
+  flex-shrink: 0;
+}
+.desktop-root .canvas-layout .heading-actions .widget-add-button span,
+.desktop-root .canvas-layout .heading-actions .shortcut-add-button span {
+  display: inline;
+}

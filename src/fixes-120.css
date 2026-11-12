@@ -1,0 +1,338 @@
+/* Balanced settings groups. Controls retain touch targets at every window size. */
+.desktop-root .settings-body.background-body {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 24px;
+}
+.background-body > .settings-column {
+  display: contents;
+}
+.background-body > .settings-column:first-child {
+  display: none;
+}
+.desktop-root .background-body .settings-section {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.desktop-root .background-body .shader-presets {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.background-body .background-adjustments {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+.desktop-root .background-adjustments > :is(h3, h4, p, label) {
+  margin: 0;
+}
+.compact-background-models {
+  display: grid;
+  gap: 12px;
+  padding-block: 18px;
+  border-block: 1px solid #6689ad44;
+}
+.desktop-root .compact-background-models :is(h3, p) {
+  margin: 0;
+}
+.compact-background-models .background-art {
+  height: 32px;
+  min-height: 32px;
+}
+.compact-background-models .background-model {
+  min-height: 68px;
+  padding: 8px;
+}
+.background-column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-content: start;
+  min-width: 0;
+}
+.background-editors {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+}
+.desktop-root .background-editors .shader-settings {
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.desktop-root .background-editors .background-css {
+  margin: 0;
+  padding: 16px 0;
+  border-block: 1px solid #6689ad44;
+}
+.desktop-root .background-css[open] > :not(summary) {
+  margin-top: 14px !important;
+}
+.desktop-root .background-css summary {
+  min-height: 32px;
+}
+.desktop-root .background-css textarea {
+  display: block;
+  width: 100%;
+}
+.desktop-root .background-column .background-image-settings {
+  margin: 0;
+}
+.desktop-root .background-column .shader-presets {
+  gap: 12px;
+}
+.desktop-root .shader-presets .shader-models {
+  gap: 8px;
+}
+.desktop-root .shader-presets .shader-models .shader-preview {
+  height: 52px;
+}
+.desktop-root .shader-presets .shader-live-preview {
+  height: 100px;
+}
+.desktop-root .shader-presets .shader-live-preview canvas {
+  height: 100%;
+}
+.desktop-root .shader-presets > label {
+  margin: 0;
+}
+.desktop-root .shader-presets > p {
+  margin: 0;
+}
+.desktop-root .background-column .background-colors {
+  gap: 10px;
+  margin: 0;
+}
+.desktop-root .background-column .background-colors label {
+  margin: 0;
+}
+.desktop-root .background-column .background-image-settings > p {
+  margin: 10px 0;
+}
+.desktop-root .settings-section .motion-settings label:not(.check-label) {
+  display: grid;
+  gap: 8px;
+}
+.desktop-root .motion-settings label > :is(input, .deck-select) {
+  margin-top: 0;
+}
+.desktop-root .motion-settings details[open] > :not(summary) {
+  margin-top: 14px;
+}
+.motion-tab-preview > div {
+  transition:
+    width 120ms ease-out,
+    height 120ms ease-out,
+    top 120ms ease-out,
+    transform 120ms ease-out,
+    opacity 120ms ease-out;
+}
+.desktop-root .settings-body.system-body {
+  align-items: start;
+  gap: 24px;
+}
+.desktop-root .system-body .settings-section {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.desktop-root .system-body .settings-section > label:not(.check-label) {
+  margin-top: 20px;
+}
+.desktop-root .motion-settings[data-part="tab"] {
+  margin: 16px 0 0;
+}
+.desktop-root .motion-settings[data-part="tab"] details {
+  margin: 0;
+  padding: 0;
+}
+.desktop-root .motion-settings[data-part="tab"] summary {
+  min-height: 44px;
+  align-content: center;
+}
+.desktop-root .motion-settings[data-part="tab"] .tab-preview-layout {
+  gap: 16px;
+}
+.desktop-root .tab-preview-controls label {
+  margin: 0;
+}
+.desktop-root .backup-body .sync-settings {
+  gap: 18px;
+}
+.desktop-root .settings-dialog .sync-settings > label:not(.check-label) {
+  display: grid;
+  gap: 8px;
+}
+.desktop-root .settings-dialog .sync-settings > label > .deck-select {
+  margin: 0;
+}
+.desktop-root .control-center {
+  width: min(1080px, calc(100vw - 40px));
+}
+.center-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.center-main {
+  min-width: 0;
+}
+.desktop-root .control-center .center-mixer {
+  margin-top: 0;
+}
+.desktop-root
+  .control-center
+  :is(
+    .center-section,
+    .center-section > label,
+    .center-volume,
+    .mixer-row,
+    .mixer-list
+  ) {
+  min-width: 0;
+  max-width: 100%;
+}
+.desktop-root .control-center .center-section {
+  grid-template-columns: minmax(0, 1fr);
+}
+.desktop-root .control-center .center-section > label {
+  margin: 0;
+}
+.desktop-root .control-center .center-volume {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 10px;
+}
+.desktop-root .control-center .center-volume > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desktop-root .control-center .center-volume output {
+  float: none;
+}
+.desktop-root .control-center .center-volume input {
+  grid-column: 1/-1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+.desktop-root .control-center .center-switches > button {
+  padding: 12px 8px;
+  gap: 8px;
+  min-width: 0;
+}
+.desktop-root .control-center .center-switches > button > svg {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+}
+.desktop-root .control-center .center-switches > button > span {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.desktop-root .control-center .center-switches small {
+  white-space: normal;
+  line-height: 1.3;
+}
+.mixer-avatar {
+  flex: 0 0 32px;
+}
+.mixer-avatar img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+.desktop-root .dialog.widget-picker {
+  width: min(940px, calc(100vw - 40px));
+}
+.widget-picker .widget-catalog {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.widget-picker .widget-option {
+  min-width: 0;
+}
+.widget-picker .widget-option > span {
+  min-width: 0;
+}
+.center-mixer .mixer-list {
+  max-height: min(52vh, 460px);
+  overflow: auto;
+  scrollbar-gutter: stable;
+  padding-right: 6px;
+}
+@media (max-width: 1000px) {
+  .center-layout {
+    grid-template-columns: 1fr;
+  }
+  .center-mixer .mixer-list {
+    max-height: 40vh;
+  }
+  .desktop-root .settings-body.background-body {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-tab-preview > div {
+    transition: none;
+  }
+}
+
+.tab-preview-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+}
+.tab-preview-controls {
+  display: grid;
+  gap: 18px;
+}
+.placement-guide {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.guide-empty {
+  fill: #b4d9ff06;
+  stroke: #b4d9ff25;
+  stroke-width: 1;
+}
+.guide-fitting {
+  fill: #77d7ff14;
+  stroke: #77d7ff55;
+  stroke-width: 1;
+}
+.deck-canvas .drop-preview {
+  box-shadow:
+    0 0 24px #66d9ff44,
+    inset 0 0 18px #66d9ff18;
+  background: #19476bd9;
+  font-weight: 600;
+}
+.deck-canvas .drop-preview.invalid {
+  box-shadow: none;
+  background: #603424e6;
+}
+.deck-canvas .drop-preview[data-compact] {
+  font-size: 13px;
+  padding: 4px;
+  border-radius: 16px;
+}
+@media (max-width: 1000px) {
+  .tab-preview-layout {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 680px) {
+  .widget-picker .widget-catalog {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

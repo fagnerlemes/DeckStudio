@@ -7,7 +7,7 @@ using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 
 internal static class PatchBackupCleanup {
-    static readonly Regex Backup = new Regex(@"\A(deck-studio|uninstall)\.\d+\.\d+\.\d+(\.backup|-before-(fix\d+|\d+\.\d+\.\d+))\.exe\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    static readonly Regex Backup = new Regex(@"\A(deck-studio|uninstall)\.\d+\.\d+\.\d+(\.backup|-before-(fix\d+|\d+\.\d+\.\d+(?:-rev\d+)?))\.exe\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     static bool Plain(string path) { return (File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0; }
     static bool HashIs(string path, string expected) {
         if (!Regex.IsMatch(expected, @"\A[0-9a-fA-F]{64}\z") || !File.Exists(path) || !Plain(path)) return false;
@@ -49,3 +49,4 @@ internal static class PatchBackupCleanup {
         return false;
     }
 }
+

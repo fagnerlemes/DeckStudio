@@ -153,6 +153,34 @@ pub fn open_computer() -> Result<(), String> {
     // Fixed Shell namespace only. No path or command arguments from web content.
     crate::actions::shell_open("shell:MyComputerFolder")
 }
+fn storage_drive_root(drive: &str) -> Result<&str, String> {
+    let bytes = drive.as_bytes();
+    if bytes.len() == 3 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' && bytes[2] == b'\\' {
+        Ok(drive)
+    } else {
+        Err("Unidade de armazenamento inválida.".into())
+    }
+}
+#[tauri::command]
+pub async fn open_storage_drive(drive: String) -> Result<(), String> {
+    storage_drive_root(&drive)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        if !std::path::Path::new(&drive).is_dir() {
+            return Err("Unidade desconectada ou indisponível.".into());
+        }
+        crate::actions::shell_open(&drive)
+    }).await.map_err(|e| e.to_string())?
+}
+#[cfg(test)]
+mod storage_drive_tests {
+    #[test]
+    fn accepts_only_drive_roots_without_shell_arguments() {
+        for path in ["C:\\", "g:\\"] { assert!(super::storage_drive_root(path).is_ok()); }
+        for path in ["", "C:", "C:\\Windows", "shell:MyComputerFolder", "https://example.org", "C:\\ /select", "\\\\server\\share", "1:\\"] {
+            assert!(super::storage_drive_root(path).is_err());
+        }
+    }
+}
 #[tauri::command]
 pub fn open_system_settings(section: String) -> Result<(), String> {
     let uri = match section.as_str() {

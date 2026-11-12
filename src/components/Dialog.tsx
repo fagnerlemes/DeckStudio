@@ -1,4 +1,10 @@
-import { useEffect, useRef, useId, type ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useId,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { X } from "lucide-react";
 export default function Dialog({
   title,
@@ -6,12 +12,14 @@ export default function Dialog({
   close,
   wide = false,
   className = "",
+  initialFocusRef,
 }: {
   title: string;
   children: ReactNode;
   close: () => void;
   wide?: boolean;
   className?: string;
+  initialFocusRef?: RefObject<HTMLElement | null>;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const backdropPress = useRef(false);
@@ -20,10 +28,16 @@ export default function Dialog({
     const r = ref.current!.getBoundingClientRect();
     return x < r.left || x > r.right || y < r.top || y > r.bottom;
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current!;
+    const previousFocus = document.activeElement;
     el.showModal();
-    return () => el.close();
+    initialFocusRef?.current?.focus({ preventScroll: true });
+    return () => {
+      el.close();
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected)
+        previousFocus.focus({ preventScroll: true });
+    };
   }, []);
   return (
     <dialog
@@ -32,6 +46,7 @@ export default function Dialog({
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();
+        e.stopPropagation();
         close();
       }}
       onPointerDownCapture={(e) => {
@@ -61,6 +76,7 @@ export default function Dialog({
       <header className="dialog-heading">
         <h2 id={titleId}>{title}</h2>
         <button
+          type="button"
           className="icon-button"
           aria-label="Fechar janela"
           onClick={close}

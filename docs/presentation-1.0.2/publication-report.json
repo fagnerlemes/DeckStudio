@@ -1,0 +1,78 @@
+{
+  "repository": "https://github.com/fagnerlemes/DeckStudio",
+  "commit": "1565b4036016b54a4c64134dde24d21a73c56615",
+  "tree": "5c911f829191a1411d7541f2dee9bf92992ee8dd",
+  "readmeVerified": true,
+  "relativeImageLinksVerified": 12,
+  "files": [
+    {
+      "name": "aparencia-1.0.2.png",
+      "size": 342885,
+      "base64Length": 457180,
+      "sha256": "e135eeee6efeefa0b44e1f99638f4bcb78a9cbf7e4c90e5acca39bec481eda6d",
+      "gitSha": "97df5b76c4054ba7ce10184578434d29c55d877a"
+    },
+    {
+      "name": "criar-botao-1.0.2.png",
+      "size": 284537,
+      "base64Length": 379384,
+      "sha256": "cfcac2f4f88f05ae69c852f8fd421aa8af801849fa7f5b89f1e3620b9d325d50",
+      "gitSha": "22aaf215280f241f71782399c62fa6f0e2c03f2e"
+    },
+    {
+      "name": "deck-studio-painel.png",
+      "size": 1763907,
+      "base64Length": 2351876,
+      "sha256": "89eb4d19acd49489172f79428ad54c98911aadfa815f9d1ac743ccf645e06505",
+      "gitSha": "95325ffa2425477235f79f71575e17af97083f35"
+    },
+    {
+      "name": "deck-studio-personalizacao.png",
+      "size": 1773711,
+      "base64Length": 2364948,
+      "sha256": "6ed91d17fe4671bab94634641351e075992ad2362bf87c347e9925472d541244",
+      "gitSha": "075818f1432689c0b62c5551ea9af24c23d4a9a9"
+    },
+    {
+      "name": "fundo-1.0.2.png",
+      "size": 314703,
+      "base64Length": 419604,
+      "sha256": "6d97447ae1c2925e086799960c58b2a7e859105b6e5f1b56eb90a1099321d236",
+      "gitSha": "c30989c3475264b7484835aefd46a223a9f53789"
+    },
+    {
+      "name": "painel-1.0.2.png",
+      "size": 859662,
+      "base64Length": 1146216,
+      "sha256": "d33d15da73cd8111018ba323c7984b39d02a7bea2eb9d0a7913f857390b731a0",
+      "gitSha": "cdc6024e4672b92dddefeae8cc609c3c28b4dd46"
+    },
+    {
+      "name": "vidro-botao-1.0.2.png",
+      "size": 296524,
+      "base64Length": 395368,
+      "sha256": "a6dfc1cb6cc7f87c7a9e8c198927e2557fb0131fa8f4b29ee38153c76273a946",
+      "gitSha": "4f10f79b2ffecb00d332b90934c85e12087c4003"
+    },
+    {
+      "name": "widgets-1.0.2.png",
+      "size": 153678,
+      "base64Length": 204904,
+      "sha256": "b5027c90e52e686e10224a6689c34341529a76eec078e76fb868000d542a0ae3",
+      "gitSha": "768b141fd6952c0c0554136a281f472c8e84a6ea"
+    },
+    {
+      "name": "deck-studio-mockup.png",
+      "size": 1825580,
+      "base64Length": 2434108,
+      "sha256": "40bd8274923a45d57d74f310e52059f0e150fdf56ab025dba884a22fea268f52",
+      "gitSha": "f0942c622d253271c0d09bed89762985880b011b"
+    }
+  ],
+  "notes": [
+    "Only public presentation assets and README changed.",
+    "Releases remain unchanged.",
+    "Two landing graphics use original screenshot pixels through proportional document layout; modal sides cropped.",
+    "Desk mockup generated with image_gen and labeled as illustrative."
+  ]
+}

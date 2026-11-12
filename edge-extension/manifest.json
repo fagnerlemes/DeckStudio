@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Deck Studio — Abas do Edge",
+  "version": "1.2.2",
+  "description": "Ativa a aba correspondente ao endereço do atalho do Deck.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA6mhtIh2MYplmbdFHzU2Dflga2kTMPgJzF3m4u6layOVntbPPCrW2cL8aX7PHOdM8qEU7BOMrFm78ihrwlDk2U8rCATBvKjTVN+BAt3RYaSvM8hMUCzVPUeVKg1Gt+lFPz7jsVlc8YeHRrwVc4wd7mlBJsWWe9xLY7MQwsfsB3a6sK6pU2OD1o1E4Jb6qaRkKZAcyAvNy5Ch0ds8TTbY64mFdJTkHsyjjaa4rKK9tXga9sn5cw8AXleUOWzYPD3AwFG+qnDVWlvQx6gPTfvr8J0ruq7LH6g9KcSa3Mxzs7lqdqLfoXecTbGaT6s1YbfJ2BmxJFsjAdlFYewRKeCSiCwIDAQAB",
+  "permissions": [
+    "tabs",
+    "nativeMessaging"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Conectar ao Deck Studio"
+  }
+}

@@ -138,6 +138,7 @@ pub fn start(app: tauri::AppHandle) {
         let mut gpu = None;
         let mut gpu_attempted = false;
         let mut network = crate::network::Network::default();
+        let mut resuming = false;
         loop {
             std::thread::sleep(Duration::from_secs(2));
             let Some(window) = app.get_window("main") else {
@@ -173,7 +174,7 @@ pub fn start(app: tauri::AppHandle) {
                 gpu = None;
                 gpu_attempted = false;
                 network = crate::network::Network::default();
-                *app.state::<Metrics>().0.lock().unwrap() = Snapshot::default();
+                resuming = true; // Pause counters, but preserve the last published reading.
                 continue;
             }
             let current = times();
@@ -202,7 +203,7 @@ pub fn start(app: tauri::AppHandle) {
                 network = crate::network::Network::default();
                 None
             };
-            let snapshot = Snapshot {
+            let mut snapshot = Snapshot {
                 connection: network.connection,
                 download_bps: rates.map(|r| r.0),
                 upload_bps: rates.map(|r| r.1),
@@ -220,6 +221,15 @@ pub fn start(app: tauri::AppHandle) {
                     .unwrap_or_default()
                     .as_millis() as u64,
             };
+            if resuming {
+                let previous = app.state::<Metrics>().0.lock().unwrap().clone();
+                snapshot.cpu = snapshot.cpu.or(previous.cpu);
+                snapshot.gpu = snapshot.gpu.or(previous.gpu);
+                snapshot.download_bps = snapshot.download_bps.or(previous.download_bps);
+                snapshot.upload_bps = snapshot.upload_bps.or(previous.upload_bps);
+                snapshot.latency_ms = snapshot.latency_ms.or(previous.latency_ms);
+                resuming = false;
+            }
             *app.state::<Metrics>().0.lock().unwrap() = snapshot;
         }
     });

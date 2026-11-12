@@ -56,8 +56,7 @@ export const api = {
   ): Promise<
     { path: string; button: DeckButton | null; error: string | null }[]
   > => invoke("import_targets", { paths }),
-  collapseDeck: (animate: boolean): Promise<void> =>
-    invoke("collapse_deck", { animate }),
+  collapseDeck: (): Promise<void> => invoke("collapse_deck"),
   restoreDeck: (): Promise<void> => invoke("restore_deck"),
   updateState: (): Promise<UpdateStatus> =>
     invoke<UpdateStatus>("update_state").then(announceUpdate),
@@ -91,8 +90,8 @@ export const api = {
           warning: null,
           dataDir: "Prévia no navegador",
         }),
-  save: async (config: Config): Promise<void> => {
-    if (desktop) await invoke("save_config", { config });
+  save: async (config: Config, repairShortcut = false): Promise<void> => {
+    if (desktop) await invoke("save_config", { config, repairShortcut });
     else localStorage.setItem("deck-studio-preview", JSON.stringify(config));
   },
   applications: (): Promise<ApplicationState[]> =>

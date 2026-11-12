@@ -176,3 +176,77 @@
 .background-image-settings {
   margin-top: 24px;
 }
+
+.shader-settings {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #6689ad44;
+  display: grid;
+  gap: 14px;
+}
+.shader-settings h3,
+.shader-settings p {
+  margin: 0 !important;
+}
+.shader-models {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.shader-models button {
+  min-width: 0;
+  overflow: hidden;
+}
+.shader-preview {
+  width: 100%;
+  height: 90px;
+  display: block;
+  border-radius: 10px;
+  background: #0b1225;
+}
+.shader-live-preview {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #0b1225;
+}
+.shader-live-preview canvas {
+  height: 150px;
+}
+.shader-live-preview span {
+  position: absolute;
+  bottom: 8px;
+  left: 10px;
+  background: #091022bb;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.shader-background {
+  z-index: -1;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: calc(var(--glow, 0.8));
+  filter: blur(var(--background-blur, 32px));
+}
+.background-image-settings {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.background-image-settings > :is(p, h3) {
+  margin: 0 !important;
+}
+.background-image-settings .upload-label {
+  justify-self: start;
+  width: auto;
+  max-width: 100%;
+  min-height: 44px;
+}
+
+[data-shader="true"] .ambient-ribbons {
+  display: none;
+}

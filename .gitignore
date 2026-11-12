@@ -19,3 +19,4 @@ maintenance/*.json
 maintenance/preview-1.1/
 maintenance/private/
 src-tauri/game-monitor/*.exe
+src-tauri/keyboard/*.exe

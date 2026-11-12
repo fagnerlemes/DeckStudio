@@ -15,6 +15,7 @@ export type DeckButton = {
   application?: {
     mode: "launch" | "activate" | "toggle";
     appId: string | null;
+    windowPath?: string | null;
     arguments?: string | null;
     workingDirectory?: string | null;
   };
@@ -37,7 +38,14 @@ export type WidgetKind =
   | "tasks"
   | "browser";
 export type Task = { id: string; text: string; done: boolean };
-export type FolderTab = { id: string; source: string | null };
+export type FolderLocation =
+  { kind: "computer" } | { kind: "folder"; path: string };
+export type FolderTab = {
+  id: string;
+  source: string | null;
+  location?: FolderLocation | null;
+  startup?: "favorite" | "computer" | "last";
+};
 export type WeatherLocation = {
   name: string;
   latitude: number;
@@ -45,6 +53,7 @@ export type WeatherLocation = {
 };
 export type Widget = {
   folderTabs?: FolderTab[];
+  folderFavorites?: string[];
   activeFolderTab?: string | null;
   weatherLocation?: WeatherLocation | null;
   controlsHidden?: boolean;
@@ -56,6 +65,7 @@ export type Widget = {
   tasks: Task[];
   source: string | null;
   drive?: string | null;
+  drives?: string[];
   mediaMode: "native" | "keys";
   browser: {
     homeUrl: string;
@@ -69,6 +79,17 @@ export type Lifecycle = {
   closeBehavior: "ask" | "tray" | "exit";
   autostart: boolean;
   startMinimized: boolean;
+  hideTaskbar?: boolean;
+  motion?: {
+    level: string;
+    speed: number;
+    tabSize: number;
+    tabPosition: number;
+    tabOpacity: number;
+    durationMs?: number;
+    animateRestore?: boolean;
+    overlays?: boolean;
+  };
 };
 export type Page = {
   id: string;
@@ -77,6 +98,7 @@ export type Page = {
   widgets: Widget[];
   layout?: Record<string, GridRect>;
   locked?: string[];
+  gridRows?: number;
 };
 export type GridRect = { x: number; y: number; w: number; h: number };
 export type Profile = {
@@ -103,6 +125,7 @@ export type Config = {
     backgroundSecondary?: string;
     backgroundHighlight?: string;
     backgroundCss?: string;
+    shader?: import("./shaders").ShaderSettings;
     tileSize: number;
     gap: number;
     background?: string;
@@ -154,7 +177,7 @@ export function initialConfig(): Config {
   ];
   profiles[0].pages[0] = starterPage(profiles[0].pages[0]);
   return {
-    schemaVersion: 16,
+    schemaVersion: 18,
     dockShortcut: "Ctrl+Alt+D",
     activeProfileId: profiles[0].id,
     profiles,
@@ -176,7 +199,7 @@ export function initialConfig(): Config {
 }
 export function migrateConfig(config: Config): Config {
   if (
-    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].includes(
+    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].includes(
       config.schemaVersion,
     )
   )
@@ -185,7 +208,7 @@ export function migrateConfig(config: Config): Config {
     );
   const next: Config = {
     ...config,
-    schemaVersion: 16,
+    schemaVersion: 18,
     dockShortcut: config.dockShortcut ?? "Ctrl+Alt+D",
     appearance: { ...config.appearance, blur: config.appearance.blur ?? 32 },
     lifecycle: config.lifecycle || {

@@ -2,13 +2,14 @@
 <div id="root"></div>
 <script>
 window.isTauri=true;
-window.fixture={phase:'running',error:'',readings:[{pid:42,name:'FixtureGame.exe',fps:143.7,renderLatencyMs:4.2}],foreground:42};
+window.fixture={phase:'running',error:'',automatic:JSON.parse(localStorage.getItem('games-auto-test')??'true'),readings:[{pid:42,name:'FixtureGame.exe',fps:143.7,renderLatencyMs:4.2}],foreground:42};
 window.commands=[];
-window.__TAURI_INTERNALS__={invoke:async(cmd)=>{
+window.__TAURI_INTERNALS__={invoke:async(cmd,args={})=>{
   if(cmd==='games_snapshot')return structuredClone(window.fixture);
   window.commands.push(cmd);
   if(cmd==='games_start')window.fixture.phase='running';
   else if(cmd==='games_stop')window.fixture.phase='stopped';
+  else if(cmd==='games_set_automatic'){window.fixture.automatic=args.enabled;localStorage.setItem('games-auto-test',JSON.stringify(args.enabled));}
   else throw Error('Unexpected test command: '+cmd);
 }};
 </script>

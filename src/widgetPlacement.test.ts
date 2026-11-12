@@ -20,6 +20,16 @@ function fixture(rows = 13, collapsed = false) {
   return { base, draft, target };
 }
 describe("new widget placement", () => {
+  it("allows placement in measured side columns but never accepts overflow rows", () => {
+    const { base, draft, target } = fixture();
+    const visible = { [target.id]: 28 };
+    expect(pendingWidgetPlacements(base, draft, visible)).toHaveLength(1);
+    target.layout!.added = { x:24, y:0, w:4, h:4 };
+    expect(pendingWidgetPlacements(base, draft, visible)).toEqual([]);
+    expect(pendingWidgetPlacements(base, draft)).toHaveLength(1);
+    target.layout!.added.y = 13;
+    expect(pendingWidgetPlacements(base, draft, visible)).toHaveLength(1);
+  });
   it("requires placement after expansion and accepts resizing/moving inside the original canvas", () => {
     const { base, draft, target } = fixture();
     expect(pendingWidgetPlacements(base, draft)[0].widgetIds).toEqual([
@@ -74,4 +84,12 @@ describe("new widget placement", () => {
     onlyOld.profiles[0].pages[0].layout!.old.y = 20;
     expect(pendingWidgetPlacements(base, onlyOld)).toEqual([]);
   });
+});
+
+it('accepts measured footer space but refuses staging space beyond the viewport',()=>{
+ const {base,draft,target}=fixture();
+ target.layout!.added={x:0,y:13,w:4,h:2};
+ expect(pendingWidgetPlacements(base,draft,{}, {[target.id]:15})).toEqual([]);
+ target.layout!.added.y=15;
+ expect(pendingWidgetPlacements(base,draft,{}, {[target.id]:15})).toHaveLength(1);
 });

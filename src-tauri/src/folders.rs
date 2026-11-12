@@ -31,7 +31,7 @@ pub fn validate_path(value: &str) -> Result<PathBuf, String> {
     }
     Ok(PathBuf::from(value))
 }
-fn home(state: &State<AppState>, id: &str) -> Result<String, String> {
+fn home(state: &State<AppState>, id: &str) -> Result<Option<String>, String> {
     let guard = state.0.lock().map_err(|e| e.to_string())?;
     guard
         .as_ref()
@@ -45,12 +45,12 @@ fn home(state: &State<AppState>, id: &str) -> Result<String, String> {
                 .flat_map(|p| &p.widgets)
                 .find(|w| w.id == id && w.kind == WidgetKind::Folders)
         })
-        .and_then(|w| {
+        .map(|w| {
             w.source
                 .clone()
                 .or_else(|| w.folder_tabs.iter().find_map(|tab| tab.source.clone()))
         })
-        .ok_or("Escolha primeiro a pasta inicial deste widget.".into())
+        .ok_or("Widget de arquivos não encontrado.".into())
 }
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -165,8 +165,12 @@ pub async fn folder_list(
     directory: Option<String>,
 ) -> Result<Listing, String> {
     let root = home(&state, &widget_id)?;
-    let target = directory.unwrap_or(root);
-    io(&app, move || list(&target)).await
+    let target = directory.or(root);
+    io(&app, move || match target {
+        Some(path) => list(&path),
+        None => computer(),
+    })
+    .await
 }
 #[tauri::command]
 pub async fn folder_open(
@@ -260,4 +264,68 @@ mod tests {
             assert!(super::validate_path(value).is_err());
         }
     }
+}
+
+fn computer() -> Result<Listing, String> {
+    let mask = unsafe { windows::Win32::Storage::FileSystem::GetLogicalDrives() };
+    if mask == 0 {
+        return Err("Não foi possível listar as unidades.".into());
+    }
+    let entries = (0..26)
+        .filter(|bit| mask & (1 << bit) != 0)
+        .map(|bit| {
+            let path = format!("{}:\\", (b'A' + bit) as char);
+            Entry {
+                name: path.clone(),
+                path,
+                directory: true,
+                modified_at: None,
+            }
+        })
+        .collect();
+    Ok(Listing {
+        path: String::new(),
+        parent: None,
+        entries,
+        truncated: false,
+    })
+}
+#[tauri::command]
+pub async fn folder_computer(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    widget_id: String,
+) -> Result<Listing, String> {
+    home(&state, &widget_id)?;
+    io(&app, computer).await
+}
+#[tauri::command]
+pub async fn folder_explorer(
+    window: tauri::Window,
+    state: State<'_, AppState>,
+    widget_id: String,
+    target: Option<String>,
+    select: bool,
+) -> Result<(), String> {
+    home(&state, &widget_id)?;
+    crate::file_transfer::run(
+        window,
+        target,
+        if select {
+            crate::file_transfer::Operation::Reveal
+        } else {
+            crate::file_transfer::Operation::Open
+        },
+    )
+    .await
+}
+#[tauri::command]
+pub async fn folder_drag(
+    window: tauri::Window,
+    state: State<'_, AppState>,
+    widget_id: String,
+    target: String,
+) -> Result<(), String> {
+    home(&state, &widget_id)?;
+    crate::file_transfer::run(window, Some(target), crate::file_transfer::Operation::Drag).await
 }

@@ -1,4 +1,6 @@
+import MotionSettings from "./MotionSettings";
 import Select from "./Select";
+import SyncSettings from "./SyncSettings";
 import ShortcutField from "./ShortcutField";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -107,7 +109,8 @@ export default function Settings({
             !e.isPrimary ||
             e.button !== 0 ||
             !(e.target instanceof HTMLInputElement) ||
-            e.target.type !== "range"
+            e.target.type !== "range" ||
+            !!e.target.closest("[data-local-preview]")
           )
             return;
           const label = e.target.closest("label");
@@ -156,7 +159,10 @@ export default function Settings({
               Guia rápido
             </button>
           </nav>
-          <div className="settings-body" key={section}>
+          <div
+            className={`settings-body ${section === "backup" ? "backup-body" : ""} ${section === "system" ? "system-body" : ""} ${section === "background" ? "background-body" : ""}`}
+            key={section}
+          >
             {section === "about" && <About />}
             {section === "updates" && (
               <Updates
@@ -310,62 +316,7 @@ export default function Settings({
                   F11 alterna a tela cheia. Esc volta à janela. Se o monitor for
                   desconectado, o painel retorna à tela principal.
                 </p>
-              </section>
-              <section
-                className="settings-section"
-                hidden={section !== "system"}
-              >
-                <h3>Inicialização e fechamento</h3>
-                <ShortcutField
-                  value={draft.dockShortcut ?? "Ctrl+Alt+D"}
-                  change={(dockShortcut) =>
-                    setDraft({ ...draft, dockShortcut })
-                  }
-                />
-                <label className="check-label">
-                  <input
-                    type="checkbox"
-                    checked={draft.collapseAnimation !== false}
-                    onChange={(e) =>
-                      setDraft({
-                        ...draft,
-                        collapseAnimation: e.target.checked,
-                      })
-                    }
-                  />
-                  Animar ao recolher e restaurar o Deck
-                </label>
-                <p className="field-hint">
-                  A janela encolhe em direção à lingueta lateral. Desative para
-                  uma transição imediata. A preferência de movimento reduzido do
-                  Windows também é respeitada.
-                </p>
-                <label>
-                  Ao fechar a janela
-                  <Select
-                    aria-label="Ao fechar a janela"
-                    value={draft.lifecycle.closeBehavior}
-                    onChange={(e) =>
-                      setDraft({
-                        ...draft,
-                        lifecycle: {
-                          ...draft.lifecycle,
-                          closeBehavior: e.target
-                            .value as Config["lifecycle"]["closeBehavior"],
-                        },
-                      })
-                    }
-                  >
-                    <option value="ask">Perguntar sempre</option>
-                    <option value="tray">Minimizar para a bandeja</option>
-                    <option value="exit">Encerrar o aplicativo</option>
-                  </Select>
-                </label>
-                <p className="field-hint">
-                  Selecione Perguntar sempre para desfazer uma escolha lembrada.
-                  O menu do ícone na bandeja permite encerrar a qualquer
-                  momento.
-                </p>
+                <h3 className="settings-subheading">Inicialização</h3>
                 <label className="check-label">
                   <input
                     type="checkbox"
@@ -404,19 +355,72 @@ export default function Settings({
                   Ao abrir pelo atalho, a janela aparece normalmente. Use a
                   versão instalada para iniciar sempre pelo mesmo local.
                 </p>
-              </section>
-              <section className="data-note" hidden={section !== "backup"}>
-                <strong>Seus dados ficam neste computador</strong>
-                <p>
-                  Perfis, imagens e preferências são preservados nas
-                  atualizações. Uma cópia da gravação anterior é mantida
-                  automaticamente.
+                <label className="check-label">
+                  <input
+                    type="checkbox"
+                    disabled={!desktop}
+                    checked={!draft.lifecycle.hideTaskbar}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        lifecycle: {
+                          ...draft.lifecycle,
+                          hideTaskbar: !e.target.checked,
+                        },
+                      })
+                    }
+                  />
+                  Mostrar o Deck na barra de tarefas
+                </label>
+                <p className="field-hint">
+                  A bandeja, a lingueta e o atalho continuam disponíveis.
                 </p>
-                <code>{dataDir}</code>
-                <span>Deck Studio {APP_VERSION} · By Fagner Lemes</span>
               </section>
             </div>
             <div className="settings-column">
+              <section
+                className="settings-section"
+                hidden={section !== "system"}
+              >
+                <h3>Atalho e recolhimento</h3>
+                <ShortcutField
+                  value={draft.dockShortcut ?? "Ctrl+Alt+D"}
+                  change={(dockShortcut) =>
+                    setDraft({ ...draft, dockShortcut })
+                  }
+                />
+                <label>
+                  Ao fechar a janela
+                  <Select
+                    aria-label="Ao fechar a janela"
+                    value={draft.lifecycle.closeBehavior}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        lifecycle: {
+                          ...draft.lifecycle,
+                          closeBehavior: e.target
+                            .value as Config["lifecycle"]["closeBehavior"],
+                        },
+                      })
+                    }
+                  >
+                    <option value="ask">Perguntar sempre</option>
+                    <option value="tray">Minimizar para a bandeja</option>
+                    <option value="exit">Encerrar o aplicativo</option>
+                  </Select>
+                </label>
+                <p className="field-hint">
+                  Selecione Perguntar sempre para desfazer uma escolha lembrada.
+                  O menu do ícone na bandeja permite encerrar a qualquer
+                  momento.
+                </p>
+                <MotionSettings
+                  part="tab"
+                  lifecycle={draft.lifecycle}
+                  change={(lifecycle) => setDraft({ ...draft, lifecycle })}
+                />
+              </section>
               {section === "background" && (
                 <BackgroundSettings
                   appearance={draft.appearance}
@@ -517,6 +521,28 @@ export default function Settings({
                     </div>
                   </div>
                 )}
+              </section>
+              {section === "backup" && (
+                <SyncSettings
+                  hasDraftChanges={
+                    JSON.stringify(draft) !== JSON.stringify(config)
+                  }
+                  setWorking={setWorking}
+                  received={(next) => {
+                    restored(next);
+                    close();
+                  }}
+                />
+              )}
+              <section className="data-note" hidden={section !== "backup"}>
+                <strong>Seus dados ficam neste computador</strong>
+                <p>
+                  Perfis, imagens e preferências são preservados nas
+                  atualizações. Uma cópia da gravação anterior é mantida
+                  automaticamente.
+                </p>
+                <code>{dataDir}</code>
+                <span>Deck Studio {APP_VERSION} · By Fagner Lemes</span>
               </section>
             </div>
           </div>

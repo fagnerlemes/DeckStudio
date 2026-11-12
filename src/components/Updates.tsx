@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Download, RefreshCw, CheckCircle2 } from "lucide-react";
 import { api, desktop, type UpdateStatus } from "../api";
 import { APP_VERSION } from "../version";
+import RollbackUpdate from "./RollbackUpdate";
 
 const initial: UpdateStatus = {
   phase: "idle",
@@ -206,6 +207,11 @@ export default function Updates({
         escolhe quando baixar e instalar, e pode verificar manualmente a
         qualquer momento.
       </p>
+      <RollbackUpdate
+        disabled={disabled || pending || active}
+        run={run}
+        prepareInstall={prepareInstall}
+      />
     </section>
   );
 }

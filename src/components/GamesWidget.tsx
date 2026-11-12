@@ -16,6 +16,7 @@ type Snapshot = {
   error: string;
   readings: Reading[];
   foreground: number | null;
+  automatic: boolean;
 };
 export default function GamesWidget({
   widget,
@@ -37,6 +38,7 @@ export default function GamesWidget({
     error: "",
     readings: [],
     foreground: null,
+    automatic: true,
   });
   const [error, setError] = useState("");
   const [pollError, setPollError] = useState("");
@@ -139,6 +141,27 @@ export default function GamesWidget({
                 : "Monitoramento desativado")}
           </p>
           <label>
+            <input
+              type="checkbox"
+              checked={state.automatic ?? true}
+              disabled={busy || commandBusy || !desktop}
+              onChange={async (e) => {
+                const enabled = e.target.checked;
+                setCommandBusy(true);
+                setError("");
+                try {
+                  await invoke("games_set_automatic", { enabled });
+                  setState((s) => ({ ...s, automatic: enabled }));
+                } catch (e) {
+                  setError(String(e));
+                } finally {
+                  setCommandBusy(false);
+                }
+              }}
+            />{" "}
+            Iniciar monitoramento automaticamente
+          </label>
+          <label>
             Jogo monitorado
             <Select
               aria-label="Jogo monitorado"
@@ -190,7 +213,9 @@ export default function GamesWidget({
           <p className="games-explanation">
             LAT mede da apresentação do quadro à conclusão na GPU. Não é ping
             nem latência total do PC e pode diferir do Alt+R. O monitoramento
-            vale para esta sessão e pode pedir autorização do Windows.
+            automático fica salvo neste computador. Em modo Automático, o widget
+            acompanha a troca de jogo. A captura pode pedir autorização do
+            Windows; parar suspende o monitoramento nesta sessão.
           </p>
           <button
             className="secondary"

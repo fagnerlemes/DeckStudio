@@ -1,4 +1,6 @@
+import ShaderBackground from "./components/ShaderBackground";
 import { parseBackgroundCss } from "./backgrounds";
+import { panelSync } from "./panelSync";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Check,
@@ -51,12 +53,19 @@ import QuickGuide from "./components/QuickGuide";
 import FitLayoutDialog from "./components/FitLayoutDialog";
 import { WidgetPicker, widgetCatalog } from "./components/Widgets";
 import { ClosePrompt, SystemActions } from "./components/SystemActions";
+import GameModeButton from "./components/GameModeButton";
 import { useDevices } from "./devices";
 import TitleBar, { WindowDragRegion } from "./components/TitleBar";
 import UpdateNotice from "./components/UpdateNotice";
 import Select from "./components/Select";
 import DeckCanvas from "./components/DeckCanvas";
-import { resolveLayout, free, layoutColumns, type Layout } from "./layout";
+import {
+  resolveLayout,
+  free,
+  layoutColumns,
+  resizeShortcut,
+  type Layout,
+} from "./layout";
 import {
   beginEdit,
   edit,
@@ -105,6 +114,10 @@ export default function App() {
   >(null);
   const [savedConfig, setConfig] = useState<Config | null>(null);
   const [session, setSession] = useState<EditSession | null>(null);
+  const [visibleColumns, setVisibleColumns] = useState<Record<string, number>>(
+    {},
+  );
+  const [visibleRows, setVisibleRows] = useState<Record<string, number>>({});
   const sessionRef = useRef<EditSession | null>(null);
   const config = session?.draft || savedConfig;
   const editMode = !!session;
@@ -186,10 +199,7 @@ export default function App() {
     if (collapsing) return;
     setCollapsing(true);
     try {
-      await api.collapseDeck(
-        config?.collapseAnimation !== false &&
-          !matchMedia("(prefers-reduced-motion: reduce)").matches,
-      );
+      await api.collapseDeck();
     } catch (e) {
       notify(String(e), true);
     } finally {
@@ -202,10 +212,80 @@ export default function App() {
   const returnFocus = useRef<HTMLElement | null>(null);
   const notify = (text: string, error = false) =>
     setNotice({ text: text.replace(/^Error: /, ""), error });
+  const syncNotice = useRef("");
+  const syncInFlight = useRef(false);
+  useEffect(() => {
+    if (!desktop || !savedConfig || editMode || modal || guideOpen || closing)
+      return;
+    let stopped = false;
+    const tick = async () => {
+      const blocked = () =>
+        stopped ||
+        busyRef.current ||
+        sessionRef.current ||
+        document.querySelector('dialog[open], [role="menu"]') ||
+        Array.from(
+          document.querySelectorAll<HTMLInputElement>(".task-form input"),
+        ).some((input) => !!input.value.trim());
+      if (syncInFlight.current || blocked()) return;
+      syncInFlight.current = true;
+      let applying = false;
+      try {
+        // Checking the folder must not dim/disable every control. Only an
+        // actual synchronization transaction takes the existing edit lock.
+        let result = await panelSync.run({
+          action: "status",
+          expected: savedConfig,
+        });
+        // The user may have started editing while the folder was being read.
+        if (blocked()) return;
+        if (result.pending) {
+          applying = true;
+          busyRef.current = true;
+          setBusy(true);
+          result = await panelSync.run({
+            action: "tick",
+            expected: savedConfig,
+          });
+        }
+        if (result.config) {
+          setConfig(result.config);
+          setBoardRevision((n) => n + 1);
+          setLayoutUndo({});
+        }
+        const text = result.status.conflicts.length
+          ? "Há um conflito de sincronização. Abra Configurações → Backup e dados → Sincronização para escolher o painel."
+          : "";
+        if (text && text !== syncNotice.current) notify(text, true);
+        syncNotice.current = text;
+      } catch (e) {
+        if (stopped && !applying) return;
+        const text = String(e);
+        if (text !== syncNotice.current) notify(`Sincronização: ${text}`, true);
+        syncNotice.current = text;
+      } finally {
+        syncInFlight.current = false;
+        if (applying) {
+          busyRef.current = false;
+          setBusy(false);
+        }
+      }
+    };
+    const timer = setInterval(() => void tick(), 5000);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [savedConfig, editMode, modal, guideOpen, closing]);
   const profile = config?.profiles.find((p) => p.id === config.activeProfileId);
   const page = profile?.pages.find((p) => p.id === profile.activePageId);
   const pendingPlacements = session
-    ? pendingWidgetPlacements(session.base, session.draft)
+    ? pendingWidgetPlacements(
+        session.base,
+        session.draft,
+        visibleColumns,
+        visibleRows,
+      )
     : [];
   const pendingWidgetCount = pendingPlacements.reduce(
     (n, p) => n + p.widgetIds.length,
@@ -458,6 +538,7 @@ export default function App() {
     message?: string,
     display = false,
     persist = false,
+    repairShortcut = false,
   ): Promise<boolean> {
     if (busyRef.current) return false;
     next = {
@@ -487,7 +568,7 @@ export default function App() {
     setBusy(true);
     try {
       if (display) await api.display(next.monitor, next.fullscreen);
-      await api.save(next);
+      await api.save(next, repairShortcut);
       setConfig(next);
       if (message) notify(message);
       return true;
@@ -509,7 +590,14 @@ export default function App() {
   async function conclude(): Promise<boolean> {
     const current = sessionRef.current;
     if (!current || busyRef.current) return false;
-    if (pendingWidgetPlacements(current.base, current.draft).length) {
+    if (
+      pendingWidgetPlacements(
+        current.base,
+        current.draft,
+        visibleColumns,
+        visibleRows,
+      ).length
+    ) {
       setClosing(false);
       setPlacementWarning(true);
       return false;
@@ -688,10 +776,21 @@ export default function App() {
   return (
     <AppearanceContext.Provider value={appearance}>
       <div
+        data-motion={config.lifecycle.motion?.level || "subtle"}
+        data-shader={
+          !!appearance.shader &&
+          !appearance.backgroundImage &&
+          !customBackground.active
+        }
         data-theme={appearance.theme || "liquid"}
         data-background={backgroundModel}
         className={`desktop-root ${desktop && !config.fullscreen ? "with-titlebar" : ""}`}
-        style={appearanceStyle(appearance)}
+        style={
+          {
+            ...appearanceStyle(appearance),
+            "--motion-duration": `${16000 / (config.lifecycle.motion?.speed || 100)}ms`,
+          } as React.CSSProperties
+        }
       >
         <div
           className={`app-shell canvas-layout ${editMode ? "editing-session" : ""} ${collapsed ? "sidebar-collapsed" : ""}`}
@@ -702,6 +801,14 @@ export default function App() {
             style={customBackground.style}
             aria-hidden="true"
           />
+          {appearance.shader &&
+            !appearance.backgroundImage &&
+            !customBackground.active && (
+              <ShaderBackground
+                appearance={appearance}
+                settings={appearance.shader}
+              />
+            )}
           <div className="ambient-wallpaper" aria-hidden="true" />
           <svg
             className="ambient-ribbons"
@@ -908,6 +1015,38 @@ export default function App() {
           <div className="workspace" inert={collapsed && sidebarOpen}>
             <header className="topbar">
               <WindowDragRegion fullscreen={config.fullscreen} />
+              <div className="page-tabs" role="tablist" aria-label="Páginas">
+                {profile.pages.map((p) => (
+                  <button
+                    role="tab"
+                    aria-selected={p.id === page.id}
+                    key={p.id}
+                    disabled={busy || editMode}
+                    className={p.id === page.id ? "selected" : ""}
+                    onClick={() => {
+                      setQuery("");
+                      void commit({
+                        ...config,
+                        profiles: config.profiles.map((pr) =>
+                          pr.id === profile.id
+                            ? { ...pr, activePageId: p.id }
+                            : pr,
+                        ),
+                      });
+                    }}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+                <button
+                  className="icon-button"
+                  aria-label="Adicionar página"
+                  disabled={editMode || busy}
+                  onClick={() => openName("page")}
+                >
+                  <Plus size={16} />
+                </button>
+              </div>
               <div
                 className={`panel-search ${searchExpanded ? "expanded" : ""}`}
                 onBlur={(e) => {
@@ -924,9 +1063,7 @@ export default function App() {
                   <input
                     ref={search}
                     aria-label="Buscar botões"
-                    placeholder={
-                      searchExpanded ? "Buscar neste painel…" : "Buscar…"
-                    }
+                    placeholder={"Buscar no painel…"}
                     value={query}
                     onFocus={() => setSearchExpanded(true)}
                     onChange={(e) => setQuery(e.target.value)}
@@ -953,7 +1090,188 @@ export default function App() {
                     </div>
                   )}
               </div>
+              {!editMode ? (
+                <details
+                  className="panel-tools"
+                  onBlur={(e) => {
+                    if (
+                      !e.currentTarget.contains(e.relatedTarget as Node | null)
+                    )
+                      e.currentTarget.open = false;
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      e.currentTarget.open = false;
+                      e.currentTarget.querySelector("summary")?.focus();
+                      e.stopPropagation();
+                    }
+                  }}
+                >
+                  <summary>Organizar Painel</summary>
+                  <div
+                    className="panel-tools-popover"
+                    onClick={(e) => {
+                      if ((e.target as Element).closest("button"))
+                        e.currentTarget
+                          .closest("details")
+                          ?.removeAttribute("open");
+                    }}
+                  >
+                    <div className="heading-actions">
+                      <button
+                        className={`secondary ${editMode ? "editing" : ""}`}
+                        aria-pressed={editMode}
+                        aria-label={editMode ? "Concluir" : "Organizar"}
+                        disabled={busy}
+                        onClick={() =>
+                          editMode
+                            ? void conclude()
+                            : (setQuery(""), updateSession(beginEdit(config)))
+                        }
+                      >
+                        {editMode ? <Check size={17} /> : <Grip size={17} />}
+                        <span>{editMode ? "Concluir" : "Organizar"}</span>
+                      </button>
+                      <button
+                        className="secondary widget-add-button"
+                        aria-label="Adicionar widget"
+                        title="Adicionar widget"
+                        disabled={busy || page.widgets.length >= 24}
+                        onClick={() => openModal({ type: "widgets" })}
+                      >
+                        <Plus size={17} />
+                        <span>Widget</span>
+                      </button>
+                      <button
+                        className="primary shortcut-add-button"
+                        disabled={busy || page.buttons.length >= 120}
+                        aria-label="Adicionar botão"
+                        title={
+                          page.buttons.length >= 120
+                            ? "Limite de 120 botões nesta página."
+                            : "Adicionar botão"
+                        }
+                        onClick={() => openModal({ type: "button" })}
+                      >
+                        <Plus size={18} />
+                        <span>Botão</span>
+                      </button>
+                    </div>
+                  </div>
+                </details>
+              ) : (
+                <div
+                  className="editing-toolbar"
+                  aria-label="Organização do painel"
+                >
+                  <div className="organize-tools">
+                    {session && (
+                      <>
+                        <button
+                          className="secondary edit-history"
+                          aria-label="Desfazer edição"
+                          title="Desfazer (Ctrl+Z)"
+                          disabled={busy || !session.past.length}
+                          onClick={() => updateSession(undo(session))}
+                        >
+                          <Undo2 size={18} />
+                        </button>
+                        <button
+                          className="secondary edit-history"
+                          aria-label="Refazer edição"
+                          title="Refazer (Ctrl+Shift+Z)"
+                          disabled={busy || !session.future.length}
+                          onClick={() => updateSession(redo(session))}
+                        >
+                          <Redo2 size={18} />
+                        </button>
+                      </>
+                    )}{" "}
+                    {canUndoFit && (
+                      <button
+                        className="secondary undo-layout"
+                        disabled={busy}
+                        title="Restaurar posições e tamanhos anteriores"
+                        aria-label="Desfazer ajuste"
+                        onClick={async () => {
+                          if (!previousFit) return;
+                          if (
+                            await commit(
+                              pageConfig((p) => ({
+                                ...p,
+                                layout: previousFit.before,
+                              })),
+                              "Distribuição anterior restaurada",
+                            )
+                          ) {
+                            setLayoutUndo((h) => ({
+                              ...h,
+                              [page.id]: h[page.id].slice(0, -1),
+                            }));
+                          }
+                        }}
+                      >
+                        <Undo2 size={17} />
+                        <span>Desfazer ajuste</span>
+                      </button>
+                    )}
+                    <button
+                      className="secondary"
+                      aria-label="Ajustar espaços"
+                      title="Encaixar os quadros e aproveitar a área livre"
+                      disabled={busy}
+                      onClick={() => openModal({ type: "fit" })}
+                    >
+                      <LayoutGrid size={17} />
+                      <span>Ajustar espaços</span>
+                    </button>
+                  </div>
+                  <button
+                    className="secondary widget-add-button"
+                    aria-label="Adicionar widget"
+                    title="Adicionar widget"
+                    disabled={busy || page.widgets.length >= 24}
+                    onClick={() => openModal({ type: "widgets" })}
+                  >
+                    <Plus size={17} />
+                    <span>Widget</span>
+                  </button>
+
+                  <button
+                    className="primary shortcut-add-button"
+                    disabled={busy || page.buttons.length >= 120}
+                    aria-label="Adicionar botão"
+                    title={
+                      page.buttons.length >= 120
+                        ? "Limite de 120 botões nesta página."
+                        : "Adicionar botão"
+                    }
+                    onClick={() => openModal({ type: "button" })}
+                  >
+                    <Plus size={18} />
+                    <span>Botão</span>
+                  </button>
+                  <div className="edit-session-actions">
+                    <button
+                      className="secondary"
+                      disabled={busy}
+                      onClick={() => void cancelEdit()}
+                    >
+                      Cancelar edição
+                    </button>
+                    <button
+                      className="primary"
+                      disabled={busy}
+                      onClick={() => void conclude()}
+                    >
+                      <Check size={17} />
+                      Concluir
+                    </button>
+                  </div>
+                </div>
+              )}
               <div className="topbar-actions">
+                <GameModeButton />
                 <UpdateNotice
                   disabled={busy}
                   open={() =>
@@ -985,7 +1303,7 @@ export default function App() {
                     triggerContent={
                       <>
                         <Monitor size={16} />
-                        {monitorLabel}
+                        {monitorLabel.split(" · ")[0]}
                       </>
                     }
                     onChange={(e) => {
@@ -1028,6 +1346,13 @@ export default function App() {
                     <Maximize2 size={20} />
                   )}
                 </button>
+                <button
+                  className="icon-button"
+                  aria-label="Opções da página"
+                  onClick={(e) => context(e, undefined, "page")}
+                >
+                  <MoreHorizontal size={20} />
+                </button>
                 <TitleBar fullscreen={config.fullscreen} />
               </div>
             </header>
@@ -1039,160 +1364,33 @@ export default function App() {
             )}
             <main className="dashboard">
               <h1 className="sr-only">{profile.name}</h1>
-              <div className="pagebar">
-                <div className="page-tabs" role="tablist" aria-label="Páginas">
-                  {profile.pages.map((p) => (
-                    <button
-                      role="tab"
-                      aria-selected={p.id === page.id}
-                      key={p.id}
-                      disabled={busy || editMode}
-                      className={p.id === page.id ? "selected" : ""}
-                      onClick={() => {
-                        setQuery("");
-                        void commit({
-                          ...config,
-                          profiles: config.profiles.map((pr) =>
-                            pr.id === profile.id
-                              ? { ...pr, activePageId: p.id }
-                              : pr,
-                          ),
-                        });
-                      }}
-                    >
-                      {p.name}
-                    </button>
-                  ))}
-                  <button
-                    className="icon-button"
-                    aria-label="Adicionar página"
-                    disabled={editMode || busy}
-                    onClick={() => openName("page")}
-                  >
-                    <Plus size={16} />
-                  </button>
-                </div>
-                <div className="heading-actions">
-                  {session && (
-                    <>
-                      <button
-                        className="secondary edit-history"
-                        aria-label="Desfazer edição"
-                        title="Desfazer (Ctrl+Z)"
-                        disabled={busy || !session.past.length}
-                        onClick={() => updateSession(undo(session))}
-                      >
-                        <Undo2 size={18} />
-                      </button>
-                      <button
-                        className="secondary edit-history"
-                        aria-label="Refazer edição"
-                        title="Refazer (Ctrl+Shift+Z)"
-                        disabled={busy || !session.future.length}
-                        onClick={() => updateSession(redo(session))}
-                      >
-                        <Redo2 size={18} />
-                      </button>
-                      <button
-                        className="secondary"
-                        disabled={busy}
-                        onClick={() => void cancelEdit()}
-                      >
-                        Cancelar edição
-                      </button>
-                    </>
-                  )}
-                  {canUndoFit && (
-                    <button
-                      className="secondary undo-layout"
-                      disabled={busy}
-                      title="Restaurar posições e tamanhos anteriores"
-                      aria-label="Desfazer ajuste"
-                      onClick={async () => {
-                        if (!previousFit) return;
-                        if (
-                          await commit(
-                            pageConfig((p) => ({
-                              ...p,
-                              layout: previousFit.before,
-                            })),
-                            "Distribuição anterior restaurada",
-                          )
-                        ) {
-                          setLayoutUndo((h) => ({
-                            ...h,
-                            [page.id]: h[page.id].slice(0, -1),
-                          }));
-                        }
-                      }}
-                    >
-                      <Undo2 size={17} />
-                      <span>Desfazer ajuste</span>
-                    </button>
-                  )}
-                  <button
-                    className="secondary"
-                    aria-label="Ajustar espaços"
-                    title="Encaixar os quadros e aproveitar a área livre"
-                    disabled={busy}
-                    onClick={() => openModal({ type: "fit" })}
-                  >
-                    <LayoutGrid size={17} />
-                    <span>Ajustar espaços</span>
-                  </button>
-                  <button
-                    className="secondary widget-add-button"
-                    aria-label="Adicionar widget"
-                    title="Adicionar widget"
-                    disabled={busy || page.widgets.length >= 24}
-                    onClick={() => openModal({ type: "widgets" })}
-                  >
-                    <Plus size={17} />
-                    <span>Adicionar widget</span>
-                  </button>
-                  <button
-                    className={`secondary ${editMode ? "editing" : ""}`}
-                    aria-pressed={editMode}
-                    aria-label={editMode ? "Concluir" : "Organizar"}
-                    disabled={busy}
-                    onClick={() =>
-                      editMode
-                        ? void conclude()
-                        : (setQuery(""), updateSession(beginEdit(config)))
-                    }
-                  >
-                    {editMode ? <Check size={17} /> : <Grip size={17} />}
-                    <span>{editMode ? "Concluir" : "Organizar"}</span>
-                  </button>
-                  <button
-                    className="primary"
-                    disabled={busy || page.buttons.length >= 120}
-                    aria-label="Adicionar botão"
-                    title={
-                      page.buttons.length >= 120
-                        ? "Limite de 120 botões nesta página."
-                        : "Adicionar botão"
-                    }
-                    onClick={() => openModal({ type: "button" })}
-                  >
-                    <Plus size={18} />
-                    <span>Adicionar botão</span>
-                  </button>
-                </div>
-                <button
-                  className="icon-button"
-                  aria-label="Opções da página"
-                  onClick={(e) => context(e, undefined, "page")}
-                >
-                  <MoreHorizontal size={20} />
-                </button>
-              </div>
               <DeckCanvas
                 notify={notify}
                 expandedArea={collapsed}
                 key={`${page.id}-${boardRevision}`}
                 page={page}
                 editing={editMode}
+                organize={() => {
+                  setQuery("");
+                  updateSession(beginEdit(config));
+                }}
+                placementPage={
+                  session?.base.profiles
+                    .flatMap((p) => p.pages)
+                    .find((p) => p.id === page.id) || page
+                }
+                reportRows={(rows) =>
+                  setVisibleRows((old) =>
+                    old[page.id] === rows ? old : { ...old, [page.id]: rows },
+                  )
+                }
+                reportColumns={(columns) =>
+                  setVisibleColumns((old) =>
+                    old[page.id] === columns
+                      ? old
+                      : { ...old, [page.id]: columns },
+                  )
+                }
                 busy={busy}
                 query={query}
                 state={deviceState}
@@ -1268,6 +1466,41 @@ export default function App() {
                   </button>
                   <button
                     role="menuitem"
+                    disabled={busy || page.locked?.includes(menuButton.id)}
+                    onClick={() => {
+                      const layout = resolveLayout(page),
+                        from = layout[menuButton.id],
+                        w = from.w === 1.5 ? 3 : 1.5;
+                      const next = resizeShortcut(
+                        layout,
+                        menuButton.id,
+                        { ...from, w, h: w },
+                        Math.max(
+                          page.gridRows ?? 13,
+                          ...Object.values(layout).map((r) => r.y + r.h),
+                        ),
+                        page.locked,
+                      );
+                      setMenu(null);
+                      if (next)
+                        void commit(
+                          pageConfig((p) => ({ ...p, layout: next })),
+                          "Tamanho atualizado",
+                        );
+                      else
+                        notify(
+                          "Não há espaço para o tamanho normal aqui. Mova o atalho para uma área livre.",
+                          true,
+                        );
+                    }}
+                  >
+                    <Maximize2 size={16} />
+                    {resolveLayout(page)[menuButton.id]?.w === 1.5
+                      ? "Tamanho normal"
+                      : "Tamanho compacto"}
+                  </button>
+                  <button
+                    role="menuitem"
                     disabled={busy || page.buttons.length >= 120}
                     onClick={() => {
                       setMenu(null);
@@ -1335,6 +1568,43 @@ export default function App() {
                 </>
               ) : menu.scope ? (
                 <>
+                  {menu.scope === "page" && (
+                    <button
+                      role="menuitem"
+                      disabled={busy}
+                      onClick={() => {
+                        setMenu(null);
+                        const targetRows = page.gridRows === 15 ? 13 : 15;
+                        const occupied = Math.ceil(
+                          Math.max(
+                            0,
+                            ...Object.values(resolveLayout(page)).map(
+                              (r) => r.y + r.h,
+                            ),
+                          ),
+                        );
+                        if (targetRows < occupied) {
+                          notify(
+                            `Os itens ocupam ${occupied} linhas. Use Organizar ou Ajustar espaços para caber em ${targetRows} linhas. Nenhum item foi movido.`,
+                            true,
+                          );
+                          return;
+                        }
+                        void commit(
+                          pageConfig((p) => ({
+                            ...p,
+                            gridRows: p.gridRows === 15 ? 13 : 15,
+                          })),
+                          `Área definida em ${targetRows} linhas. A escala continua proporcional; se a largura limitar o painel, os itens mantêm o tamanho.`,
+                        );
+                      }}
+                    >
+                      <Maximize2 size={16} />
+                      {page.gridRows === 15
+                        ? "Área padrão (13 linhas)"
+                        : "Expandir área (15 linhas)"}
+                    </button>
+                  )}
                   {menu.scope === "profile" &&
                     ([-1, 1] as const).map((direction) => (
                       <button
@@ -1419,14 +1689,24 @@ export default function App() {
                   </button>
                 </>
               ) : (
-                <button
-                  role="menuitem"
-                  disabled={busy || page.buttons.length >= 120}
-                  onClick={() => openModal({ type: "button" })}
-                >
-                  <Plus size={16} />
-                  Adicionar botão
-                </button>
+                <>
+                  <button
+                    role="menuitem"
+                    disabled={busy || page.buttons.length >= 120}
+                    onClick={() => openModal({ type: "button" })}
+                  >
+                    <Plus size={16} />
+                    Adicionar botão
+                  </button>
+                  <button
+                    role="menuitem"
+                    disabled={busy || page.widgets.length >= 24}
+                    onClick={() => openModal({ type: "widgets" })}
+                  >
+                    <Plus size={16} />
+                    Adicionar widget
+                  </button>
+                </>
               )}
             </div>
           )}
@@ -1494,6 +1774,7 @@ export default function App() {
           {modal?.type === "fit" && (
             <FitLayoutDialog
               page={page}
+              availableColumns={visibleColumns[page.id]}
               busy={busy}
               editing={editMode}
               close={closeModal}
@@ -1533,6 +1814,8 @@ export default function App() {
                   const pending = pendingWidgetPlacements(
                     sessionRef.current?.base || config,
                     next,
+                    visibleColumns,
+                    visibleRows,
                   );
                   if (pending.length && !sessionRef.current) {
                     setQuery("");
@@ -1590,6 +1873,8 @@ export default function App() {
                     const pending = pendingWidgetPlacements(
                       current.base,
                       current.draft,
+                      visibleColumns,
+                      visibleRows,
                     );
                     if (
                       await commit(
@@ -1710,6 +1995,8 @@ export default function App() {
                   "Configurações salvas",
                   next.monitor !== config.monitor ||
                     next.fullscreen !== config.fullscreen,
+                  false,
+                  true,
                 )
               }
             />

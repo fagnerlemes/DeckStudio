@@ -1,12 +1,8 @@
 import { useState, type CSSProperties } from "react";
 import type { Config } from "../model";
 import { readBackground } from "../appearance";
-import {
-  backgroundColors,
-  backgroundModels,
-  backgroundVariables,
-  parseBackgroundCss,
-} from "../backgrounds";
+import { backgroundColors, parseBackgroundCss } from "../backgrounds";
+import ShaderSettings from "./ShaderSettings";
 import { themes } from "../themes";
 
 export default function BackgroundSettings({
@@ -34,176 +30,162 @@ export default function BackgroundSettings({
   const model = a.backgroundStyle || "classic";
   return (
     <>
-      <section className="settings-section background-models">
-        <h3>Fundo e iluminação</h3>
-        <p>Escolha a forma das luzes. Os fundos clássicos continuam aqui.</p>
-        <div className="background-model-grid" style={backgroundVariables(a)}>
-          {backgroundModels.map(({ id, name }) => (
-            <button
-              key={id}
-              type="button"
-              className="theme-preset background-model"
-              aria-pressed={!css.active && model === id}
-              onClick={() =>
+      <div className="background-column">
+        <section className="settings-section background-models">
+          <ShaderSettings appearance={a} change={change} />
+        </section>
+        <div className="background-editors">
+          <ShaderSettings appearance={a} change={change} editorOnly />
+          <details
+            className="background-css"
+            open={cssOpen}
+            onToggle={(e) => setCssOpen(e.currentTarget.open)}
+          >
+            <summary>
+              CSS personalizado {css.active && <small>Em uso</small>}
+            </summary>
+            <label htmlFor="background-css">CSS do fundo</label>
+            <textarea
+              id="background-css"
+              rows={5}
+              maxLength={6000}
+              spellCheck={false}
+              value={a.backgroundCss || ""}
+              aria-invalid={!!css.error}
+              aria-describedby="background-css-hint"
+              placeholder={
+                "background: linear-gradient(135deg, var(--art-primary), var(--art-secondary), var(--art-highlight));"
+              }
+              onChange={(e) =>
                 change({
                   ...a,
-                  backgroundStyle: id,
-                  backgroundCss: "",
-                  backgroundImage: null,
+                  backgroundCss: e.target.value,
+                  shader: undefined,
+                  ...(e.target.value.trim() ? { backgroundImage: null } : {}),
                 })
               }
-            >
-              <span className="background-art" data-art={id} />
-              {name}
-            </button>
-          ))}
+            />
+            <p id="background-css-hint" className="field-hint">
+              Cole um gradiente ou propriedades background. O CSS substitui o
+              modelo apenas no fundo. Para acompanhar as cores acima, use
+              var(--art-primary), var(--art-secondary) e var(--art-highlight).
+              Cores escritas no código permanecem fixas. Limpe para voltar ao
+              modelo.
+            </p>
+            {css.error && (
+              <p role="alert" className="form-error">
+                {css.error}
+              </p>
+            )}
+            {!!a.backgroundCss && (
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => change({ ...a, backgroundCss: "" })}
+              >
+                Limpar CSS
+              </button>
+            )}
+          </details>
         </div>
-        <h4>Paleta de cores</h4>
-        <div className="theme-presets">
-          {themes.map((theme) => (
-            <button
-              key={theme.color}
-              type="button"
-              className="theme-preset"
-              aria-pressed={
-                a.background === theme.color &&
-                !a.backgroundSecondary &&
-                !a.backgroundHighlight
-              }
-              style={{ "--theme-color": theme.color } as CSSProperties}
-              onClick={() =>
-                change({
-                  ...a,
-                  background: theme.color,
-                  backgroundSecondary: undefined,
-                  backgroundHighlight: undefined,
-                })
-              }
-            >
-              <span />
-              {theme.name}
-            </button>
-          ))}
-        </div>
-      </section>
-      <section className="settings-section background-adjustments">
-        <h3>Ajustes do fundo</h3>
-        <p>
-          Ajuste as cores, a intensidade das luzes e a suavidade das formas.
-        </p>
-        <div className="background-colors">
-          <label className="custom-color">
-            Cor principal do fundo
+      </div>
+      <div className="background-column">
+        <section className="settings-section background-adjustments">
+          <h3>Ajustes do fundo</h3>
+          <p>
+            Ajuste as cores, a intensidade das luzes e a suavidade das formas.
+          </p>
+          <div className="background-colors">
+            <label className="custom-color">
+              Cor principal do fundo
+              <input
+                type="color"
+                aria-label="Cor do fundo"
+                value={colors.primary}
+                onChange={(e) => change({ ...a, background: e.target.value })}
+              />
+            </label>
+            {(model !== "classic" || css.active || !!a.shader) && (
+              <>
+                <label className="custom-color">
+                  Cor secundária
+                  <input
+                    type="color"
+                    aria-label="Cor secundária do fundo"
+                    value={colors.secondary}
+                    onChange={(e) =>
+                      change({ ...a, backgroundSecondary: e.target.value })
+                    }
+                  />
+                </label>
+                <label className="custom-color">
+                  Cor de luz
+                  <input
+                    type="color"
+                    aria-label="Cor de luz do fundo"
+                    value={colors.highlight}
+                    onChange={(e) =>
+                      change({ ...a, backgroundHighlight: e.target.value })
+                    }
+                  />
+                </label>
+              </>
+            )}
+          </div>
+          <label>
+            Intensidade das luzes <output>{a.glow ?? 80}%</output>
             <input
-              type="color"
-              aria-label="Cor do fundo"
-              value={colors.primary}
-              onChange={(e) => change({ ...a, background: e.target.value })}
+              type="range"
+              aria-label="Intensidade das luzes"
+              min="0"
+              max="100"
+              value={a.glow ?? 80}
+              onChange={(e) => change({ ...a, glow: +e.target.value })}
             />
           </label>
-          {(model !== "classic" || css.active) && (
-            <>
-              <label className="custom-color">
-                Cor secundária
-                <input
-                  type="color"
-                  aria-label="Cor secundária do fundo"
-                  value={colors.secondary}
-                  onChange={(e) =>
-                    change({ ...a, backgroundSecondary: e.target.value })
-                  }
-                />
-              </label>
-              <label className="custom-color">
-                Cor de luz
-                <input
-                  type="color"
-                  aria-label="Cor de luz do fundo"
-                  value={colors.highlight}
-                  onChange={(e) =>
-                    change({ ...a, backgroundHighlight: e.target.value })
-                  }
-                />
-              </label>
-            </>
-          )}
-        </div>
-        <label>
-          Intensidade das luzes <output>{a.glow ?? 80}%</output>
-          <input
-            type="range"
-            aria-label="Intensidade das luzes"
-            min="0"
-            max="100"
-            value={a.glow ?? 80}
-            onChange={(e) => change({ ...a, glow: +e.target.value })}
-          />
-        </label>
-        <label>
-          Desfoque do fundo <output>{a.blur ?? 32} px</output>
-          <input
-            type="range"
-            aria-label="Desfoque do fundo"
-            min="0"
-            max="60"
-            value={a.blur ?? 32}
-            onChange={(e) => change({ ...a, blur: +e.target.value })}
-          />
-        </label>
-        <p className="field-hint">
-          Reduza para destacar as formas ou aumente para suavizar o fundo. O
-          desfoque do vidro é ajustado separadamente.
-        </p>
-        <details
-          className="background-css"
-          open={cssOpen}
-          onToggle={(e) => setCssOpen(e.currentTarget.open)}
-        >
-          <summary>
-            CSS personalizado {css.active && <small>Em uso</small>}
-          </summary>
-          <label htmlFor="background-css">CSS do fundo</label>
-          <textarea
-            id="background-css"
-            rows={5}
-            maxLength={6000}
-            spellCheck={false}
-            value={a.backgroundCss || ""}
-            aria-invalid={!!css.error}
-            aria-describedby="background-css-hint"
-            placeholder={
-              "background: linear-gradient(135deg, var(--art-primary), var(--art-secondary), var(--art-highlight));"
-            }
-            onChange={(e) =>
-              change({
-                ...a,
-                backgroundCss: e.target.value,
-                ...(e.target.value.trim() ? { backgroundImage: null } : {}),
-              })
-            }
-          />
-          <p id="background-css-hint" className="field-hint">
-            Cole um gradiente ou propriedades background. O CSS substitui o
-            modelo apenas no fundo. Para acompanhar as cores acima, use
-            var(--art-primary), var(--art-secondary) e var(--art-highlight).
-            Cores escritas no código permanecem fixas. Limpe para voltar ao
-            modelo.
+          <label>
+            Desfoque do fundo <output>{a.blur ?? 32} px</output>
+            <input
+              type="range"
+              aria-label="Desfoque do fundo"
+              min="0"
+              max="60"
+              value={a.blur ?? 32}
+              onChange={(e) => change({ ...a, blur: +e.target.value })}
+            />
+          </label>
+          <p className="field-hint">
+            Reduza para destacar as formas ou aumente para suavizar o fundo. O
+            desfoque do vidro é ajustado separadamente.
           </p>
-          {css.error && (
-            <p role="alert" className="form-error">
-              {css.error}
-            </p>
-          )}
-          {!!a.backgroundCss && (
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => change({ ...a, backgroundCss: "" })}
-            >
-              Limpar CSS
-            </button>
-          )}
-        </details>
+          <h4>Paleta de cores</h4>
+          <div className="theme-presets">
+            {themes.map((theme) => (
+              <button
+                key={theme.color}
+                type="button"
+                className="theme-preset"
+                aria-pressed={
+                  a.background === theme.color &&
+                  !a.backgroundSecondary &&
+                  !a.backgroundHighlight
+                }
+                style={{ "--theme-color": theme.color } as CSSProperties}
+                onClick={() =>
+                  change({
+                    ...a,
+                    background: theme.color,
+                    backgroundSecondary: undefined,
+                    backgroundHighlight: undefined,
+                  })
+                }
+              >
+                <span />
+                {theme.name}
+              </button>
+            ))}
+          </div>
+        </section>
         <div className="background-image-settings">
           <h3>Imagem de fundo</h3>
           <p>Use uma imagem sua. Ela acompanha o backup do painel.</p>
@@ -220,7 +202,11 @@ export default function BackgroundSettings({
                 setWorking(true);
                 try {
                   const backgroundImage = await readBackground(file);
-                  change((current) => ({ ...current, backgroundImage }));
+                  change((current) => ({
+                    ...current,
+                    backgroundImage,
+                    shader: undefined,
+                  }));
                   setError("");
                 } catch (e) {
                   setError(String(e));
@@ -251,7 +237,7 @@ export default function BackgroundSettings({
             computador.
           </p>
         </div>
-      </section>
+      </div>
     </>
   );
 }

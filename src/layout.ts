@@ -4,7 +4,7 @@ export const COLS = 24,
   BASE_ROWS = 13;
 export const MAX_COLS = 48;
 export const layoutColumns = (layout: Layout = {}) =>
-  Math.max(COLS, ...Object.values(layout).map((r) => r.x + r.w));
+  Math.ceil(Math.max(COLS, ...Object.values(layout).map((r) => r.x + r.w)));
 export type Layout = Record<string, GridRect>;
 export type ResizeEdge = "n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "nw";
 export const resizeEdges: ResizeEdge[] = [
@@ -21,7 +21,7 @@ export const resizeEdges: ResizeEdge[] = [
 // Narrow widgets change composition rather than shrinking all of their text.
 export function widgetMinimum(kind: WidgetKind, width: number) {
   if (kind === "folders") return { w: 4, h: 4 };
-  if (kind === "games") return { w: 4, h: 4 };
+  if (kind === "games") return { w: 3, h: 3 };
   if (kind === "spacer") return { w: 2, h: 2 };
   if (kind === "storage") return { w: 4, h: 3 };
   if (["cputemp", "gputemp"].includes(kind)) return { w: 3, h: 4 };
@@ -52,7 +52,8 @@ export function resizeWidget(
   const max = widgetMaximum(kind);
   if (
     !layout[id] ||
-    !Object.values(rect).every(Number.isInteger) ||
+    ![rect.x, rect.y].every((v) => Number.isInteger(v * 2)) ||
+    ![rect.w, rect.h].every(Number.isInteger) ||
     rect.w < min.w ||
     rect.h < min.h ||
     rect.w > max.w ||
@@ -90,8 +91,8 @@ export function fitWidgetDrop(
   )
     return null;
   const origin = (w: number, h: number) => ({
-    x: Math.max(0, Math.min(columns - w, Math.round(pointer.x - grab.x * w))),
-    y: Math.max(0, Math.min(rows - h, Math.round(pointer.y - grab.y * h))),
+    x: Math.max(0, Math.min(columns - w, Math.round((pointer.x - grab.x * w) * 2) / 2)),
+    y: Math.max(0, Math.min(rows - h, Math.round((pointer.y - grab.y * h) * 2) / 2)),
     w,
     h,
   });
@@ -176,6 +177,106 @@ export function resizeFromEdge(
 }
 export const overlaps = (a: GridRect, b: GridRect) =>
   a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+export function resizeShortcut(
+  layout: Layout,
+  id: string,
+  rect: GridRect,
+  rows = 80,
+  locked: string[] = [],
+  columns = MAX_COLS,
+): Layout | null {
+  if (
+    !layout[id] ||
+    locked.includes(id) ||
+    ![rect.x, rect.y].every((v) => Number.isInteger(v * 2)) ||
+    !((rect.w === 3 && rect.h === 3) || (rect.w === 1.5 && rect.h === 1.5)) ||
+    rect.y + rect.h > rows
+  )
+    return null;
+  const others = Object.fromEntries(
+    Object.entries(layout).filter(([key]) => key !== id),
+  );
+  return free(others, rect, columns) ? { ...layout, [id]: rect } : null;
+}
+
+/** Square shortcut handles snap to the two supported sizes, anchored opposite the grip. */
+export function resizeShortcutFromEdge(
+  layout: Layout,
+  id: string,
+  edge: ResizeEdge,
+  dx: number,
+  dy: number,
+  rows: number,
+  locked: string[] = [],
+  columns = MAX_COLS,
+) {
+  const from = layout[id];
+  const deltas = [
+    ...(edge.includes("e") ? [dx] : edge.includes("w") ? [-dx] : []),
+    ...(edge.includes("s") ? [dy] : edge.includes("n") ? [-dy] : []),
+  ];
+  const requested = from.w + deltas.reduce((a, b) => a + b, 0) / deltas.length;
+  const size = requested < 2.25 ? 1.5 : 3;
+  const rect = {
+    x: from.x + (edge.includes("w") ? from.w - size : 0),
+    y: from.y + (edge.includes("n") ? from.h - size : 0),
+    w: size,
+    h: size,
+  };
+  return resizeShortcut(layout, id, rect, rows, locked, columns)
+    ? { rect, blocked: false }
+    : { rect: from, blocked: true };
+}
+/** Preserve compact size until explicitly restored. No neighbour moves on a drop. */
+export function fitShortcutDrop(
+  layout: Layout,
+  id: string,
+  pointer: { x: number; y: number },
+  grab: { x: number; y: number },
+  rows: number,
+  locked: string[] = [],
+  columns = COLS,
+): GridRect | null {
+  const from = layout[id];
+  if (
+    !from ||
+    locked.includes(id) ||
+    pointer.x < 0 ||
+    pointer.y < 0 ||
+    pointer.x >= columns ||
+    pointer.y >= rows
+  )
+    return null;
+  for (const w of from.w === 1.5 ? [1.5] : [3, 1.5]) {
+    const anchor = {
+      x: Math.round((pointer.x - grab.x * w) * 2) / 2,
+      y: Math.round((pointer.y - grab.y * w) * 2) / 2,
+    };
+    const candidates: GridRect[] = [];
+    for (
+      let y = Math.max(0, Math.floor((pointer.y - w) * 2) / 2 + 0.5);
+      y <= Math.min(Math.floor(pointer.y * 2) / 2, rows - w);
+      y += 0.5
+    )
+      for (
+        let x = Math.max(0, Math.floor((pointer.x - w) * 2) / 2 + 0.5);
+        x <= Math.min(Math.floor(pointer.x * 2) / 2, columns - w);
+        x += 0.5
+      ) {
+        const rect = { x, y, w, h: w };
+        if (resizeShortcut(layout, id, rect, rows, locked, columns))
+          candidates.push(rect);
+      }
+    candidates.sort(
+      (a, b) =>
+        Math.abs(a.x - anchor.x) +
+        Math.abs(a.y - anchor.y) -
+        (Math.abs(b.x - anchor.x) + Math.abs(b.y - anchor.y)),
+    );
+    if (candidates.length) return candidates[0];
+  }
+  return null;
+}
 export function size(kind: WidgetKind | "button"): Pick<GridRect, "w" | "h"> {
   if (kind === "folders") return { w: 6, h: 6 };
   if (kind === "games") return { w: 4, h: 5 };
@@ -208,21 +309,24 @@ export function firstFree(
   startY = 0,
   columns = layoutColumns(layout),
 ): GridRect {
-  const occupied = Array.from({ length: 80 }, () => new Uint8Array(columns));
+  // Half-cell occupancy is exact integer arithmetic; saved coordinates stay unchanged.
+  const occupied = Array.from(
+    { length: 160 },
+    () => new Uint8Array(columns * 2),
+  );
   for (const r of Object.values(layout))
-    for (let y = r.y; y < Math.min(80, r.y + r.h); y++)
-      occupied[y].fill(1, r.x, r.x + r.w);
-  for (let y = startY; y <= 80 - dimensions.h; y++)
-    for (let x = 0; x <= columns - dimensions.w; x++) {
-      const r = { x, y, ...dimensions };
+    for (let y = r.y * 2; y < Math.min(160, (r.y + r.h) * 2); y++)
+      occupied[y].fill(1, r.x * 2, (r.x + r.w) * 2);
+  for (let y = Math.ceil(startY * 2); y <= 160 - dimensions.h * 2; y++)
+    for (let x = 0; x <= columns * 2 - dimensions.w * 2; x++) {
       let available = true;
-      for (let j = y; j < y + dimensions.h && available; j++)
-        for (let i = x; i < x + dimensions.w; i++)
+      for (let j = y; j < y + dimensions.h * 2 && available; j++)
+        for (let i = x; i < x + dimensions.w * 2; i++)
           if (occupied[j][i]) {
             available = false;
             break;
           }
-      if (available) return r;
+      if (available) return { x: x / 2, y: y / 2, ...dimensions };
     }
   throw Error("Não há espaço nesta página. Crie uma nova página.");
 }
@@ -296,7 +400,11 @@ export function moveItem(
   if (locked.includes(id)) return null;
   const from = layout[id];
   if (!from) return null;
-  const target = { ...from, x: Math.round(x), y: Math.round(y) };
+  const target = {
+    ...from,
+    x: Math.round(x * 2) / 2,
+    y: Math.round(y * 2) / 2,
+  };
   if (
     target.x < 0 ||
     target.y < 0 ||
@@ -320,7 +428,31 @@ export function moveItem(
     )
       return { ...layout, [id]: { ...r }, [other]: { ...from } };
   }
-  return null;
+  if (hits.some(([key]) => locked.includes(key))) return null;
+  // Only exchange items fully covered by the destination. Pack into the source
+  // without resizing anything or moving unrelated neighbours.
+  if (hits.some(([, r]) => r.x < target.x || r.y < target.y ||
+    r.x + r.w > target.x + target.w || r.y + r.h > target.y + target.h)) return null;
+  const moving = new Set(hits.map(([key]) => key));
+  const fixed: Layout = Object.fromEntries(Object.entries(others).filter(([key]) => !moving.has(key)));
+  fixed[id] = target;
+  const ordered = [...hits].sort((a,b) => b[1].w*b[1].h-a[1].w*a[1].h || a[0].localeCompare(b[0]));
+  let budget = 4000;
+  const pack = (index: number, placed: Layout): Layout | null => {
+    if (index === ordered.length) return placed;
+    const [key,r] = ordered[index];
+    for (let py=from.y; py+r.h<=from.y+from.h; py+=0.5) {
+      for (let px=from.x; px+r.w<=from.x+from.w; px+=0.5) {
+        if (--budget < 0) return null;
+        const next={...r,x:px,y:py};
+        if (!free(placed,next,columns)) continue;
+        const result=pack(index+1,{...placed,[key]:next});
+        if(result) return result;
+      }
+    }
+    return null;
+  };
+  return pack(0,fixed);
 }
 
 export function shortcutSlot(
@@ -361,6 +493,7 @@ export function resizeItem(
 
 /** Explicit packing: only real shortcuts occupy cells. Never run on load. */
 function legacyFitLayout(page: Page): Layout {
+  const current = resolveLayout(page);
   const fixed: Layout = {};
   const top = page.widgets.filter((w) =>
     ["cpu", "gpu", "ram", "calendar"].includes(w.kind),
@@ -374,8 +507,8 @@ function legacyFitLayout(page: Page): Layout {
     fixed[b.id] = {
       x: (i % shortcutsPerRow) * 3,
       y: startY + Math.floor(i / shortcutsPerRow) * 3,
-      w: 3,
-      h: 3,
+      w: current[b.id]?.w ?? 3,
+      h: current[b.id]?.h ?? 3,
     };
   });
   const remaining = page.widgets.filter((w) => !top.includes(w));
@@ -443,8 +576,8 @@ export function fitLayout(page: Page): Layout {
     ...page.buttons.map((b) => ({
       id: b.id,
       kind: "button" as const,
-      w: 3,
-      h: 3,
+      w: current[b.id]?.w ?? 3,
+      h: current[b.id]?.h ?? 3,
     })),
   ].filter((x) => !pinned[x.id]);
   const score = (layout: Layout) => {
@@ -454,9 +587,11 @@ export function fitLayout(page: Page): Layout {
       Object.values(layout).reduce((s, r) => s + r.y * 10 + r.x, 0)
     );
   };
-  let best: Layout | null = Object.keys(pinned).length
-    ? null
-    : legacyFitLayout(page);
+  let best: Layout | null =
+    Object.keys(pinned).length ||
+    page.buttons.some((b) => current[b.id]?.w === 1.5)
+      ? null
+      : legacyFitLayout(page);
   const area = [...items].sort((a, b) => b.w * b.h - a.w * a.h);
   const orders = [
     items,
@@ -478,6 +613,13 @@ export function fitLayout(page: Page): Layout {
     if (!best || score(candidate) < score(best)) best = candidate;
   }
   if (!best) return current;
+  // Existing dense-packing heuristics use whole cells. Never expand fractional gaps.
+  if (
+    Object.values(best).some((r) =>
+      Object.values(r).some((v) => !Number.isInteger(v)),
+    )
+  )
+    return best;
   const rows = Math.max(1, ...Object.values(best).map((r) => r.y + r.h));
   const smallGaps = (layout: Layout) => {
     const empty = Array.from({ length: rows }, () =>

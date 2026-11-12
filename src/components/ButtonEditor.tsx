@@ -40,7 +40,7 @@ export default function ButtonEditor({
           icon: "app",
           color: "#4285ff",
           image: null,
-          application: { mode: "toggle", appId: null },
+          application: { mode: "activate", appId: null },
         },
   );
   const [error, setError] = useState("");
@@ -68,7 +68,7 @@ export default function ButtonEditor({
       change.target !== b.target &&
       !change.application
         ? {
-            application: { mode: b.application?.mode || "toggle", appId: null },
+            application: { mode: b.application?.mode || "activate", appId: null },
           }
         : {}),
     }));
@@ -249,119 +249,125 @@ export default function ButtonEditor({
                       </label>
                     </details>
                   )}
-                  <label>
-                    Ao clicar
-                    <Select
-                      aria-label="Comportamento do aplicativo"
-                      value={button.application?.mode || "launch"}
-                      onChange={(e) =>
-                        patch({
-                          application: {
-                            ...button.application,
-                            mode: e.target.value as
-                              "launch" | "activate" | "toggle",
-                            appId: button.application?.appId || null,
-                          },
-                        })
-                      }
-                    >
-                      <option value="toggle">
-                        Alternar · abrir, restaurar ou minimizar
-                      </option>
-                      <option value="activate">Abrir ou trazer à frente</option>
-                      <option value="launch">
-                        Sempre executar o arquivo .exe
-                      </option>
-                    </Select>
-                  </label>
                   <p className="field-hint">
-                    Alternar minimiza o último aplicativo ativo antes do clique
-                    no Deck. Aplicativos sem janela disponível podem exigir
-                    abertura pela bandeja.
+                    {(button.application?.mode || "launch") === "toggle"
+                      ? "Abre quando fechado, traz à frente ou minimiza o aplicativo ativo. A janela é identificada automaticamente quando possível."
+                      : "Abre o destino do atalho pelo Windows. No modo Abrir ou trazer à frente, uma janela identificada pode ser reutilizada. Identificar uma janela é opcional."}
                   </p>
-                  <button
-                    type="button"
-                    className="secondary"
-                    disabled={!desktop || picking}
-                    onClick={async () => {
-                      setPicking(true);
-                      try {
-                        setWindows(await api.windows());
-                      } catch (e) {
-                        setError(String(e));
-                      } finally {
-                        setPicking(false);
-                      }
-                    }}
-                  >
-                    Identificar por uma janela aberta
-                  </button>
-                  {windows && (
+                  <details className="application-compatibility">
+                    <summary>Compatibilidade e identificação</summary>
                     <label>
-                      Janela do aplicativo
+                      Ao clicar
                       <Select
-                        aria-label="Janela do aplicativo"
-                        value=""
-                        onChange={(e) => {
-                          const w = windows.find(
-                            (w) => w.token === e.target.value,
-                          );
-                          if (w) {
-                            patch({
-                              target: w.path,
-                              name: button.name || w.title.slice(0, 60),
-                              application: {
-                                mode: button.application?.mode || "toggle",
-                                appId: w.appId,
-                              },
-                            });
-                            setWindows(null);
-                          }
-                        }}
-                      >
-                        <option value="">
-                          {windows.length
-                            ? "Selecione a janela…"
-                            : "Nenhuma janela identificada"}
-                        </option>
-                        {windows.map((w) => (
-                          <option key={w.token} value={w.token}>
-                            {w.title}
-                          </option>
-                        ))}
-                      </Select>
-                    </label>
-                  )}
-                  {button.application?.appId && (
-                    <div className="application-binding">
-                      <small>
-                        Identidade vinculada: {button.application.appId}
-                      </small>
-                      <button
-                        type="button"
-                        className="secondary"
-                        onClick={() =>
+                        aria-label="Comportamento do aplicativo"
+                        value={button.application?.mode || "launch"}
+                        onChange={(e) =>
                           patch({
                             application: {
                               ...button.application,
-                              mode: button.application!.mode,
-                              appId: null,
+                              mode: e.target.value as
+                                "launch" | "activate" | "toggle",
+                              appId: button.application?.appId || null,
                             },
                           })
                         }
                       >
-                        Remover vínculo
-                      </button>
-                    </div>
-                  )}
-                  {button.application?.appId &&
-                    button.application.mode !== "launch" && (
-                      <p className="field-hint">
-                        Se essa janela estiver fechada, abra pelo atalho do
-                        Windows. O Deck não reproduz os argumentos de abertura
-                        de aplicativos web.
-                      </p>
+                        <option value="toggle">
+                          Alternar · abrir, restaurar ou minimizar
+                        </option>
+                        <option value="activate">
+                          Abrir ou trazer à frente
+                        </option>
+                        <option value="launch">
+                          Sempre executar o arquivo .exe
+                        </option>
+                      </Select>
+                    </label>
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={!desktop || picking || !button.target.trim()}
+                      onClick={async () => {
+                        setPicking(true);
+                        try {
+                          setWindows(await api.windows());
+                        } catch (e) {
+                          setError(String(e));
+                        } finally {
+                          setPicking(false);
+                        }
+                      }}
+                    >
+                      Identificar por uma janela aberta
+                    </button>
+                    {windows && (
+                      <label>
+                        Janela do aplicativo
+                        <Select
+                          aria-label="Janela do aplicativo"
+                          value=""
+                          onChange={(e) => {
+                            const w = windows.find(
+                              (w) => w.token === e.target.value,
+                            );
+                            if (w) {
+                              patch({
+                                name: button.name || w.title.slice(0, 60),
+                                application: {
+                                  ...button.application,
+                                  mode: button.application?.mode || "activate",
+                                  appId: w.appId,
+                                  windowPath: w.path,
+                                },
+                              });
+                              setWindows(null);
+                            }
+                          }}
+                        >
+                          <option value="">
+                            {windows.length
+                              ? "Selecione a janela…"
+                              : "Nenhuma janela identificada"}
+                          </option>
+                          {windows.map((w) => (
+                            <option key={w.token} value={w.token}>
+                              {w.title}
+                            </option>
+                          ))}
+                        </Select>
+                      </label>
                     )}
+                    {(button.application?.appId ||
+                      button.application?.windowPath) && (
+                      <div className="application-binding">
+                        <small>
+                          Janela vinculada. O destino de abertura permanece o
+                          mesmo.
+                        </small>
+                        <button
+                          type="button"
+                          className="secondary"
+                          onClick={() =>
+                            patch({
+                              application: {
+                                ...button.application,
+                                mode: button.application!.mode,
+                                appId: null,
+                                windowPath: null,
+                              },
+                            })
+                          }
+                        >
+                          Remover vínculo
+                        </button>
+                      </div>
+                    )}
+                    <p className="field-hint">
+                      Use a identificação manual apenas se o Deck não reconhecer
+                      a janela correta. Atalhos do Windows preservam os
+                      parâmetros necessários para abrir o aplicativo.
+                    </p>
+                  </details>
                 </section>
               )}
               <label>

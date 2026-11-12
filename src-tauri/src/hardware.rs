@@ -344,6 +344,9 @@ pub fn start(app: tauri::AppHandle) {
                 })
                 .unwrap_or_default();
             use crate::model::WidgetKind;
+            if !visible {
+                continue;
+            } // Keep the last reading while collection is paused.
             let mut snapshot = Snapshot::default();
             if visible {
                 let cpu = kinds.contains(&WidgetKind::Cpu);

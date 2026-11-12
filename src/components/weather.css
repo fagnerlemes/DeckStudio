@@ -16,16 +16,30 @@
   left: 12px;
 }
 .deck-canvas .clock-calendar.has-weather .clock-face {
-  padding: 34px 12px 10px;
+  padding: 32px 10px 8px;
   gap: 3px;
 }
 .deck-canvas .has-weather .clock-face time {
-  font-size: clamp(42px, 8cqw, 68px);
+  font-size: clamp(56px, 13cqw, 82px);
   line-height: 1.05;
   margin: 3px 0;
 }
 .deck-canvas .has-weather .clock-face strong {
   font-size: 15px;
+}
+.deck-canvas .has-weather .clock-face > span {
+  font-size: 14px;
+}
+.deck-canvas .has-weather .calendar {
+  min-width: 0;
+  padding: 8px;
+}
+.deck-canvas .has-weather .calendar-month {
+  font-size: 14px;
+}
+.deck-canvas .has-weather .calendar-days span,
+.deck-canvas .has-weather .calendar-days small {
+  font-size: 13px;
 }
 .clock-face .clock-weather {
   display: flex;
@@ -87,18 +101,51 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.weather-city-search {
-  display: flex;
-  align-items: flex-end;
+.clock-options-dialog .weather-city-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
   gap: 10px;
   margin-top: 20px;
-  flex-wrap: wrap;
 }
-.weather-city-search label {
-  flex: 1;
-  min-width: 180px;
+.clock-options-dialog .weather-city-search label {
+  min-width: 0;
+  margin: 0;
   display: grid;
   gap: 8px;
+}
+.clock-options-dialog .weather-city-search input {
+  margin: 0;
+  min-height: 44px;
+}
+.clock-options-dialog .weather-city-search > button {
+  min-height: 44px;
+  white-space: nowrap;
+}
+.clock-options-dialog .dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+.clock-options-dialog .dialog-actions button {
+  min-height: 44px;
+}
+.clock-options-dialog h3 {
+  margin: 0 0 8px;
+}
+.clock-options-dialog h3 + p {
+  margin: 0;
+  line-height: 1.5;
+}
+@media (max-width: 520px) {
+  .clock-options-dialog .weather-city-search {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .clock-options-dialog .weather-city-search > button {
+    justify-self: end;
+  }
 }
 .weather-city-results {
   display: grid;
@@ -123,6 +170,8 @@
 .clock-options-dialog .weather-attribution {
   font-size: 12px;
   color: #a8bdd5;
+  margin: 20px 0 0;
+  line-height: 1.5;
 }
 @media (hover: hover) and (pointer: fine) {
   .clock-weather:hover {

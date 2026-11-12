@@ -1,0 +1,272 @@
+# Melhorias pendentes — Deck Studio
+
+## Correções após teste da 1.2.1 — 08/11/2026
+
+**Atualização:** implementação autorizada posteriormente e realizada na 1.2.1 Revisão 2. Registro original abaixo preservado; consultar `RELEASE-1.2.1-REV2.md` e `VALIDATION-1.2.1-REV2.md` para escopo e resultados.
+
+- **Estado:** registrar para outro momento, por solicitação explícita do usuário. Não implementar nem gerar novo patch nesta rodada. A validação automatizada da 1.2.1 não comprovou o aproveitamento da faixa inferior para arraste.
+- **Referência:** captura `codex-clipboard-d434749c-c017-4745-81a8-6d4bcb24b013.png`, enviada após instalar/testar a 1.2.1.
+
+### Faixa inferior deve ser área utilizável da grade
+
+- O cabeçalho compacto deixou espaço visível no rodapé, mas o usuário não consegue arrastar elementos para ele. O requisito anterior ficou incompleto: liberar espaço visual não basta.
+- Evidência no código: `fitCanvasViewport` amplia colunas disponíveis, mas devolve `rows` sem aproveitar a altura excedente; `DeckCanvas` calcula limites verticais a partir de `gridRows` e dos itens existentes.
+- Fazer a área liberada participar da grade, da guia visual, dos limites de arraste/redimensionamento e da validação de inclusão/posicionamento. Não reduzir os blocos nem rearranjar os itens existentes para simular o ganho. Não exigir que a folga corresponda a uma linha inteira de atalhos; aproveitar o espaço conforme os incrementos de posicionamento suportados.
+- Validar arraste e soltura de um elemento que caiba na faixa inferior, persistência após salvar/reabrir, inclusão de widgets e consistência entre visualização e modo Organizar, em diferentes escalas e resoluções.
+
+### Armazenamento: quantidade proporcional ao tamanho
+
+- **Pequeno:** somente uma unidade, alternando entre as selecionadas em carrossel a cada 10 segundos.
+- **Tamanho mostrado na captura atual:** aproximadamente duas unidades simultâneas, com informações legíveis. Três ficaram excessivamente comprimidas; esta orientação substitui o pedido anterior de três nesse tamanho.
+- Mostrar três ou mais apenas quando o usuário ampliar o widget e houver área suficiente. Rever os limites de largura/altura e a densidade, sem simplesmente diminuir fontes e medidores para acomodar mais unidades.
+- Preservar pausa, avanço manual, seleção e comportamento de unidades desconectadas. Conferir a apresentação na escala real do painel, além das fixtures isoladas.
+
+### Clique individual nas unidades
+
+- Investigar e implementar futuramente a abertura da raiz da unidade clicada no Explorador (por exemplo, C: ou D:), inclusive a unidade atualmente exibida no carrossel.
+- Hoje existe um botão sobre o widget inteiro com ação `openComputer`, que abre Este Computador; isso não identifica a unidade escolhida. Separar os alvos por unidade, sem disparar essa ação geral ao clicar nelas.
+- Manter os controles do carrossel e o menu de opções independentes da abertura; durante organização, arrastar/redimensionar não deve abrir unidades. Tratar unidade desconectada com mensagem adequada. Viabilidade de interação por unidade é compatível com a estrutura atual, mas a abertura e seus casos de erro ainda precisam de implementação e teste.
+
+## Espaço reservado como janela de aplicativo — 07/11/2026
+
+- **Estado:** ideia registrada para melhoria futura, sem versão definida. O usuário pediu apenas anotação; não implementar nesta etapa.
+- **Pedido:** permitir escolher um aplicativo para exibir sua janela dentro da área do widget Espaço reservado. Exemplos prioritários: WhatsApp e Discord, inclusive em uma área vertical.
+- **Dimensionamento:** acompanhar a posição e o tamanho do widget, respeitando um tamanho mínimo adequado ao aplicativo. Uma janela vertical não implica interface de celular ou adaptação automática a qualquer largura.
+- **Proposta a validar:** manter o modo vazio e oferecer um modo de aplicativo; permitir soltar a janela e restaurar seu estado anterior. Definir comportamento ao trocar de página, recolher/fechar o Deck e encerrar o aplicativo incorporado.
+- **Compatibilidade:** não prometer suporte universal. Testar incorporação nativa, escalas de tela, redimensionamento, foco, digitação, menus e janelas auxiliares primeiro com WhatsApp e Discord, em protótipo isolado. A alternativa pelas versões web pode aproveitar o widget Navegador, mas não substitui automaticamente o pedido de aplicativos instalados.
+- **Referência técnica:** [SetParent — Microsoft](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setparent). A API permite mudar a janela pai, com limitações de estilos e DPI; não comprova compatibilidade dos aplicativos citados.
+
+## Atualização do estado — 1.1.5, 02/11/2026
+
+O usuário autorizou implementar os itens abaixo e definiu **1.1.5, sem Fix**, para a entrega local e a futura publicação no GitHub. As anotações originais ficam como histórico; seus estados “pendente” descrevem o momento do registro.
+
+- **Clima:** busca de cidade/estado e espaçamento implementados; Santiago/RS encontrado em consulta real, inclusive com “Santiago no Rio Grande do Sul”.
+- **Steam:** a janela principal identificada tem prioridade sobre auxiliares sem título, inclusive na bandeja. Comportamento coberto por regressão; confirmar no Steam real depois de instalar.
+- **Ctrl+Alt+D:** implementado um auxiliar de teclado por usuário para iniciar o Deck totalmente encerrado e encaminhar a alternância à instância aberta. Combinação personalizável, conflitos tratados e opção de desativar. A experiência física após login do Windows ainda precisa de confirmação.
+- **FPS:** monitoramento automático por padrão quando existe widget de jogos; preferência persistente. No modo Automático acompanha o jogo em foco. O coletor pode continuar solicitando autorização do Windows.
+
+Guia e limites: [RELEASE-1.1.5.md](RELEASE-1.1.5.md). Evidências: [VALIDATION-1.1.5.md](VALIDATION-1.1.5.md). A entrega local não significa publicação nem instalação automática.
+
+## Ctrl+Alt+D também iniciar o programa
+
+- **Registro:** 02/11/2026.
+- **Estado:** pendente, sem versão definida; somente anotação, sem implementação.
+- **Pedido:** usar o mesmo atalho para iniciar, recolher e restaurar o Deck Studio.
+
+Comportamento esperado:
+
+| Estado antes do atalho | Resultado |
+| --- | --- |
+| Programa fechado, sem processo em execução | Iniciar e mostrar o Deck Studio. |
+| Programa aberto e visível | Recolher/ocultar a janela. |
+| Programa aberto e oculto | Restaurar a janela. |
+
+Manter **Ctrl+Alt+D** como padrão e preservar a possibilidade de configurar outra combinação. Uma ativação deve produzir uma única ação, sem criar outra instância do aplicativo.
+
+### Viabilidade e evidência
+
+Hoje o registro via `RegisterHotKey` e a chamada a `docking::toggle` ficam na thread de atalhos do próprio Deck, iniciada no setup; por isso esse caminho depende do processo em execução. O callback de instância única atualmente ignora os argumentos e apenas restaura a janela. Fontes: [shortcuts.rs](../src-tauri/src/shortcuts.rs) e [lib.rs](../src-tauri/src/lib.rs).
+
+Há um caminho candidato a validar: associar a combinação a um atalho do Windows Shell que acione um comando capaz de iniciar o programa ou encaminhar a alternância à instância existente. A Microsoft documenta que [IShellLinkW::SetHotkey](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ishelllinkw-sethotkey) permite ativar o objeto de um link por uma combinação de teclas. Isso fundamenta a possibilidade, mas não comprova o comportamento completo no Deck.
+
+### Validação antes de implementar e entregar
+
+- Confirmar os três estados, inclusive após sair pela bandeja e após reiniciar o Windows.
+- Definir o encaminhamento de iniciar/alternar sem duplicar processos ou ações; distinguir esse comando da abertura normal do aplicativo.
+- Resolver a titularidade do atalho entre Shell e registro interno, sem presumir convivência: [RegisterHotKey](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-registerhotkey) normalmente falha quando a combinação já está registrada.
+- Validar troca da combinação, conflitos com outros programas e persistência/remoção do atalho na instalação, atualização e desinstalação, preservando as preferências do usuário.
+
+Nenhum mecanismo foi escolhido ou testado em runtime neste registro; não há decisão de adicionar serviço residente.
+
+## Clima no relógio — alinhamento e busca de cidade
+
+- **Registro:** 02/11/2026.
+- **Estado:** pendente, sem versão definida; pedido de anotação, sem implementação ou novo patch.
+- **Referência:** captura `C:\Users\FAGNER~1\AppData\Local\Temp\codex-clipboard-ba695783-3132-40cd-8050-b1fd2bdcecf2.png`, janela **Relógio · Opções**.
+
+### Alinhamento e espaçamento
+
+O usuário relatou botões desalinhados e grudados. Na captura, o botão **Buscar cidade** está abaixo do alinhamento do campo **Cidade**. Os botões **Organizar widget** e **Concluir** estão encostados entre si e muito próximos do texto de atribuição do clima.
+
+Corrigir alinhamento, espaçamento e disposição desses controles, mantendo o padrão visual do Deck. Conferir a janela em tamanhos diferentes, com mouse e toque, incluindo os estados de busca, resultados, ausência de resultados e erro.
+
+### Busca de Santiago, Rio Grande do Sul, Brasil
+
+O usuário tentou localizar **Santiago — RS, Brasil** e não encontrou. A consulta visível na captura é **`Santiago -RS`**, com a resposta **“Nenhuma cidade encontrada. Tente o nome e o estado.”**
+
+Investigar o tratamento de nome, sigla do estado, separadores e país, além da resposta do provedor. A causa ainda não foi diagnosticada; não atribuir antecipadamente a falha à ausência da cidade na base.
+
+Na futura correção, validar buscas por **`Santiago`**, **`Santiago -RS`** e **`Santiago, RS, Brasil`**, permitindo identificar e selecionar a cidade correta no Rio Grande do Sul sem confundi-la com cidades homônimas. Conferir também a persistência da escolha e a consulta do clima após a seleção.
+
+## Atalhos de aplicativos — identificação automática e alternância
+
+- **Registro:** 02/11/2026.
+- **Estado:** implementado e validado localmente em 02/11/2026; entregue no Patch 1.1.4 Fix 3, exclusivo para a base Fix 2. Sem instalação automática ou publicação. Ciclo no Steam real e retirada definitiva das opções ainda dependem de validação. Ver [validação de atalhos](VALIDATION-ATALHOS-APLICATIVOS.md) e [validação do patch](VALIDATION-1.1.4-FIX3.md).
+- **Referência:** captura `C:\Users\FAGNER~1\AppData\Local\Temp\codex-clipboard-8e68c70a-862c-450f-9414-0f0aef9bb6e2.png`, opção **Alternar · abrir, restaurar ou minimizar**.
+
+O usuário relatou inicialmente que o Steam não iniciava; em novo teste, **abriu mesmo estando fechado**. Depois informou precisar usar **Identificar por uma janela aberta** em cada novo atalho para o controle funcionar completamente. Em teste posterior, após fechar o Steam, **a abertura voltou a falhar**, com a mensagem registrada abaixo.
+
+**Esclarecimento posterior do usuário (02/11/2026):** havia arrastado o atalho errado; o destino precisava ser exatamente o **`steam.exe`**. Esse esclarecimento substitui a atribuição anterior do caso a uma falha confirmada do Deck. O retorno de erro existe no código, mas os testes anteriores não demonstram falha com o executável correto. O ciclo completo de abrir, alternar, encerrar e reabrir com o destino corrigido ainda não foi documentado como validado. Não generalizar a necessidade de identificação manual a todos os aplicativos com base nesse caso.
+
+Comportamento desejado, sem exigir identificação manual no fluxo normal:
+
+- Aplicativo fechado: executar o destino original do atalho, preservando argumentos e diretório de trabalho.
+- Aplicativo minimizado ou atrás de outra janela: restaurar ou trazer à frente.
+- Aplicativo em primeiro plano antes do clique no Deck: minimizar.
+- Aplicativo somente na bandeja: resolver a abertura da interface pelo mecanismo compatível com o aplicativo; a existência de um processo não equivale a uma janela controlável.
+
+### Evidência inicial e direção da melhoria
+
+Em `src-tauri/src/applications.rs`, `matches` associa pelo caminho do executável e, quando configurada, pela identidade da janela. Em `src/components/ButtonEditor.tsx`, a identificação manual grava `target: w.path` e `appId: w.appId`. O modo Alternar já é o padrão de novos botões de aplicativo; a identificação manual não é uma exigência universal do código. A dificuldade de reconhecimento inicial ainda precisa de reprodução com os destinos originais e as janelas reais.
+
+**Bloqueio de reabertura identificado:** a captura `C:\Users\FAGNER~1\AppData\Local\Temp\codex-clipboard-42c8494d-cc6f-4fa1-aa49-28da82b6336b.png` mostra: **“Nenhuma janela dessa identidade foi encontrada. Abra o aplicativo pelo atalho do Windows e tente novamente.”** Esse texto corresponde ao retorno em `applications.rs`: sem janela correspondente, com `app_id` configurado e modo diferente de `Launch`, a função retorna erro antes de `actions::execute`. Portanto, nesse caminho o próprio Deck impede tentar iniciar o aplicativo. A captura não confirma se todos os processos do Steam foram encerrados nem qual executável foi salvo no botão.
+
+Antes de alterar a guarda, validar o ciclo com `steam.exe` como destino: criar atalho → identificar/associar, se necessário → alternar → fechar o aplicativo → reabrir pelo Deck. Se uma falha persistir com destino válido, investigar a separação entre comando de abertura e identidade de janela. Preservar argumentos e distinguir aplicativos comuns de aplicativos web com identidade própria; simplesmente apagar a guarda pode abrir o destino errado.
+
+Investigar identificação automática ao importar/criar o atalho e após a primeira abertura. Separar o destino de execução da identidade usada para controlar a janela, considerando lançadores e processos auxiliares. Preservar os vínculos existentes e evitar associar janelas somente pelo título. Manter identificação manual como alternativa para casos ambíguos.
+
+### Validação e simplificação condicionada
+
+Validar Steam e outros aplicativos representativos, desde fechados até minimizados, em segundo plano, em primeiro plano e na bandeja; incluir inicialização lenta, cliques repetidos, múltiplas janelas e atalhos com argumentos. Não iniciar processos duplicados nem controlar outra janela por engano. Conferir persistência da associação após reiniciar o Deck e o aplicativo.
+
+O usuário propôs **remover o seletor “Ao clicar” e tornar a alternância padrão se o funcionamento for validado**. O fluxo principal foi simplificado: modos antigos e identificação manual ficam recolhidos em **Compatibilidade e identificação**, preservando configurações existentes. A retirada definitiva fica condicionada à validação com aplicativos reais.
+
+### Resultado da implementação local
+
+Após o esclarecimento sobre o executável, o usuário confirmou que os problemas de identificação e reabertura pela bandeja persistiam e autorizou o ajuste. Foram reproduzidos o bloqueio de abertura com identidade vinculada e a substituição do destino no editor. A implementação separa comando de abertura e caminho da janela, preserva parâmetros de `.lnk`, reconhece o auxiliar do cliente Steam dentro da mesma instalação e restaura janelas principais ocultas elegíveis. Esquema 17 com backup exato da configuração anterior.
+
+Aprovados: 60 testes frontend, 64 Rust, três cenários de interface e um teste nativo isolado de abrir, restaurar da bandeja, restaurar minimizado, encerrar/reabrir e evitar abertura duplicada imediata. O Patch 1.1.4 Fix 3 foi gerado e validado em cópias isoladas, incluindo reinício automático e preservação dos dados. O Steam real ainda precisa ser confirmado; a instalação real não foi alterada. As evidências e limitações estão nos relatórios vinculados acima.
+
+
+## Faixa de células visível sem encaixe de widgets — retorno após 1.2.1 Revisão 2
+
+- **Registro:** 08/11/2026.
+- **Estado:** pendente para correção futura, a pedido do usuário. Somente anotação; sem implementação ou novo pacote.
+- **Relato:** no modo de organização aparece uma linha estreita de células livres abaixo do player de Música, mas o usuário não consegue colocar widgets nessa faixa.
+- **Evidência:** primeira captura mostra a faixa abaixo do player; a segunda mostra a prévia de arraste “Soltar · 6 × 3” e a faixa ainda abaixo dela. Referências: `codex-clipboard-9c8b8a6b-f564-4295-b6be-072c654b43f4.png` e `codex-clipboard-0c4677eb-f144-4556-8d3c-5e3359c0e65d.png`, anexadas à conversa.
+- **Investigar futuramente:** correspondência entre células desenhadas, limites reais de encaixe, altura disponível e tamanho mínimo dos widgets. As imagens e o relato não confirmam a causa; não considerar toda faixa desenhada como espaço suficiente para um widget 6 × 3.
+- **Resultado esperado:** a grade deve representar fielmente a área utilizável; permitir ocupar os espaços onde o elemento realmente cabe e evitar indicar como disponível uma faixa que não aceita o encaixe. Preservar posições e dimensões existentes. Validar arraste, redimensionamento, conclusão da edição e persistência após reabrir, incluindo o cenário abaixo do player.
+
+### Complemento do teste do usuário — 08/11/2026
+
+O usuário conseguiu colocar o widget de Controles rápidos na faixa estreita. Os demais widgets pulam esse pequeno espaço ao arrastar. Portanto, a faixa não está totalmente bloqueada: o comportamento varia por widget. Na investigação futura, comparar os tamanhos mínimos e os passos de encaixe de Controles rápidos com os demais, sem assumir a causa antes da reprodução. Conferir se cada widget cabe com seu tamanho atual e se a prévia de arraste comunica corretamente as posições válidas. Continua sendo apenas registro para correção futura.
+
+## Armazenamento — conteúdo maior e carrossel prioritário
+
+- **Registro:** 08/11/2026, após teste da 1.2.1 Revisão 2.
+- **Estado:** pendente para o próximo patch; somente anotação, sem implementação nesta etapa.
+- **Decisão atual do usuário:** substitui a orientação anterior de mostrar duas unidades no tamanho intermediário. Manter uma unidade por vez nos tamanhos pequenos e até 9 × 4; mostrar duas somente em tamanho superior a 9 × 4. Conferir o limiar em dimensões da grade na implementação, sem voltar a escolher a quantidade apenas pela altura disponível em pixels.
+- **Imagem 1:** manter uma unidade, ampliando gráfico circular, valores e disposição do conteúdo para aproveitar melhor a área do widget, hoje com muita sobra.
+- **Imagem 2:** duas unidades no widget pequeno ficam pequenas demais; esse tamanho deve usar uma unidade por vez em carrossel.
+- **Imagem 3:** referência de tamanho 9 × 4 fornecida pelo usuário. Mesmo no modo com duas unidades, ampliar os gráficos e textos proporcionalmente ao espaço disponível, sem deixar os dois conjuntos minúsculos no centro de grandes áreas vazias.
+- **Imagem 4:** widget de Armazenamento do DownloadPilot como referência do carrossel que apresenta uma unidade por vez, com navegação e indicação da posição. Referência fornecida pelo usuário; não alterar o DownloadPilot.
+- Preservar a alternância a cada 10 segundos previamente solicitada e o clique individual para abrir a unidade correspondente. Na validação futura, conferir tamanhos pequeno, intermediário, 9 × 4 e superiores, redimensionamento e legibilidade.
+- **Anexos da conversa:** `codex-clipboard-d4583506-bc6d-4dc9-a9fb-d8498e90ab58.png`, `codex-clipboard-6147044b-21bf-4c19-89cc-120dce7b4ba0.png`, `codex-clipboard-2195cd3d-2305-4d08-96ee-7a5cfefbf5d7.png` e `codex-clipboard-3a541b4a-3d3d-4e09-b4e1-ed5badd75a25.png`.
+
+## Organizar — quadro Adicionar botão sobreposto à grade
+
+- **Registro:** 08/11/2026, retorno do usuário após a 1.2.1 Revisão 2.
+- **Estado:** pendente para o próximo patch; apenas anotação nesta etapa.
+- **Relato e evidência:** durante a edição do painel, a grade mostra os locais disponíveis, mas o quadro tracejado “Adicionar botão ou arrastar atalho” permanece por cima dessas marcações. A captura mostra o quadro atravessando diferentes células visíveis, confundindo a leitura do espaço livre.
+- **Referência:** `codex-clipboard-1661730d-e1f2-4fa1-ace0-5766854cf85b.png`, anexada à conversa.
+- **Resultado esperado para a futura correção:** evitar que esse convite de inclusão cubra as posições indicadas pela grade no modo Organizar, mantendo clara a área disponível e preservando uma forma acessível de adicionar botões. Conferir entrada e saída da edição e o comportamento durante arraste. A captura confirma a sobreposição visual; eventual bloqueio de eventos de arraste ainda precisa ser verificado.
+
+### Novo exemplo — faixa aceita ícones, mas não o widget CPU
+
+- **Registro:** 08/11/2026; somente anotação para investigação futura, conforme pedido do usuário.
+- **Referência:** `codex-clipboard-98062ea2-9253-4ec6-9bd4-9e281b66b60c.png`, anexada à conversa. A captura mostra a prévia de arraste do widget CPU, “Soltar · 4 × 4”, e uma faixa estreita de células logo abaixo.
+- **Relato:** o usuário consegue arrastar ícones para esse pequeno espaço, mas não consegue deslocar o widget para aproveitá-lo. Complementa o caso anterior, em que Controles rápidos encaixou e outros widgets pulavam a faixa.
+- **Pergunta a investigar:** por que os ícones conseguem aproveitar essa faixa e os widgets não? Há diferença no passo de posicionamento (células inteiras/meias células), no cálculo dos limites ou colisões, ou uma restrição de tamanho mínimo? São hipóteses a conferir no código e por reprodução, não causas confirmadas.
+- Distinguir mover um widget existente um pequeno incremento para dentro da área disponível de tentar colocar o widget inteiro apenas na faixa estreita. Conferir se a grade desenhada, a prévia e as posições aceitas seguem as mesmas regras. Nenhuma investigação ou alteração funcional realizada neste registro.
+
+## Possibilidade futura — troca de um widget grande por vários itens
+
+- **Registro:** 08/11/2026.
+- **Estado:** ideia solicitada pelo usuário para anotação; sem implementação ou versão definida.
+- **Proposta:** ao arrastar um widget grande sobre uma região ocupada por vários ícones e/ou widgets menores, permitir que o widget ocupe a região de destino e que os itens afetados sejam acomodados no espaço que ele ocupava originalmente. Facilitar a troca de lado e o remanejamento do painel sem mover cada item manualmente.
+- **Prévia solicitada:** antes de soltar, indicar visualmente quais itens serão deslocados e como ficarão distribuídos no espaço de origem do widget grande. Soltar confirma a distribuição apresentada.
+- **Critérios a estudar futuramente:** verificar se todos os itens afetados cabem na área de origem, respeitando dimensões, limites, colisões e bloqueios de posição. Quando não houver uma distribuição válida, não indicar que a troca é possível nem deslocar itens silenciosamente para outras regiões. Preservar os tamanhos dos elementos na proposta inicial; redução automática não foi solicitada.
+- **Exemplo:** mover um widget grande da esquerda para uma área à direita ocupada por vários atalhos e widgets; esses elementos passam para a área liberada à esquerda, com prévia antes da confirmação.
+
+## Menu de inclusão — adicionar widget junto de adicionar botão
+
+- **Registro:** 08/11/2026.
+- **Estado:** pendente para melhoria futura; apenas anotação neste momento.
+- **Pedido:** no menu mostrado ao clicar na área de inclusão, que atualmente oferece somente “Adicionar botão”, oferecer também “Adicionar widget”. A nova opção deve abrir a seleção de widgets pelo mesmo ponto de acesso.
+- **Referência:** `codex-clipboard-7570596c-3834-4bbd-aa42-1cc90220267d.png`, anexada à conversa, mostrando o menu com uma única opção.
+- Preservar a opção de adicionar botão e o arraste de atalhos existentes. Não confundir esta melhoria de acesso com a pendência separada do quadro de inclusão sobreposto à grade no modo Organizar.
+
+### Mini menu — rótulo + Widget
+
+- **Registro:** 08/11/2026; pendente, somente anotação.
+- No mini menu que reúne “Widget”, “Organizar” e “+ Botão”, substituir o ícone de grade da ação Widget por um sinal de mais e apresentar “+ Widget”, seguindo o padrão de “+ Botão”. Preservar sua ação de abrir a seleção para adicionar widgets.
+- Referência: `codex-clipboard-e321d69c-af15-4e5f-b6e2-bf091ad45c05.png`, anexada à conversa.
+
+## Execução autorizada — 09/11/2026, patch 1.2.2
+
+Em preparação: encaixe fracionário da grade, troca de grupo com prévia, armazenamento com carrossel prioritário e conteúdo maior, remoção do convite sobre a grade em edição, + Widget nos menus, Organizar Painel com Ajustar espaços/histórico externos durante edição, ações Explorer/menu de contexto por pasta e integração opcional de abas do Edge. Consultar RELEASE-1.2.2.md para validação e limites.
+
+O usuário confirmou explicitamente que o aplicativo dentro de Espaço reservado fica apenas anotado: nenhum protótipo deve ser feito nesta rodada. Autorizou preparar a extensão auxiliar do Edge. Instalação no navegador pessoal permanece manual.
+
+
+### Entrega local concluída — 10/11/2026
+
+Patch 1.2.2 gerado e validado nas oito bases suportadas. Escopo e limites em RELEASE-1.2.2.md e VALIDATION-1.2.2.md. Extensão auxiliar do Edge preparada para instalação manual; não instalada no perfil pessoal. Aplicativos dentro do Espaço reservado continuam somente anotados, sem protótipo.
+
+## Extensão do Edge — falha relatada no teste real
+
+- **Registro:** 10/11/2026, após entrega da 1.2.2 e orientação de instalação.
+- **Estado:** correção adiada por solicitação explícita do usuário. Não investigar nem alterar agora.
+- **Relato:** o usuário testou a extensão e informou que não funcionou. Ainda não especificou se houve duplicação da aba, falha na conexão, instalação ou outro comportamento; não presumir a causa.
+- **Limite da validação anterior:** os testes com APIs e navegador simulados passaram, mas não comprovaram funcionamento no perfil real do Edge. A integração não está confirmada no ambiente do usuário.
+- **Retomada futura:** identificar o resultado exato observado, conferir registro do auxiliar e conexão da extensão, comparar o endereço do atalho com a aba existente e reproduzir a ativação sem duplicação. Preservar abas, perfis e dados pessoais.
+
+## Organização dos controles — 1.2.2 Revisão 2, 10/11/2026
+
+Concluída a revisão local restrita aos três ajustes solicitados: Organizar antes de Widget no menu inicial; remoção de Ferramentas e de Concluir duplicado durante edição; ordem final Desfazer, Refazer, Ajustar espaços, + Widget, + Botão, Cancelar edição, Concluir. Prévia mostrada e ordem corrigida conforme retorno do usuário. Build e atualização sobre 1.2.2 validados em cópia isolada. Relatórios: RELEASE-1.2.2-REV2.md e VALIDATION-1.2.2-REV2.md. A falha da extensão Edge continua adiada e não foi alterada.
+
+## Armazenamento — limites de tamanho e proporção do círculo
+
+- **Registro:** 10/11/2026, após a 1.2.2 Revisão 2.
+- **Estado:** apenas anotação para correção futura, conforme pedido explícito. Sem implementação ou novo pacote nesta etapa.
+- **Tamanhos solicitados:** mínimo 4 × 4 e limite superior 10 × 4; no tamanho 10 × 4, mostrar duas unidades por vez. Manter registrados os tamanhos intermediários 7 × 4 e 9 × 4 citados pelo usuário, com uma unidade por vez. Esta orientação substitui os limites anteriores para o widget Armazenamento.
+- **Proporções em 7 × 4 e 9 × 4:** aumentar um pouco o círculo e distribuir melhor o conteúdo para aproveitar o espaço vazio à direita. Evitar aumentar somente o número dentro do círculo sem acompanhar o diâmetro.
+- **Defeito observado na referência:** o percentual “80%” fica quase cortado/encostado nas bordas internas do círculo na apresentação larga. Garantir percentual centralizado, totalmente legível e com folga interna; conferir também valores de três dígitos, como 100%.
+- Preservar carrossel, pausa e abertura individual das unidades. Validar os quatro tamanhos citados e a apresentação com duas unidades no 10 × 4 antes de uma entrega futura.
+- **Referências:** `codex-clipboard-d68dfb8b-f31f-4872-a5b2-a96a5ff5c5bc.png` e `codex-clipboard-f1c0134b-5e5e-41a9-aae9-1b2c3cb28e81.png`, anexadas à conversa.
+
+## Organização — troca direta entre dois ícones não funciona
+
+- **Registro:** 10/11/2026, após a 1.2.2 Revisão 2.
+- **Estado:** pendente para investigação futura; anotação seguindo a rodada atual de relatos, sem alteração funcional agora.
+- **Relato do usuário:** consegue trocar a posição de um widget com outro widget ou com ícones, mas não consegue pegar um ícone e trocar de lugar com outro ícone.
+- **Comportamento esperado:** arrastar um atalho sobre outro deve permitir a troca de posições quando ambos puderem ocupar os destinos, respeitando bloqueios e limites. A prévia deve indicar corretamente o resultado antes de soltar.
+- **A investigar:** comparar os caminhos de prévia e confirmação de arraste de atalhos com os de widgets; reproduzir com ícones de mesmo tamanho e de tamanhos diferentes, sem presumir quais tamanhos estavam no teste do usuário. Conferir persistência após concluir a edição e reabrir. A causa ainda não foi diagnosticada.
+
+## Estudo futuro — grade, tamanhos fracionários e aproveitamento do painel
+
+- **Registro:** 10/11/2026, após teste da 1.2.2 Revisão 2.
+- **Estado:** somente anotação de estudo para uma melhoria/patch futuro. O usuário pediu explicitamente não implementar nem investigar agora.
+- **Problema relatado:** permitir mover widgets para posições de meia célula não resolveu o preenchimento das faixas restantes. No exemplo, o widget Rede alterna entre 6 × 3 e 6 × 4, mas não pode assumir 6 × 3,5 para ocupar a faixa livre.
+- **Distinção a estudar:** precisão do posicionamento e precisão do redimensionamento são requisitos diferentes. Avaliar dimensões fracionárias, como 6 × 3,5, sem pressupor que somente mudar o passo de arraste resolve o problema.
+- **Ícones:** na segunda captura o usuário espera conseguir acomodar seis ícones na vertical, aproveitando a altura disponível de maneira mais uniforme. Estudar a relação entre tamanho dos atalhos, espaçamentos, escala e área útil; o pedido não se limita a mover o ícone compacto para a faixa restante.
+- **Ambos os eixos:** permitir ajustar e encaixar melhor widgets e ícones tanto na vertical quanto na horizontal, evitando pequenas faixas livres que não podem ser preenchidas pelos tamanhos disponíveis. A terceira captura exemplifica essas sobras entre widgets.
+- **Objetivo do estudo:** repensar a coerência entre grade desenhada, posições aceitas, passos de redimensionamento, tamanhos mínimos e área útil, para que os elementos possam ocupar o espaço de forma previsível. Não escolher a solução apenas pelas capturas nem prometer que qualquer conjunto caberá sem limites de legibilidade.
+- **Critérios para a futura proposta:** preservar layouts salvos e bloqueios; manter conteúdo legível e controles utilizáveis; conferir prévia, colisões, troca de posições, desfazer/refazer, salvar/reabrir, escalas e resoluções diferentes. Conciliar com os limites específicos de Armazenamento já solicitados (mínimo 4 × 4, máximo 10 × 4), sem alterá-los silenciosamente por causa de uma regra geral.
+- **Referências:** `codex-clipboard-ec81395c-4d53-4d55-a344-9586b0dcd704.png`, `codex-clipboard-f5e87645-d7ce-493e-adc3-7591897b8b39.png` e `codex-clipboard-82168f64-4f9d-414b-b9df-5757a0f15a30.png`, anexadas à conversa.
+
+### Esclarecimento do estudo da grade — encaixe inteiro como possibilidade
+
+- **Registro:** 10/11/2026.
+- O usuário esclareceu que 6 × 3,5 era um exemplo da limitação atual, não uma exigência de implementar dimensões fracionárias.
+- Ao repensar a distribuição dos espaços, avaliar ajustar as dimensões da grade, dos ícones e dos widgets para que a área útil da tela comporte uma quantidade exata de células/elementos, com medidas inteiras e sem faixas residuais. Uma solução assim pode eliminar a necessidade de tamanhos como 3,5.
+- O objetivo prioritário é aproveitar a tela com encaixe previsível e boa legibilidade; comparar essa alternativa com tamanhos fracionários antes de escolher uma solução. Não tratar o fracionamento como decisão já tomada.
+- Permanece somente anotação para estudo futuro, sem redimensionar ou reorganizar o painel atual.
+
+### Direção do estudo — widgets com tamanhos compatíveis entre si
+
+- **Registro:** 10/11/2026; somente anotação.
+- O usuário identifica a liberdade de dimensionamento dos widgets como o principal problema percebido e pede repensar o sistema para que eles sejam encaixáveis.
+- Avaliar um conjunto de tamanhos compatíveis com uma mesma grade, em vez de liberdade de dimensões que produza combinações difíceis de acomodar. Ícones e widgets devem compartilhar regras coerentes de encaixe e espaçamento.
+- A liberdade desejada é reorganizar o painel com facilidade; não há exigência de redimensionamento arbitrário. Estudar quais tamanhos oferecer para cada widget conforme seu conteúdo, preservando legibilidade e aproveitamento da área útil.
+- Não fixar ainda medidas, quantidade de variações ou solução técnica. Conciliar com o esclarecimento anterior: tamanhos fracionários não são obrigatórios. Nenhuma alteração no painel atual nesta etapa.

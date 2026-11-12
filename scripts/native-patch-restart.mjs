@@ -43,6 +43,10 @@ try {
   await expect(page.getByRole('dialog',{name:'Adicionar botão'})).toBeVisible();
   report.checks.push('Pending dialog rejects helper and installer without closing app or changing binary.');
   await page.getByRole('button',{name:'Cancelar',exact:true}).click();
+  // Closing transitions retain an inert snapshot briefly. Wait for the UI to
+  // finish instead of racing the update guard with the previous 250 ms delay.
+  await expect(page.locator('.genie-layer')).toHaveCount(0, {timeout:5000});
+  await expect.poll(() => run(fixture.helper,[fixture.exe,'--check']), {timeout:5000}).toBe(11);
   // Also exercise the tray case: no main window is visible when the patch starts.
   await invoke('close_panel',{behavior:'tray'});
   await new Promise(r=>setTimeout(r,250));
@@ -74,7 +78,7 @@ try {
   report.checks.push('Production NSIS flow closes hidden/tray app via Restart Manager, applies exact delta, preserves backup/data, and reopens updated debug app visibly.');
   await page.screenshot({path:path.join(fixture.dir,'reopened.png')});
   report.passed=true;
-}catch(e){report.error=String(e.stack||e);process.exitCode=1;}
+}catch(e){report.error=String(e.stack||e);if(page&&!page.isClosed()){report.pageUrl=page.url();report.pageText=await page.locator('body').innerText().catch(()=> 'unavailable');}process.exitCode=1;}
 finally{
   if(isolated && page)await invoke('close_panel',{behavior:'exit'}).catch(()=>{});
   if(child.exitCode===null)child.kill();

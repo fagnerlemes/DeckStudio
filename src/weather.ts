@@ -51,17 +51,32 @@ export async function searchCities(
   const query = name.trim();
   if (query.length < 2 || query.length > 100)
     throw new Error("Digite o nome da cidade (2 a 100 caracteres).");
+  const qualified = cityQuery(query);
   const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
-  url.search = new URLSearchParams({
-    name: query,
-    count: "6",
+  const parameters = new URLSearchParams({
+    name: qualified.name,
+    count: "100",
     language: "pt",
     format: "json",
-  }).toString();
+  });
+  if (qualified.country) parameters.set("countryCode", qualified.country);
+  url.search = parameters.toString();
   const data = await request(url, signal);
   if (!Array.isArray(data.results)) return [];
-  return data.results
-    .slice(0, 6)
+  const results = data.results.filter(
+    (r: Record<string, unknown>) => r && typeof r.name === "string",
+  );
+  // In the Portuguese interface, keep exact Brazilian homonyms reachable instead
+  // of discarding them after the provider's first six international matches.
+  const unqualified = !qualified.country && !qualified.name.includes(",");
+  if (unqualified)
+    results.sort((a: Record<string, unknown>, b: Record<string, unknown>) => {
+      const score = (r: Record<string, unknown>) =>
+        (fold(String(r.name)) === fold(query) ? 2 : 0) +
+        (r.country_code === "BR" ? 1 : 0);
+      return score(b) - score(a);
+    });
+  return results
     .map((r: Record<string, unknown>) => ({
       name: [r.name, r.admin1, r.country]
         .filter((p, i, a) => typeof p === "string" && p && a.indexOf(p) === i)
@@ -69,7 +84,61 @@ export async function searchCities(
       latitude: r.latitude as number,
       longitude: r.longitude as number,
     }))
-    .filter(validWeatherLocation);
+    .filter(validWeatherLocation)
+    .slice(0, 12);
+}
+const BRAZIL_STATES: Record<string, string> = {
+  AC: "Acre",
+  AL: "Alagoas",
+  AP: "Amapá",
+  AM: "Amazonas",
+  BA: "Bahia",
+  CE: "Ceará",
+  DF: "Distrito Federal",
+  ES: "Espírito Santo",
+  GO: "Goiás",
+  MA: "Maranhão",
+  MT: "Mato Grosso",
+  MS: "Mato Grosso do Sul",
+  MG: "Minas Gerais",
+  PA: "Pará",
+  PB: "Paraíba",
+  PR: "Paraná",
+  PE: "Pernambuco",
+  PI: "Piauí",
+  RJ: "Rio de Janeiro",
+  RN: "Rio Grande do Norte",
+  RS: "Rio Grande do Sul",
+  RO: "Rondônia",
+  RR: "Roraima",
+  SC: "Santa Catarina",
+  SP: "São Paulo",
+  SE: "Sergipe",
+  TO: "Tocantins",
+};
+function fold(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+function cityQuery(query: string): { name: string; country?: string } {
+  const text = query.replace(/\s+/g, " ");
+  for (const [code, state] of Object.entries(BRAZIL_STATES)) {
+    const suffix = new RegExp(
+      `(?:\\s*[,/–—-]\\s*|\\s+(?:no|na|em)\\s+|\\s+)(?:${code.toLowerCase()}|${fold(state)})(?:\\s*[,/-]?\\s*(?:brasil|brazil|br))?$`,
+    );
+    const match = suffix.exec(fold(text));
+    if (match && match.index > 0)
+      return {
+        name: `${text.slice(0, match.index).trim()}, ${state}`,
+        country: "BR",
+      };
+  }
+  const country = /(?:\s*[,/]\s*|\s+no\s+)(?:brasil|brazil|br)$/i.exec(text);
+  return country && country.index > 0
+    ? { name: text.slice(0, country.index).trim(), country: "BR" }
+    : { name: text };
 }
 export function parseWeather(data: unknown): WeatherReading {
   const current = (data as { current?: Record<string, unknown> })?.current;

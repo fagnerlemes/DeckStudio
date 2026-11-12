@@ -6,6 +6,73 @@ import {
   weatherCondition,
 } from "./weather";
 afterEach(() => vi.unstubAllGlobals());
+test.each([
+  "Santiago -RS",
+  "Santiago-RS",
+  "Santiago, RS, Brasil",
+  "Santiago — Rio Grande do Sul, Brasil",
+  "Santiago no Rio Grande do Sul",
+])("finds the intended Brazilian city for %s", async (query) => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: URL) => ({
+      ok: true,
+      json: async () => ({
+        results:
+          url.searchParams.get("name") === "Santiago, Rio Grande do Sul" &&
+          url.searchParams.get("countryCode") === "BR"
+            ? [
+                {
+                  name: "Santiago",
+                  admin1: "Rio Grande do Sul",
+                  country: "Brasil",
+                  country_code: "BR",
+                  latitude: -29.19167,
+                  longitude: -54.86722,
+                },
+              ]
+            : [],
+      }),
+    })),
+  );
+  expect(await searchCities(query)).toEqual([
+    {
+      name: "Santiago · Rio Grande do Sul · Brasil",
+      latitude: -29.19167,
+      longitude: -54.86722,
+    },
+  ]);
+});
+test("unqualified city search keeps Brazilian exact matches reachable among homonyms", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        results: [
+          ...Array.from({ length: 10 }, (_, i) => ({
+            name: "Santiago",
+            country: "Outro país",
+            country_code: "XX",
+            latitude: i,
+            longitude: i,
+          })),
+          {
+            name: "Santiago",
+            admin1: "Rio Grande do Sul",
+            country: "Brasil",
+            country_code: "BR",
+            latitude: -29.19167,
+            longitude: -54.86722,
+          },
+        ],
+      }),
+    })),
+  );
+  expect((await searchCities("Santiago"))[0].name).toBe(
+    "Santiago · Rio Grande do Sul · Brasil",
+  );
+});
 test("climate needs both eight columns and four rows; malformed data is not shown as zero", () => {
   expect(weatherFits(8, 4)).toBe(true);
   expect(weatherFits(7, 10)).toBe(false);
@@ -64,14 +131,12 @@ test("requests share cache across widgets and failures keep last reading without
   const { loadWeather, cachedWeather, WEATHER_REFRESH_MS } =
     await import("./weather");
   const clock = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
-  const fetcher = vi
-    .fn()
-    .mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        current: { temperature_2m: 21, weather_code: 2, is_day: 1 },
-      }),
-    });
+  const fetcher = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({
+      current: { temperature_2m: 21, weather_code: 2, is_day: 1 },
+    }),
+  });
   vi.stubGlobal("fetch", fetcher);
   const city = { name: "Test", latitude: -20, longitude: -40 };
   try {

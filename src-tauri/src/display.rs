@@ -52,6 +52,19 @@ pub fn choose<'a>(
 }
 
 pub fn apply(window: &Window, preferred: Option<&str>, fullscreen: bool) -> Result<(), String> {
+    let owned = window.clone();
+    let preferred = preferred.map(str::to_owned);
+    let (send, receive) = std::sync::mpsc::sync_channel(1);
+    window
+        .run_on_main_thread(move || {
+            let _ = send.send(apply_on_ui(&owned, preferred.as_deref(), fullscreen));
+        })
+        .map_err(|e| e.to_string())?;
+    receive
+        .recv_timeout(std::time::Duration::from_secs(5))
+        .map_err(|e| e.to_string())?
+}
+fn apply_on_ui(window: &Window, preferred: Option<&str>, fullscreen: bool) -> Result<(), String> {
     let saved = crate::window_placement::saved(window);
     let monitors = window.available_monitors().map_err(|e| e.to_string())?;
     let primary = window
@@ -70,8 +83,8 @@ pub fn apply(window: &Window, preferred: Option<&str>, fullscreen: bool) -> Resu
         window.set_fullscreen(false).map_err(|e| e.to_string())?;
         window.unmaximize().map_err(|e| e.to_string())?;
         window.unminimize().map_err(|e| e.to_string())?;
-        window.set_size(size).map_err(|e| e.to_string())?;
         window.set_position(position).map_err(|e| e.to_string())?;
+        window.set_size(size).map_err(|e| e.to_string())?;
         // Windows needs a shown normal window before maximizing to retain its restore rectangle.
         window.show().map_err(|e| e.to_string())?;
         if maximized && !fullscreen {

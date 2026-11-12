@@ -1,6 +1,13 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import PlacementGuide from "./PlacementGuide";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { Plus, Wrench, LockKeyhole, Copy } from "lucide-react";
+import { Plus, Wrench, LockKeyhole, LockKeyholeOpen, Copy } from "lucide-react";
 import { toggleLock } from "../editing";
 import { Icon } from "./Icon";
 import { WidgetCard, widgetCatalog, StorageDriveChoice } from "./Widgets";
@@ -26,11 +33,15 @@ import {
   resizeWidget,
   widgetMaximum,
   fitWidgetDrop,
+  fitShortcutDrop,
+  resizeShortcut,
+  resizeShortcutFromEdge,
   type ResizeEdge,
 } from "../layout";
 import { api, desktop } from "../api";
 import { clickFeedback } from "../clickFeedback";
 import { applicationLabels } from "../applications";
+import { fitCanvasViewport } from "../canvasViewport";
 import type { ApplicationState } from "../api";
 
 type Drag = {
@@ -57,6 +68,10 @@ export default function DeckCanvas({
   save,
   execute,
   editButton,
+  organize,
+  placementPage,
+  reportColumns,
+  reportRows,
   addButton,
   context,
   applicationStates,
@@ -72,6 +87,10 @@ export default function DeckCanvas({
   save: (page: Page) => Promise<boolean>;
   execute: (b: DeckButton) => void;
   editButton: (b: DeckButton) => void;
+  organize: () => void;
+  placementPage: Page;
+  reportColumns: (columns: number) => void;
+  reportRows: (rows: number) => void;
   addButton: (slot?: GridRect) => void;
   context: (e: React.MouseEvent, b?: DeckButton) => void;
   applicationStates: Record<string, ApplicationState>;
@@ -90,11 +109,83 @@ export default function DeckCanvas({
   // Only render options for an item that still exists in the current page.
   const widgetMenu = page.widgets.find((w) => w.id === widgetMenuId);
   const [hint, setHint] = useState("");
+  const [holdingId, setHoldingId] = useState<string | null>(null);
+  const hold = useRef<{
+    pointerId: number;
+    x: number;
+    y: number;
+    timer: ReturnType<typeof setTimeout>;
+    fired: boolean;
+  } | null>(null);
+  const suppressTouchClick = useRef(false);
+  function cancelHold() {
+    if (hold.current) clearTimeout(hold.current.timer);
+    hold.current = null;
+    setHoldingId(null);
+  }
+  function beginHold(e: React.PointerEvent, id: string) {
+    if (e.pointerType !== "touch") {
+      suppressTouchClick.current = false;
+      cancelHold();
+      return;
+    }
+    if (!e.isPrimary || hold.current) {
+      cancelHold();
+      return;
+    }
+    suppressTouchClick.current = false;
+    if (editing || busy) return;
+    setHoldingId(id);
+    const timer = setTimeout(() => {
+      if (!hold.current) return;
+      hold.current.fired = true;
+      suppressTouchClick.current = true;
+      setHoldingId(null);
+      organize();
+      setHint(
+        "Modo Organizar ativado. Arraste os itens ou suas bordas para ajustar.",
+      );
+    }, 2000);
+    hold.current = {
+      pointerId: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      timer,
+      fired: false,
+    };
+  }
+  function moveHold(e: React.PointerEvent) {
+    const h = hold.current;
+    if (
+      h &&
+      h.pointerId === e.pointerId &&
+      Math.hypot(e.clientX - h.x, e.clientY - h.y) > 10
+    )
+      cancelHold();
+  }
+  useEffect(() => {
+    const secondary = (e: PointerEvent) => {
+      if (e.pointerType === "touch" && !e.isPrimary) cancelHold();
+    };
+    window.addEventListener("pointerdown", secondary, true);
+    window.addEventListener("blur", cancelHold);
+    document.addEventListener("visibilitychange", cancelHold);
+    return () => {
+      cancelHold();
+      window.removeEventListener("pointerdown", secondary, true);
+      window.removeEventListener("blur", cancelHold);
+      document.removeEventListener("visibilitychange", cancelHold);
+    };
+  }, [page.id, busy, editing]);
   const [externalSlot, setExternalSlot] = useState<GridRect | null>(null);
   const importing = useRef(false);
-  const layout = resolveLayout(
-    page,
-    expandedArea ? Math.max(30, layoutColumns(page.layout)) : undefined,
+  const layout = useMemo(
+    () =>
+      resolveLayout(
+        page,
+        expandedArea ? Math.max(30, layoutColumns(page.layout)) : undefined,
+      ),
+    [page, expandedArea],
   );
   const locksFor = (id: string) => [
     ...(page.locked || []),
@@ -102,18 +193,37 @@ export default function DeckCanvas({
       .filter((w) => w.kind === "spacer" && w.id !== id)
       .map((w) => w.id),
   ];
-  const columns = Math.max(layoutColumns(layout), expandedArea ? 30 : COLS);
-  const rows = Math.max(
-    BASE_ROWS,
+  const savedColumns = Math.max(
+    layoutColumns(layout),
+    expandedArea ? 30 : COLS,
+  );
+  const savedRows = Math.max(
+    page.gridRows ?? BASE_ROWS,
     ...Object.values(layout).map((r) => r.y + r.h),
   );
-  const scale = Math.max(
-    0.32,
-    Math.min(
-      available.width / (columns * CELL),
-      available.height / (rows * CELL),
-    ),
+  const { scale, columns, rows } = fitCanvasViewport(
+    available.width,
+    available.height,
+    savedColumns,
+    savedRows,
   );
+  // The staging area of a new widget must not enlarge its own placement limit.
+  const placementLayout = resolveLayout(placementPage);
+  const placementRows = Math.max(
+    page.gridRows ?? placementPage.gridRows ?? BASE_ROWS,
+    ...Object.values(placementLayout).map((r) => r.y + r.h),
+  );
+  const placementArea = fitCanvasViewport(
+    available.width,
+    available.height,
+    Math.max(layoutColumns(placementLayout), expandedArea ? 30 : COLS),
+    placementRows,
+  );
+  const placementColumns = placementArea.columns;
+  useEffect(() => {
+    reportColumns(placementColumns);
+    reportRows(placementArea.rows);
+  }, [placementColumns, placementArea.rows, reportColumns, reportRows]);
   const currentDrop = useRef({
     page,
     busy,
@@ -156,7 +266,9 @@ export default function DeckCanvas({
           c.editing ||
           c.query ||
           importing.current ||
-          document.querySelector("dialog[open], .sidebar-overlay")
+          document.querySelector(
+            "dialog[open], .sidebar-overlay, .folders-body[data-update-blocked]",
+          )
         ) {
           setExternalSlot(null);
           return;
@@ -340,18 +452,28 @@ export default function DeckCanvas({
       dy = e.clientY - d.startY;
     if (d.edge) {
       const widget = page.widgets.find((w) => w.id === d.id);
-      if (!widget) return;
-      const resized = resizeFromEdge(
-        layout,
-        d.id,
-        widget.kind,
-        d.edge,
-        dx / (CELL * d.scale),
-        dy / (CELL * d.scale),
-        d.rows,
-        page.locked,
-        columns,
-      );
+      const resized = widget
+        ? resizeFromEdge(
+            layout,
+            d.id,
+            widget.kind,
+            d.edge,
+            dx / (CELL * d.scale),
+            dy / (CELL * d.scale),
+            d.rows,
+            page.locked,
+            columns,
+          )
+        : resizeShortcutFromEdge(
+            layout,
+            d.id,
+            d.edge,
+            dx / (CELL * d.scale),
+            dy / (CELL * d.scale),
+            d.rows,
+            page.locked,
+            columns,
+          );
       const next = {
         ...d,
         target: resized.rect,
@@ -392,15 +514,24 @@ export default function DeckCanvas({
           locksFor(d.id),
           columns,
         )
-      : null;
+      : fitShortcutDrop(
+          layout,
+          d.id,
+          {
+            x: (e.clientX - bounds.left) / (CELL * d.scale),
+            y: (e.clientY - bounds.top) / (CELL * d.scale),
+          },
+          d.grab,
+          d.rows,
+          locksFor(d.id),
+          columns,
+        );
     if (fitted) target = fitted;
     const next = {
       ...d,
       target,
       moved: d.moved || Math.hypot(dx, dy) > 6,
-      valid: widget
-        ? !!fitted
-        : !!moveItem(layout, d.id, target.x, target.y, locksFor(d.id), columns),
+      valid: !!fitted,
     };
     dragRef.current = next;
     setDrag(next);
@@ -414,9 +545,17 @@ export default function DeckCanvas({
     setDrag(null);
     if (d.edge) {
       const widget = page.widgets.find((w) => w.id === d.id);
-      const next =
-        widget &&
-        resizeWidget(layout, d.id, widget.kind, d.target, d.rows, page.locked);
+      const next = widget
+        ? resizeWidget(
+            layout,
+            d.id,
+            widget.kind,
+            d.target,
+            d.rows,
+            page.locked,
+            columns,
+          )
+        : resizeShortcut(layout, d.id, d.target, d.rows, page.locked, columns);
       if (
         d.moved &&
         next &&
@@ -437,23 +576,32 @@ export default function DeckCanvas({
       const compacted = d.target.w !== d.from.w || d.target.h !== d.from.h;
       const next = !d.valid
         ? null
-        : widget && compacted
-          ? resizeWidget(
+        : !widget
+          ? resizeShortcut(
               layout,
               d.id,
-              widget.kind,
               d.target,
               d.rows,
-              page.locked,
-            )
-          : moveItem(
-              layout,
-              d.id,
-              d.target.x,
-              d.target.y,
               locksFor(d.id),
               columns,
-            );
+            )
+          : widget && compacted
+            ? resizeWidget(
+                layout,
+                d.id,
+                widget.kind,
+                d.target,
+                d.rows,
+                page.locked,
+              )
+            : moveItem(
+                layout,
+                d.id,
+                d.target.x,
+                d.target.y,
+                locksFor(d.id),
+                columns,
+              );
       if (next) {
         void save({ ...page, layout: next });
         setHint(
@@ -485,21 +633,34 @@ export default function DeckCanvas({
     }
     const r = layout[id];
     const widget = page.widgets.find((w) => w.id === id);
-    if (e.shiftKey && widget) {
-      const next = resizeWidget(
-        layout,
-        id,
-        widget.kind,
-        {
-          ...r,
-          w:
-            r.w + (e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0),
-          h: r.h + (e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0),
-        },
-        rows,
-        page.locked,
-        columns,
-      );
+    if (e.shiftKey) {
+      const size = ["ArrowRight", "ArrowDown"].includes(e.key) ? 3 : 1.5;
+      const next = widget
+        ? resizeWidget(
+            layout,
+            id,
+            widget.kind,
+            {
+              ...r,
+              w:
+                r.w +
+                (e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0),
+              h:
+                r.h +
+                (e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0),
+            },
+            rows,
+            page.locked,
+            columns,
+          )
+        : resizeShortcut(
+            layout,
+            id,
+            { ...r, w: size, h: size },
+            rows,
+            page.locked,
+            columns,
+          );
       if (next) void save({ ...page, layout: next });
       else setHint("Limite de tamanho ou espaço ocupado.");
       return;
@@ -611,14 +772,23 @@ export default function DeckCanvas({
         ref={viewport}
         className="canvas-viewport"
         aria-label="Painel personalizável"
-        onContextMenu={(e) => context(e)}
+        onContextMenu={(e) => {
+          if ((e.target as Element).closest(".widget-item, .shortcut-item")) {
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+          }
+          context(e);
+        }}
       >
         <div
           className="canvas-frame"
-          style={{ width: columns * CELL * scale, height: rows * CELL * scale }}
+          style={{ width: available.width, height: rows * CELL * scale }}
         >
           <div
             ref={canvas}
+            data-grid-columns={columns}
+            data-grid-rows={rows}
             className={`deck-canvas ${editing ? "is-editing" : ""}`}
             style={
               {
@@ -629,6 +799,20 @@ export default function DeckCanvas({
               } as CSSProperties
             }
           >
+            {editing && !query && (
+              <PlacementGuide
+                layout={layout}
+                columns={columns}
+                rows={rows}
+                id={drag?.id}
+                kind={
+                  drag
+                    ? (page.widgets.find((w) => w.id === drag.id)?.kind ??
+                      "button")
+                    : undefined
+                }
+              />
+            )}
             {externalSlot && (
               <div className="external-drop-slot" style={style(externalSlot)}>
                 Soltar para criar botão
@@ -646,7 +830,47 @@ export default function DeckCanvas({
                   data-grid-width={rect.w}
                   className={`canvas-item widget-item ${resizing ? "is-resizing" : drag?.id === widget.id && drag.moved ? "is-dragged" : ""}`}
                   style={style(rect)}
+                  onPointerDownCapture={(e) => {
+                    if (e.isPrimary && !hold.current)
+                      suppressTouchClick.current = false;
+                    if (
+                      !(e.target instanceof Element) ||
+                      e.target.closest(
+                        'button, input, select, textarea, a, [role="button"], [role="slider"], [role="combobox"], [contenteditable="true"], .folder-entry, .browser-viewport, dialog',
+                      )
+                    )
+                      return;
+                    beginHold(e, widget.id);
+                  }}
+                  onPointerMoveCapture={moveHold}
+                  onPointerUpCapture={cancelHold}
+                  onPointerCancelCapture={cancelHold}
+                  onPointerLeave={cancelHold}
+                  onClickCapture={(e) => {
+                    if (suppressTouchClick.current) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      suppressTouchClick.current = false;
+                    }
+                  }}
+                  onContextMenuCapture={(e) => {
+                    if (
+                      (hold.current || suppressTouchClick.current) &&
+                      !(e.target as Element).closest(
+                        'input, textarea, [contenteditable="true"], .folder-entry, .browser-viewport',
+                      )
+                    ) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                    }
+                  }}
                 >
+                  {holdingId === widget.id && (
+                    <span
+                      className="organize-hold-indicator"
+                      aria-hidden="true"
+                    />
+                  )}
                   <WidgetCard
                     widget={widget}
                     gridWidth={rect.w}
@@ -692,13 +916,29 @@ export default function DeckCanvas({
                         ))}
                     </>
                   )}
-                  {editing && page.locked?.includes(widget.id) && (
-                    <span
-                      className="layout-lock"
-                      title="Posição e tamanho bloqueados"
+                  {editing && (
+                    <button
+                      type="button"
+                      className="layout-lock layout-lock-toggle"
+                      aria-label={
+                        (page.locked?.includes(widget.id)
+                          ? "Desbloquear "
+                          : "Bloquear ") + widgetCatalog[widget.kind].name
+                      }
+                      aria-pressed={!!page.locked?.includes(widget.id)}
+                      disabled={busy}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void save(toggleLock(page, widget.id));
+                      }}
                     >
-                      <LockKeyhole size={16} />
-                    </span>
+                      {page.locked?.includes(widget.id) ? (
+                        <LockKeyhole size={16} />
+                      ) : (
+                        <LockKeyholeOpen size={16} />
+                      )}
+                    </button>
                   )}
                   {resizing && drag.moved && (
                     <span
@@ -717,12 +957,28 @@ export default function DeckCanvas({
                 key={button.id}
                 data-layout-id={button.id}
                 data-locked={page.locked?.includes(button.id) || undefined}
-                className={`canvas-item shortcut-item ${drag?.id === button.id && drag.moved ? "is-dragged" : ""} ${query && !matches(button) ? "search-hidden" : ""}`}
-                style={style(layout[button.id])}
+                data-compact={
+                  (drag?.id === button.id && drag.edge
+                    ? drag.target
+                    : layout[button.id]
+                  ).w === 1.5 || undefined
+                }
+                className={`canvas-item shortcut-item ${drag?.id === button.id && drag.moved ? (drag.edge ? "is-resizing" : "is-dragged") : ""} ${query && !matches(button) ? "search-hidden" : ""}`}
+                style={style(
+                  drag?.id === button.id && drag.edge
+                    ? drag.target
+                    : layout[button.id],
+                )}
                 {...itemProps(button.id)}
               >
                 <button
                   className="deck-tile"
+                  aria-label={button.name}
+                  onPointerDown={(e) => beginHold(e, button.id)}
+                  onPointerMove={moveHold}
+                  onPointerUp={() => cancelHold()}
+                  onPointerCancel={() => cancelHold()}
+                  onPointerLeave={() => cancelHold()}
                   aria-description={
                     applicationStates[button.id]
                       ? applicationLabels[applicationStates[button.id].state]
@@ -737,9 +993,14 @@ export default function DeckCanvas({
                   title={
                     issues[button.id]
                       ? `${issues[button.id]} Clique para corrigir.`
-                      : button.target
+                      : `${button.name} · ${button.target}`
                   }
                   onClick={(e) => {
+                    if (suppressTouchClick.current) {
+                      suppressTouchClick.current = false;
+                      e.preventDefault();
+                      return;
+                    }
                     if (editing) {
                       if (e.detail === 0) editButton(button);
                     } else if (issues[button.id]) editButton(button);
@@ -748,7 +1009,18 @@ export default function DeckCanvas({
                       execute(button);
                     }
                   }}
-                  onContextMenu={(e) => context(e, button)}
+                  onContextMenu={(e) => {
+                    if (
+                      hold.current ||
+                      (suppressTouchClick.current &&
+                        (e.nativeEvent as PointerEvent).pointerType === "touch")
+                    ) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      return;
+                    }
+                    context(e, button);
+                  }}
                 >
                   <span className="tile-icon">
                     {button.image ? (
@@ -758,7 +1030,14 @@ export default function DeckCanvas({
                     )}
                   </span>
                   <strong>{button.name}</strong>
-                  {button.kind === "application" &&
+                  {holdingId === button.id && (
+                    <span
+                      className="organize-hold-indicator"
+                      aria-hidden="true"
+                    />
+                  )}
+                  {(button.kind === "application" ||
+                    button.kind === "folder") &&
                     applicationStates[button.id] && (
                       <span
                         className={`application-indicator app-${applicationStates[button.id].state}`}
@@ -775,22 +1054,59 @@ export default function DeckCanvas({
                     </span>
                   )}
                 </button>
+                {editing &&
+                  !page.locked?.includes(button.id) &&
+                  resizeEdges.map((edge) => (
+                    <div
+                      key={edge}
+                      className={`resize-edge resize-${edge}`}
+                      data-edge={edge}
+                      aria-hidden="true"
+                      title="Arraste para redimensionar"
+                      {...itemProps(button.id, edge)}
+                    />
+                  ))}
+                {drag?.id === button.id && drag.edge && drag.moved && (
+                  <span
+                    className={`resize-feedback ${drag.valid ? "" : "blocked"}`}
+                    aria-live="polite"
+                  >
+                    {drag.target.w === 1.5 ? "Compacto" : "Normal"}
+                    {!drag.valid && " · Espaço ocupado"}
+                  </span>
+                )}
                 <span
                   className="click-glow"
                   aria-hidden="true"
                   style={{ "--tile-color": button.color } as CSSProperties}
                 />
-                {editing && page.locked?.includes(button.id) && (
-                  <span
-                    className="layout-lock"
-                    title="Posição e tamanho bloqueados"
+                {editing && (
+                  <button
+                    type="button"
+                    className="layout-lock layout-lock-toggle"
+                    aria-label={
+                      (page.locked?.includes(button.id)
+                        ? "Desbloquear "
+                        : "Bloquear ") + button.name
+                    }
+                    aria-pressed={!!page.locked?.includes(button.id)}
+                    disabled={busy}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void save(toggleLock(page, button.id));
+                    }}
                   >
-                    <LockKeyhole size={16} />
-                  </span>
+                    {page.locked?.includes(button.id) ? (
+                      <LockKeyhole size={16} />
+                    ) : (
+                      <LockKeyholeOpen size={16} />
+                    )}
+                  </button>
                 )}
               </div>
             ))}
-            {!query &&
+            {!query && !editing &&
               addRects.map((rect, index) => (
                 <div
                   key={`add-${index}`}
@@ -809,9 +1125,13 @@ export default function DeckCanvas({
                   </button>
                 </div>
               ))}
+            {drag?.moved && !drag.edge && drag.valid && Object.entries(moveItem(layout, drag.id, drag.target.x, drag.target.y, locksFor(drag.id), columns) || {}).filter(([key, rect]) => key !== drag.id && JSON.stringify(rect) !== JSON.stringify(layout[key])).map(([key, rect]) => (
+              <div key={`exchange-${key}`} className="drop-preview exchange-preview" style={style(rect)}>Mover para cá</div>
+            ))}
             {drag?.moved && !drag.edge && (
               <div
                 className={`drop-preview ${drag.valid ? "" : "invalid"}`}
+                data-compact={drag.target.w === 1.5 || undefined}
                 style={style(drag.target)}
               >
                 {drag.valid

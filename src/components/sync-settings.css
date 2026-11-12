@@ -1,0 +1,91 @@
+.sync-settings {
+  display: grid;
+  gap: 16px;
+  max-width: 850px;
+}
+.sync-settings p,
+.sync-settings h3 {
+  margin: 0;
+}
+.sync-settings label {
+  display: grid;
+  gap: 8px;
+  max-width: 300px;
+}
+.sync-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.sync-actions button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.sync-path {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.sync-choice {
+  padding: 16px;
+  border: 1px solid #6689ad55;
+  border-radius: 14px;
+  display: grid;
+  gap: 14px;
+}
+.sync-settings {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid #6689ad44;
+}
+.sync-confirm-dialog {
+  width: min(540px, calc(100vw - 32px));
+}
+.sync-confirm-dialog p {
+  overflow-wrap: anywhere;
+}
+.sync-confirm-dialog .sync-actions {
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+.sync-confirm-dialog::backdrop {
+  background: #02071288;
+  backdrop-filter: blur(5px);
+}
+.settings-body.backup-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+.backup-body > .settings-column:first-child {
+  display: none;
+}
+.backup-body > .settings-column {
+  min-width: 0;
+}
+.backup-body .data-note {
+  margin-top: 24px;
+  overflow-wrap: anywhere;
+}
+
+.desktop-root .backup-body .backup-settings {
+  border-bottom: 0;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+.desktop-root .backup-body .sync-settings {
+  margin-top: 0;
+  padding-top: 20px;
+  gap: 14px;
+  align-content: start;
+}
+.desktop-root .backup-body .sync-settings > :is(label, p, h3) {
+  margin: 0;
+}
+.desktop-root .backup-body .sync-settings label {
+  gap: 8px;
+}
+.desktop-root .backup-body .sync-settings .deck-select {
+  margin-top: 0;
+}

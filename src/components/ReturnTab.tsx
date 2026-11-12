@@ -1,8 +1,19 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { Layers3, ChevronRight } from "lucide-react";
 import { api } from "../api";
 export default function ReturnTab() {
   const [error, setError] = useState("");
+  useEffect(() => {
+    void invoke<{ tabOpacity: number }>("docking_preferences")
+      .then((p) => {
+        document.documentElement.style.setProperty(
+          "--tab-opacity",
+          String(p.tabOpacity / 100),
+        );
+      })
+      .catch(() => {});
+  }, []);
   return (
     <button
       className="return-tab"

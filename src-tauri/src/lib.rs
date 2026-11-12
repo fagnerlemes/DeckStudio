@@ -1,17 +1,23 @@
 mod actions;
+mod edge_tabs;
 mod applications;
 mod assets;
+mod audio_mixer;
 mod audio_outputs;
 mod browser;
 mod display;
-mod dock_animation;
+mod display_power;
 mod docking;
 mod file_menu;
+mod file_transfer;
 mod folders;
 mod games;
+mod game_mode;
 mod guide;
 mod hardware;
 mod imports;
+#[cfg(debug_assertions)]
+mod input_probe;
 mod lifecycle;
 mod lighting;
 mod media;
@@ -21,9 +27,13 @@ mod metrics;
 mod model;
 mod network;
 mod patch_guard;
+mod registered_apps;
+mod rollback;
 mod shortcuts;
 mod storage;
+mod sync;
 mod system;
+mod tab_reveal;
 mod updates;
 mod window_placement;
 use model::Config;
@@ -60,6 +70,7 @@ fn save_config(
     app: tauri::AppHandle,
     state: State<AppState>,
     config: Config,
+    repair_shortcut: Option<bool>,
 ) -> Result<(), String> {
     let mut guard = state.0.lock().map_err(|e| e.to_string())?;
     let store = guard.as_mut().map_err(|e| e.clone())?;
@@ -93,7 +104,10 @@ fn save_config(
         .as_ref()
         .map(|c| c.dock_shortcut.clone())
         .unwrap_or_else(shortcuts::default_shortcut);
-    let shortcut_changed = old_shortcut != config.dock_shortcut;
+    // Retry unchanged shortcuts only on explicit Settings Apply. A busy hotkey
+    // must never prevent initial configuration or ordinary panel saves.
+    let shortcut_changed = old_shortcut != config.dock_shortcut
+        || (repair_shortcut.unwrap_or(false) && shortcuts::needs_repair(&app));
     let previous = app
         .state::<lifecycle::Autostart>()
         .is_enabled()
@@ -121,6 +135,12 @@ fn save_config(
         .flat_map(|p| &p.pages)
         .flat_map(|p| &p.widgets)
         .any(|w| w.kind == model::WidgetKind::Games);
+    let hide_taskbar = config.lifecycle.hide_taskbar;
+    let taskbar_changed = store
+        .config
+        .as_ref()
+        .is_some_and(|c| c.lifecycle.hide_taskbar)
+        != hide_taskbar;
     if let Err(error) = store.save(config) {
         if shortcut_changed {
             let _ = shortcuts::configure(&app, &old_shortcut);
@@ -139,9 +159,14 @@ fn save_config(
         }
         return Err(error);
     }
-    if !has_games {
-        games::games_stop(app);
+    if taskbar_changed {
+        if let Some(window) = app.get_window("main") {
+            window.set_skip_taskbar(hide_taskbar).map_err(|e| {
+                format!("Preferência salva; não foi possível atualizar a barra de tarefas: {e}")
+            })?;
+        }
     }
+    games::sync(&app, has_games);
     Ok(())
 }
 #[tauri::command]
@@ -210,6 +235,9 @@ fn display_state(window: Window) -> Result<serde_json::Value, String> {
 }
 
 pub fn run() {
+    if rollback::helper_entry() {
+        return;
+    }
     #[allow(unused_mut)]
     let mut context = tauri::generate_context!();
     for window in &mut context.config_mut().app.windows {
@@ -222,10 +250,19 @@ pub fn run() {
         path.hash(&mut hash);
         context.config_mut().identifier =
             format!("com.fagnerlemes.deckstudio.test{:x}", hash.finish());
+        if std::env::var("DECK_STUDIO_INPUT_PROBE").as_deref() == Ok("1") {
+            for window in &mut context.config_mut().app.windows {
+                window.focus = false;
+            }
+        }
     }
     tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
-            lifecycle::restore(app);
+        .plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            if args.iter().any(|a| a == "--toggle-from-shortcut") {
+                shortcuts::activate(app);
+            } else {
+                lifecycle::restore(app);
+            }
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -260,16 +297,26 @@ pub fn run() {
                 .map(std::path::PathBuf::from)
                 .map(Ok)
                 .unwrap_or(data_dir);
+            if let Ok(dir) = &data_dir {
+                if let Err(error) = rollback::capture(dir) {
+                    eprintln!("Recuperação de atualização: {error}");
+                }
+            }
             let store = data_dir.and_then(storage::Store::open);
             let config = store.as_ref().ok().and_then(|s| s.config.clone());
             let geometry_dir = store.as_ref().ok().map(|s| s.dir.clone());
             app.manage(AppState(Mutex::new(store)));
-            app.manage(games::Games::default());
+            app.manage(games::Games::new(geometry_dir.as_deref()));
             window_placement::init(app.handle(), geometry_dir);
             app.manage(browser::BrowserState::default());
             lifecycle::setup(app.handle())?;
             patch_guard::setup(app.handle())?;
+            if let Err(error) = game_mode::setup(app.handle()) {
+                eprintln!("{error}");
+            }
             if let Some(window) = app.get_window("main") {
+                let _ = window
+                    .set_skip_taskbar(config.as_ref().is_some_and(|c| c.lifecycle.hide_taskbar));
                 let (monitor, fullscreen) = config
                     .as_ref()
                     .map(|c| (c.monitor.as_deref(), c.fullscreen))
@@ -295,14 +342,33 @@ pub fn run() {
                     .map(|c| c.dock_shortcut.as_str())
                     .unwrap_or(shortcuts::DEFAULT),
             );
+            let has_games = config.as_ref().is_some_and(|c| {
+                c.profiles
+                    .iter()
+                    .flat_map(|p| &p.pages)
+                    .flat_map(|p| &p.widgets)
+                    .any(|w| w.kind == model::WidgetKind::Games)
+            });
+            games::sync(app.handle(), has_games);
             Ok(())
         })
         .invoke_handler(|invoke: tauri::ipc::Invoke<tauri::Wry>| {
-            if invoke.message.webview_ref().label() == "return-tab"
-                && invoke.message.command() == "restore_deck"
+            #[cfg(debug_assertions)]
+            if invoke.message.webview_ref().label() == "main"
+                && matches!(invoke.message.command(), "input_probe_mode" | "input_probe_state")
             {
                 let handler: fn(tauri::ipc::Invoke<tauri::Wry>) -> bool =
-                    tauri::generate_handler![docking::restore_deck];
+                    tauri::generate_handler![input_probe::input_probe_mode, input_probe::input_probe_state];
+                return handler(invoke);
+            }
+            if invoke.message.webview_ref().label() == "return-tab"
+                && matches!(
+                    invoke.message.command(),
+                    "restore_deck" | "docking_preferences"
+                )
+            {
+                let handler: fn(tauri::ipc::Invoke<tauri::Wry>) -> bool =
+                    tauri::generate_handler![docking::restore_deck, docking::docking_preferences];
                 return handler(invoke);
             }
             if invoke.message.webview_ref().label() != "main" {
@@ -332,6 +398,8 @@ pub fn run() {
             let handler: fn(tauri::ipc::Invoke<tauri::Wry>) -> bool = tauri::generate_handler![
                 load_config,
                 save_config,
+                sync::sync_panel,
+                sync::sync_folder_choose,
                 guide::quick_guide_state,
                 guide::set_quick_guide,
                 guide::panel_visible,
@@ -339,6 +407,9 @@ pub fn run() {
                 folders::folder_open,
                 folders::folder_context_menu,
                 folders::folder_choose,
+                folders::folder_computer,
+                folders::folder_explorer,
+                folders::folder_drag,
                 shortcuts::shortcut_status,
                 shortcuts::shortcut_capture,
                 execute_action,
@@ -349,6 +420,7 @@ pub fn run() {
                 games::games_start,
                 games::games_stop,
                 games::games_snapshot,
+                games::games_set_automatic,
                 list_monitors,
                 set_display,
                 display_state,
@@ -372,15 +444,25 @@ pub fn run() {
                 hardware::authorize_sensor_access,
                 media::media_snapshot,
                 media::media_control,
+                docking::docking_preferences,
+                rollback::rollback_status,
+                rollback::rollback_update,
                 system::audio_snapshot,
                 audio_outputs::audio_outputs,
+                audio_mixer::audio_mixer,
+                audio_mixer::audio_mixer_set,
                 audio_outputs::audio_output_set,
                 system::audio_control,
                 system::bluetooth_snapshot,
                 system::bluetooth_set,
                 system::open_system_settings,
                 system::open_computer,
+                system::open_storage_drive,
                 system::shutdown_computer,
+            display_power::turn_off_displays,
+            game_mode::game_mode_state,
+            game_mode::set_game_mode,
+            game_mode::leave_game_mode,
                 lighting::lighting_snapshot,
                 lighting::lighting_effects,
                 lighting::lighting_control,

@@ -28,6 +28,7 @@ pub struct Snapshot {
     error: String,
     readings: Vec<Reading>,
     foreground: Option<u32>,
+    automatic: bool,
 }
 struct Sample {
     at: Instant,
@@ -45,9 +46,75 @@ struct State {
     columns: Vec<String>,
     streams: HashMap<(u32, String), Stream>,
     stop: Option<tokio::sync::oneshot::Sender<()>>,
+    preferences: Option<std::path::PathBuf>,
+    automatic: bool,
+    auto_attempted: bool,
 }
 #[derive(Default)]
 pub struct Games(Mutex<State>);
+impl Games {
+    pub fn new(dir: Option<&std::path::Path>) -> Self {
+        let preferences = dir.map(|p| p.join("games-automatic.json"));
+        let automatic = preferences
+            .as_ref()
+            .and_then(|p| std::fs::read(p).ok())
+            .and_then(|b| serde_json::from_slice::<bool>(&b).ok())
+            .unwrap_or(true);
+        Self(Mutex::new(State {
+            preferences,
+            automatic,
+            ..State::default()
+        }))
+    }
+}
+pub fn sync(app: &tauri::AppHandle, has_widgets: bool) {
+    if !has_widgets {
+        stop_session(app);
+        if let Ok(mut s) = app.state::<Games>().0.lock() {
+            s.auto_attempted = false;
+        }
+        return;
+    }
+    #[cfg(debug_assertions)]
+    if std::env::var_os("DECK_STUDIO_TEST_DATA_DIR").is_some()
+        && std::env::var_os("DECK_STUDIO_TEST_AUTO_GAMES").is_none()
+    {
+        return;
+    }
+    let should_start = app.state::<Games>().0.lock().is_ok_and(|mut s| {
+        if s.automatic && !s.auto_attempted && s.stop.is_none() && s.phase != "stopping" {
+            s.auto_attempted = true;
+            true
+        } else {
+            false
+        }
+    });
+    if should_start {
+        let _ = games_start(app.clone());
+    }
+}
+#[tauri::command]
+pub fn games_set_automatic(app: tauri::AppHandle, enabled: bool) -> Result<(), String> {
+    {
+        let state = app.state::<Games>();
+        let mut s = state.0.lock().map_err(|e| e.to_string())?;
+        let path = s
+            .preferences
+            .as_ref()
+            .ok_or("Preferência de jogos indisponível.")?;
+        crate::storage::atomic_write(path, if enabled { b"true" } else { b"false" })?;
+        s.automatic = enabled;
+        if enabled {
+            s.auto_attempted = false;
+        }
+    }
+    // This command is exposed by an existing Games widget; it does not select
+    // a process or alter the per-widget explicit game choice.
+    if enabled {
+        sync(&app, true);
+    }
+    Ok(())
+}
 #[cfg(debug_assertions)]
 #[tauri::command]
 pub fn games_diagnostics(app: tauri::AppHandle) -> serde_json::Value {
@@ -231,10 +298,17 @@ pub fn games_snapshot(app: tauri::AppHandle) -> Result<Snapshot, String> {
         error: s.error.clone(),
         readings: readings(&mut s),
         foreground: (pid > 0 && pid != std::process::id()).then_some(pid),
+        automatic: s.automatic,
     })
 }
 #[tauri::command]
 pub fn games_stop(app: tauri::AppHandle) {
+    if let Ok(mut s) = app.state::<Games>().0.lock() {
+        s.auto_attempted = true;
+    }
+    stop_session(&app);
+}
+fn stop_session(app: &tauri::AppHandle) {
     if let Ok(mut s) = app.state::<Games>().0.lock() {
         if let Some(stop) = s.stop.take() {
             let _ = stop.send(());
@@ -245,6 +319,26 @@ pub fn games_stop(app: tauri::AppHandle) {
     }
 }
 fn launch(exe: &std::path::Path, token: &str) -> Result<(), String> {
+    #[cfg(debug_assertions)]
+    if let (Some(data), Some(fixture)) = (
+        std::env::var_os("DECK_STUDIO_TEST_DATA_DIR"),
+        std::env::var_os("DECK_STUDIO_TEST_GAME_HELPER"),
+    ) {
+        use std::os::windows::process::CommandExt;
+        let data = std::path::PathBuf::from(data);
+        let fixture = std::fs::canonicalize(fixture).map_err(|e| e.to_string())?;
+        let root = std::fs::canonicalize(data.parent().ok_or("Fixture directory missing")?)
+            .map_err(|e| e.to_string())?;
+        if !fixture.starts_with(root) {
+            return Err("Refusing nonisolated game fixture".into());
+        }
+        std::process::Command::new(fixture)
+            .args([token, &std::process::id().to_string()])
+            .creation_flags(0x08000000)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+        return Ok(());
+    }
     let path: Vec<_> = exe
         .to_string_lossy()
         .encode_utf16()
@@ -276,6 +370,7 @@ fn launch(exe: &std::path::Path, token: &str) -> Result<(), String> {
 pub fn games_start(app: tauri::AppHandle) -> Result<(), String> {
     let state = app.state::<Games>();
     let mut s = state.0.lock().map_err(|e| e.to_string())?;
+    s.auto_attempted = true;
     if s.stop.is_some() || s.phase == "stopping" {
         return Err("Aguarde a sessão de monitoramento atual terminar.".into());
     }
@@ -324,6 +419,17 @@ pub fn games_start(app: tauri::AppHandle) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn automatic_capture_is_default_and_explicit_opt_out_survives_restart() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(Games::new(Some(dir.path())).0.lock().unwrap().automatic);
+        crate::storage::atomic_write(&dir.path().join("games-automatic.json"), b"false").unwrap();
+        assert!(!Games::new(Some(dir.path())).0.lock().unwrap().automatic);
+        crate::storage::atomic_write(&dir.path().join("games-automatic.json"), b"true").unwrap();
+        let restored = Games::new(Some(dir.path()));
+        assert!(restored.0.lock().unwrap().automatic);
+        assert!(!restored.0.lock().unwrap().auto_attempted);
+    }
     #[test]
     fn capture_uses_primary_chain_and_never_derives_latency_from_fps() {
         let mut s = State::default();

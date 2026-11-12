@@ -1,0 +1,4 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="UTF-8"><link rel="stylesheet" href="/src/styles.css"><link rel="stylesheet" href="/src/glass.css"><link rel="stylesheet" href="/src/material.css"><link rel="stylesheet" href="/src/refinements-102.css"></head><body><div id="root" class="desktop-root"></div><script type="module">
+import React from 'react';import{createRoot}from'react-dom/client';import Updates from '/src/components/Updates.tsx';
+createRoot(document.getElementById('root')).render(React.createElement(Updates,{disabled:false,working:()=>{},prepareInstall:async()=>{window.saved=true;return true;}}));
+</script></body></html>

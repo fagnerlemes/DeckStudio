@@ -31,7 +31,7 @@ export default function ShortcutField({
   return (
     <div className="shortcut-field">
       <label htmlFor="deck-shortcut">
-        Atalho para recolher e restaurar o Deck
+        Atalho para abrir, recolher e restaurar o Deck
       </label>
       <input
         id="deck-shortcut"
@@ -109,9 +109,9 @@ export default function ShortcutField({
         </button>
       </div>
       <p id="shortcut-help" className="field-hint">
-        Clique no campo e pressione as teclas. Funciona também com outro
-        programa em foco. Aplicar configurações confirma e verifica se o atalho
-        está disponível.
+        Pressione as teclas no campo. O atalho funciona com outro programa em
+        foco e com o Deck encerrado. Aplicar confirma e verifica a
+        disponibilidade.
       </p>
       {error && (
         <p role="status" className="field-hint">

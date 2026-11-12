@@ -1,11 +1,12 @@
 {
   "name": "deck-studio",
   "private": true,
-  "version": "1.1.4",
+  "version": "1.2.2",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc -b && vite build",
+    "build:desktop": "npm run build && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-shortcut-host.ps1",
     "preview": "vite preview --host 127.0.0.1",
     "tauri": "tauri",
     "desktop": "tauri dev",

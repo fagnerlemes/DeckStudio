@@ -2,6 +2,18 @@ import { expect, it } from "vitest";
 import { newProfile, newWidget } from "./model";
 import { resolveLayout, resizeWidget, size } from "./layout";
 
+it("resizes Games to 3 by 3 and preserves that size when reopening the page", () => {
+  const page = newProfile("Compact games").pages[0];
+  const widget = newWidget("games");
+  page.widgets = [widget];
+  page.layout = { [widget.id]: { x: 2, y: 1, w: 4, h: 5 } };
+  const next = resizeWidget(page.layout, widget.id, "games", { x: 2, y: 1, w: 3, h: 3 });
+  expect(next?.[widget.id]).toEqual({ x: 2, y: 1, w: 3, h: 3 });
+  page.layout = next!;
+  expect(resolveLayout(page)[widget.id]).toEqual({ x: 2, y: 1, w: 3, h: 3 });
+  expect(resizeWidget(next!, widget.id, "games", { x: 2, y: 1, w: 2, h: 3 })).toBeNull();
+});
+
 it("compacts saved Games in place, keeping locked neighbours and content unchanged", () => {
   const page = newProfile("Existing").pages[0];
   page.widgets = [newWidget("games"), newWidget("tasks"), newWidget("spacer")];

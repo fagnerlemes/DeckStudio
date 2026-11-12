@@ -1,4 +1,21 @@
 import {test,expect} from '@playwright/test';
+test('automatic game selection follows a new game and remembers automatic monitoring preference',async({page})=>{
+  await page.goto('/tests/fixtures/games.html');
+  await expect(page.locator('.games-fps strong')).toHaveText('144');
+  await page.evaluate(()=>{const f=(window as any).fixture; f.readings=[{pid:43,name:'SecondGame.exe',fps:80,renderLatencyMs:5}]; f.foreground=43;});
+  await expect(page.locator('.games-fps strong')).toHaveText('80');
+  await page.getByRole('button',{name:'Opções de Jogos'}).click();
+  const automatic=page.getByRole('checkbox',{name:'Iniciar monitoramento automaticamente'});
+  await expect(automatic).toBeChecked();
+  await automatic.uncheck();
+  await page.reload();
+  await page.getByRole('button',{name:'Opções de Jogos'}).click();
+  await expect(automatic).not.toBeChecked();
+  await automatic.check();
+  await page.reload();
+  await page.getByRole('button',{name:'Opções de Jogos'}).click();
+  await expect(automatic).toBeChecked();
+});
 test('controlled game readings keep FPS and LAT independent, with capture only in menu',async({page})=>{
   await page.goto('/tests/fixtures/games.html');
   const fps=page.locator('.games-fps strong'),lat=page.locator('.games-latency strong');

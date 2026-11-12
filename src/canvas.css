@@ -88,7 +88,7 @@
 .canvas-viewport {
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  overflow: hidden;
   display: flex;
   position: relative;
   scrollbar-width: thin;
@@ -96,7 +96,7 @@
 .canvas-frame {
   position: relative;
   flex: none;
-  margin: auto;
+  margin: auto 0;
 }
 .deck-canvas {
   position: absolute;
@@ -1157,6 +1157,36 @@
   padding: 0 8px 10px 0;
   scrollbar-gutter: stable;
 }
+.system-body > .settings-column { display: contents; }
+.system-body > .settings-column > .settings-section:not([hidden]) { min-width: 0; }
+.settings-dialog .settings-subheading { margin-top: 24px; }
+.settings-dialog label:not(.check-label) > .deck-select { display: block; margin-top: 8px; }
+.settings-dialog .settings-section label:not(.check-label) { display: block; }
+.settings-dialog .settings-section label > :is(select, input:not([type="checkbox"])) { margin-top: 8px; }
+
+/* Panel chrome is not document content. Editable fields and authored notes retain selection. */
+.desktop-root { -webkit-user-select: none; user-select: none; }
+.desktop-root :is(input, textarea, [contenteditable="true"], .task-row a, .task-row label > span) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.canvas-item .layout-lock-toggle {
+  pointer-events: auto;
+  top: 8px;
+  right: 8px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  place-items: center;
+  z-index: 12;
+  touch-action: manipulation;
+}
+.canvas-item .layout-lock-toggle[aria-pressed="true"] { color: #8fd4ff; }
+.canvas-item .layout-lock-toggle[aria-pressed="false"] { opacity: .85; }
+.shortcut-item[data-compact="true"] .layout-lock-toggle {
+  top: -12px;
+  right: -12px;
+}
 .settings-column {
   min-width: 0;
 }
@@ -1277,4 +1307,66 @@
     width: calc(100vw - 24px);
     padding: 20px;
   }
+}
+
+/* Compact shortcuts retain independent hit targets and the same glass material. */
+.canvas-item[data-compact] .deck-tile {
+  padding: 8px;
+  gap: 0;
+  border-radius: min(var(--surface-radius, 22px), 16px);
+  justify-content: center;
+}
+.canvas-item[data-compact] .tile-icon {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  background: transparent;
+  border-radius: 0;
+}
+.canvas-item[data-compact] .tile-icon :is(img, svg) {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  object-fit: contain;
+}
+.canvas-item[data-compact] .deck-tile strong {
+  display: none;
+}
+.canvas-item[data-compact] .application-indicator {
+  width: 5px;
+  height: 5px;
+  bottom: 5px;
+  left: 6px;
+}
+.organize-hold-indicator {
+  position: absolute;
+  bottom: 5px;
+  left: 12%;
+  right: 12%;
+  height: 3px;
+  border-radius: 3px;
+  background: #b8e9ff;
+  box-shadow: 0 0 8px #81d6ff;
+  transform-origin: left;
+  animation: organize-hold 2s linear both;
+  z-index: 5;
+  pointer-events: none;
+}
+@keyframes organize-hold {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .organize-hold-indicator {
+    animation: none;
+  }
+}
+.shortcut-item:is(.is-resizing, :has(.resize-edge:hover)) > .deck-tile {
+  outline: 2px solid #c5edff;
+  outline-offset: 2px;
 }

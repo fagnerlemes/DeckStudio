@@ -16,12 +16,12 @@ export function useApplications(page?: Page) {
   const [states, setStates] = useState<Record<string, ApplicationState>>({});
   const signature = JSON.stringify(
     page?.buttons
-      .filter((b) => b.kind === "application")
+      .filter((b) => b.kind === "application" || b.kind === "folder")
       .map((b) => [b.id, b.target, b.application]),
   );
   useEffect(() => {
     setStates({});
-    if (!desktop || !page?.buttons.some((b) => b.kind === "application"))
+    if (!desktop || !page?.buttons.some((b) => b.kind === "application" || b.kind === "folder"))
       return;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;

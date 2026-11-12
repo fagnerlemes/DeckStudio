@@ -1,6 +1,123 @@
 import { test, expect } from "./fixtures";
 
 test.setTimeout(90_000);
+test("long favorite paths remain inside the options dialog without horizontal scrolling", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("button", { name: "Notes.txt", exact: true }),
+  ).toBeVisible();
+  const path =
+    "\\\\Server\\Dados\\Users\\Giovana Arquitetura e Publicidade\\" +
+    "PastaExtremamenteLonga".repeat(15);
+  await page.evaluate((path) => {
+    const c = JSON.parse(localStorage.getItem("deck-studio-preview")!);
+    c.profiles[0].pages[0].widgets[0].folderFavorites = [path];
+    localStorage.setItem("deck-studio-preview", JSON.stringify(c));
+  }, path);
+  await page.reload();
+  await page
+    .getByRole("button", { name: "Opções de Arquivos", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Arquivos · Opções" });
+  await expect(
+    dialog.getByRole("button", { name: path, exact: true }),
+  ).toBeVisible();
+  for (const width of [1440, 900, 600]) {
+    await page.setViewportSize({ width, height: 850 });
+    const size = await dialog.evaluate((el) => ({
+      client: el.clientWidth,
+      scroll: el.scrollWidth,
+    }));
+    expect(size.scroll).toBeLessThanOrEqual(size.client + 1);
+  }
+  await dialog.screenshot({ path: "test-results/files-long-path-rev4.png" });
+});
+test("Games fits FPS and LAT at 3 by 3 after reopening", async ({ page }) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("button", { name: "Notes.txt", exact: true }),
+  ).toBeEnabled();
+  await page.evaluate(() => {
+    const config = JSON.parse(localStorage.getItem("deck-studio-preview")!);
+    const panel = config.profiles[0].pages[0];
+    panel.widgets = [
+      { ...panel.widgets[0], id: "games", kind: "games", source: null },
+    ];
+    panel.layout = { games: { x: 0, y: 0, w: 3, h: 3 } };
+    localStorage.setItem("deck-studio-preview", JSON.stringify(config));
+  });
+  await page.reload();
+  const widget = page.locator(".widget-games");
+  await expect(widget.locator(".games-fps strong")).toHaveText("144");
+  await expect(widget.locator(".games-latency strong")).toContainText("4,2");
+  const bounds = (await widget.boundingBox())!;
+  for (const selector of [".games-fps strong", ".games-latency", "header"]) {
+    const box = (await widget.locator(selector).boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(bounds.y);
+    expect(box.y + box.height).toBeLessThanOrEqual(bounds.y + bounds.height);
+    expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width);
+  }
+  await widget.screenshot({ path: "test-results/games-3x3-116.png" });
+});
+test("8 by 4 clock shows a large time, calendar and weather without seconds", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto("/");
+  const clock = page.locator(".widget-calendar");
+  await expect(clock.locator(".weather-temperature")).toContainText("22");
+  await expect(clock.locator(".calendar")).toBeVisible();
+  await expect(clock.locator(".clock-seconds")).toHaveCount(0);
+  const font = await clock
+    .locator("time")
+    .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(font).toBeGreaterThanOrEqual(56);
+  for (const selector of [".clock-face", ".calendar", ".clock-weather"]) {
+    expect(
+      await clock
+        .locator(selector)
+        .evaluate(
+          (el) =>
+            el.scrollHeight <= el.clientHeight + 1 &&
+            el.scrollWidth <= el.clientWidth + 1,
+        ),
+    ).toBe(true);
+  }
+  await page.screenshot({ path: "test-results/clock-8x4-116.png" });
+});
+test("weather options align search and space footer actions at desktop and narrow widths", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Configurar clima", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Relógio · Opções" });
+  const input = dialog.getByLabel("Cidade", { exact: true });
+  const search = dialog.getByRole("button", { name: "Buscar cidade" });
+  const organize = dialog.getByRole("button", { name: "Organizar widget" });
+  const done = dialog.getByRole("button", { name: "Concluir", exact: true });
+  await input.fill("Santiago no Rio Grande do Sul");
+  const [a, b, c, d] = await Promise.all([
+    input.boundingBox(),
+    search.boundingBox(),
+    organize.boundingBox(),
+    done.boundingBox(),
+  ]);
+  expect(Math.abs(a!.y + a!.height - b!.y - b!.height)).toBeLessThanOrEqual(2);
+  expect(d!.x - (c!.x + c!.width)).toBeGreaterThanOrEqual(10);
+  expect(b!.height).toBeGreaterThanOrEqual(44);
+  await page.screenshot({ path: "test-results/weather-options-desktop.png" });
+  await page.setViewportSize({ width: 480, height: 640 });
+  await expect(dialog).toBeVisible();
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await expect(done).toBeInViewport();
+  await page.screenshot({ path: "test-results/weather-options-narrow.png" });
+});
 test.use({ hasTouch: true });
 
 test.beforeEach(async ({ page }) => {
@@ -55,6 +172,21 @@ test.beforeEach(async ({ page }) => {
       unregisterCallback: () => {},
       invoke: async (command: string, args: any = {}) => {
         w.commands.push({ command, args });
+        if (command === "games_snapshot")
+          return {
+            phase: "running",
+            error: "",
+            automatic: true,
+            foreground: 42,
+            readings: [
+              {
+                pid: 42,
+                name: "Fixture.exe",
+                fps: 143.7,
+                renderLatencyMs: 4.2,
+              },
+            ],
+          };
         if (command === "load_config")
           return {
             config: JSON.parse(localStorage.getItem("deck-studio-preview")!),
@@ -70,12 +202,26 @@ test.beforeEach(async ({ page }) => {
           return;
         }
         if (command === "folder_choose") return w.pick;
+        if (command === "folder_computer")
+          return {
+            path: "",
+            parent: null,
+            truncated: false,
+            entries: [
+              { name: "C:\\", path: "C:\\", directory: true, modifiedAt: null },
+              { name: "D:\\", path: "D:\\", directory: true, modifiedAt: null },
+            ],
+          };
         if (command === "folder_list") {
           const dir = args.directory || "C:\\Root";
           if (dir.endsWith("Denied")) throw Error("Acesso negado");
           return {
             path: dir,
-            parent: dir.includes("\\Child") ? "C:\\Root" : "C:\\",
+            parent: dir.includes("\\Child")
+              ? "C:\\Root"
+              : /^[CD]:\\$/.test(dir)
+                ? null
+                : "C:\\",
             truncated: false,
             entries: [
               {
@@ -196,7 +342,7 @@ test("file menu isolates right click, keyboard and empty widget space from the c
     )
     .toBe(2);
   await page
-    .locator(".folder-entries")
+    .locator(".folder-header h2")
     .click({ button: "right", position: { x: 1, y: 1 } });
   await expect(page.getByRole("menu")).toHaveCount(0);
   expect(
@@ -225,6 +371,8 @@ test("touch hold waits two seconds, ignores browser menu and never opens on rele
   await page.goto("/");
   const file = page.getByRole("button", { name: "Notes.txt", exact: true });
   await expect(file).toBeVisible();
+  await expect(file).toBeEnabled();
+  await file.scrollIntoViewIfNeeded();
   await page.clock.install();
   const cdp = await page.context().newCDPSession(page);
   const box = (await file.boundingBox())!;
@@ -288,6 +436,8 @@ test("touch scroll, cancellation, second finger and tab change cancel file hold"
   await page.goto("/");
   const file = page.getByRole("button", { name: "Notes.txt", exact: true });
   await expect(file).toBeVisible();
+  await expect(file).toBeEnabled();
+  await file.scrollIntoViewIfNeeded();
   await page.clock.install();
   const cdp = await page.context().newCDPSession(page);
   const box = (await file.boundingBox())!;
@@ -352,25 +502,26 @@ test("three file tabs preserve separate navigation/search, close, limit, and res
     .getByRole("textbox", { name: "Filtrar arquivos desta pasta" })
     .fill("Notes");
   await files.getByRole("button", { name: "Nova aba de Arquivos" }).click();
-  await files
-    .getByRole("button", { name: "Escolher pasta", exact: true })
+  await files.getByRole("button", { name: "Opções de Arquivos" }).click();
+  await page
+    .getByRole("button", { name: "Escolher pasta inicial", exact: true })
     .click();
   await expect(
     files.getByRole("tab", { name: "Downloads", exact: true }),
   ).toHaveAttribute("aria-selected", "true");
   await expect(
-    files.locator(".folder-tab-pane:not([hidden]) .folder-path"),
-  ).toHaveText("D:\\Downloads");
+    files.locator(".folder-tab-pane:not([hidden]) .folder-address nav"),
+  ).toContainText("Downloads");
   await files
     .getByRole("textbox", { name: "Filtrar arquivos desta pasta" })
     .fill("Child");
-  await files.getByRole("tab", { name: "Root", exact: true }).click();
+  await files.getByRole("tab", { name: "Child", exact: true }).click();
   await expect(
     files.getByRole("textbox", { name: "Filtrar arquivos desta pasta" }),
   ).toHaveValue("Notes");
   await expect(
-    files.locator(".folder-tab-pane:not([hidden]) .folder-path"),
-  ).toHaveText("C:\\Root\\Child");
+    files.locator(".folder-tab-pane:not([hidden]) .folder-address nav"),
+  ).toContainText("Child");
   await files.getByRole("button", { name: "Voltar pasta" }).click();
   await expect(
     files.getByRole("textbox", { name: "Filtrar arquivos desta pasta" }),
@@ -381,7 +532,7 @@ test("three file tabs preserve separate navigation/search, close, limit, and res
     files.getByRole("button", { name: "Nova aba de Arquivos" }),
   ).toBeDisabled();
   await files
-    .getByRole("button", { name: "Fechar aba Nova aba", exact: true })
+    .getByRole("button", { name: "Fechar aba Este Computador", exact: true })
     .click();
   await expect(
     files.getByRole("tab", { name: "Downloads", exact: true }),
@@ -424,7 +575,7 @@ test("weather at exact threshold, city selection, persistence and no requests in
   });
   await page.goto("/", { waitUntil: "domcontentloaded" });
   const clock = page.getByRole("article", {
-    name: "Relógio e calendário",
+    name: "Relógio, calendário e clima",
     exact: true,
   });
   await expect(clock.locator(".clock-weather")).toContainText("22°C");
@@ -507,9 +658,92 @@ test.describe("touch file tabs", () => {
       files.getByRole("tab", { name: "Root", exact: true }),
     ).toHaveAttribute("aria-selected", "true");
     await files
-      .getByRole("button", { name: "Fechar aba Nova aba", exact: true })
+      .getByRole("button", { name: "Fechar aba Este Computador", exact: true })
       .tap();
     await expect(files.getByRole("tab")).toHaveCount(1);
     expect(await files.boundingBox()).toEqual(before);
   });
+});
+
+test("free navigation, address, breadcrumbs, drive root, failed path and Explorer icon", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const files = page.getByRole("article", { name: "Arquivos", exact: true });
+  await expect(
+    files.getByRole("button", { name: "Notes.txt", exact: true }),
+  ).toBeEnabled();
+  const address = async (value: string) => {
+    await files.getByRole("button", { name: "Editar endereço" }).click();
+    const input = files.getByRole("textbox", { name: "Endereço da pasta" });
+    await input.fill(value);
+    await input.press("Enter");
+  };
+  await address("D:\\Work");
+  await expect(
+    files.getByRole("tab", { name: "Work", exact: true }),
+  ).toBeVisible();
+  await files
+    .getByRole("button", { name: "Voltar pasta", exact: true })
+    .click();
+  await expect(
+    files.getByRole("tab", { name: "Root", exact: true }),
+  ).toBeVisible();
+  await files
+    .getByRole("button", { name: "Avançar pasta", exact: true })
+    .click();
+  await expect(
+    files.getByRole("tab", { name: "Work", exact: true }),
+  ).toBeVisible();
+  await address("D:\\Denied");
+  await expect(files.getByRole("alert")).toContainText("Acesso negado");
+  await files
+    .getByRole("textbox", { name: "Endereço da pasta" })
+    .press("Escape");
+  await expect(
+    files.getByRole("tab", { name: "Work", exact: true }),
+  ).toBeVisible();
+  await address("D:\\");
+  await files.getByRole("button", { name: "Subir um nível" }).click();
+  await expect(
+    files.getByRole("tab", { name: "Este Computador", exact: true }),
+  ).toBeVisible();
+  await files.getByRole("button", { name: "C:\\", exact: true }).click();
+  await expect(
+    files.getByRole("tab", { name: "C:", exact: true }),
+  ).toBeVisible();
+  await files.getByRole("button", { name: "Notes.txt", exact: true }).focus();
+  await files
+    .getByRole("button", { name: "Mostrar seleção no Explorador", exact: true })
+    .click();
+  expect(
+    await page.evaluate(
+      () =>
+        (window as any).commands
+          .filter((c: any) => c.command === "folder_explorer")
+          .at(-1).args.select,
+    ),
+  ).toBe(true);
+  await files
+    .getByRole("button", { name: "Recolher controles de Arquivos" })
+    .click();
+  await expect(
+    files.getByRole("textbox", { name: "Filtrar arquivos desta pasta" }),
+  ).toBeVisible();
+});
+test("outward mouse drag sends a Windows file and suppresses click", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const file = page.getByRole("button", { name: "Notes.txt", exact: true });
+  await expect(file).toBeEnabled();
+  await file.scrollIntoViewIfNeeded();
+  const box = (await file.boundingBox())!;
+  await page.mouse.move(box.x + 30, box.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(box.x - 70, box.y - 30);
+  await page.mouse.up();
+  const calls = await page.evaluate(() => (window as any).commands);
+  expect(calls.filter((c: any) => c.command === "folder_drag")).toHaveLength(1);
+  expect(calls.filter((c: any) => c.command === "folder_open")).toHaveLength(0);
 });

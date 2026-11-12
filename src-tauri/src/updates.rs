@@ -45,14 +45,14 @@ pub struct Updates {
     pending: Mutex<Option<Update>>,
     downloaded: Mutex<Option<Vec<u8>>>,
 }
-struct Operation<'a>(&'a AtomicBool);
+pub(crate) struct Operation<'a>(&'a AtomicBool);
 impl Drop for Operation<'_> {
     fn drop(&mut self) {
         self.0.store(false, Ordering::Release);
     }
 }
 impl Updates {
-    fn begin(&self) -> Result<Operation<'_>, String> {
+    pub(crate) fn begin(&self) -> Result<Operation<'_>, String> {
         self.busy
             .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
             .map_err(|_| "Uma operação de atualização já está em andamento.".to_string())?;

@@ -378,3 +378,117 @@
     background: #a4caff14;
   }
 }
+
+.folder-toolbar {
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.folder-toolbar .icon-button,
+.folder-address > .icon-button {
+  flex: 1;
+  min-width: 28px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 9px;
+}
+.folder-address {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  min-width: 0;
+  flex: none;
+}
+.folder-address nav {
+  display: flex;
+  flex: 1;
+  overflow: auto;
+  min-width: 0;
+  scrollbar-width: thin;
+}
+.folder-address nav button {
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #d5e5f5;
+  font-size: 12px;
+  white-space: nowrap;
+  padding: 6px;
+}
+.folder-address nav button + button::before {
+  content: "›";
+  margin-right: 7px;
+  opacity: 0.6;
+}
+.folder-address > .icon-button {
+  flex: none;
+  width: 28px;
+}
+.folder-address form {
+  flex: 1;
+  min-width: 0;
+}
+.folder-address input {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+.folder-entry[data-selected] {
+  background: #a4caff24;
+  box-shadow: inset 0 0 0 1px #a1d6ff66;
+}
+.folder-favorites {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 18px;
+}
+.folder-favorites button {
+  justify-content: flex-start;
+  min-width: 0;
+  max-width: 100%;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.folder-favorites button svg {
+  flex: none;
+}
+.folder-favorites button span {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (pointer: coarse) {
+  .folder-toolbar .icon-button,
+  .folder-entry {
+    min-height: calc(44px / var(--canvas-scale, 1));
+  }
+  .folder-toolbar .icon-button {
+    min-width: calc(40px / var(--canvas-scale, 1));
+  }
+}
+
+.folder-header .folder-toolbar {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  scrollbar-width: thin;
+}
+.folder-header .folder-toolbar .icon-button {
+  flex: none;
+}
+@container folders (max-width: 540px) {
+  .folder-title {
+    display: none;
+  }
+}
+
+@container folders (max-height: 320px) {
+  .folders-body {
+    gap: 4px;
+  }
+}

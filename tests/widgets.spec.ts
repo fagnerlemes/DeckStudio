@@ -120,7 +120,7 @@ test("optional widgets, tasks, calendar, layout and lifecycle preferences persis
     "CPU",
     "GPU",
     "RAM",
-    "Relógio e calendário",
+    "Relógio, calendário e clima",
     "Música",
     "Controles rápidos",
     "Tarefas",

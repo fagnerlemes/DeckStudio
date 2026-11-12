@@ -29,6 +29,10 @@ pub struct AppWindow {
     pub minimized: bool,
     #[serde(skip)]
     hwnd: usize,
+    #[serde(skip)]
+    visible: bool,
+    #[serde(skip)]
+    restorable: bool,
 }
 #[derive(Clone, Default)]
 struct Catalogue {
@@ -57,13 +61,23 @@ fn canonical_button(button: &DeckButton) -> DeckButton {
     if let Ok(path) = std::fs::canonicalize(&button.target) {
         button.target = path.to_string_lossy().into_owned();
     }
+    if let Some(path) = button
+        .application
+        .window_path
+        .as_ref()
+        .and_then(|p| std::fs::canonicalize(p).ok())
+    {
+        button.application.window_path = Some(path.to_string_lossy().into_owned());
+    }
     button
 }
 fn key(button: &DeckButton) -> String {
     format!(
-        "{}|{}",
+        "{}|{}|{}|{}",
         path_key(&button.target),
-        button.application.app_id.as_deref().unwrap_or("")
+        button.application.app_id.as_deref().unwrap_or(""),
+        button.application.arguments.as_deref().unwrap_or(""),
+        button.application.window_path.as_deref().unwrap_or("")
     )
 }
 unsafe fn process(pid: u32) -> Option<(String, u64)> {
@@ -115,9 +129,6 @@ unsafe fn app_id(hwnd: HWND, pid: u32) -> Option<String> {
     (result == ERROR_SUCCESS && length > 1 && length <= 512)
         .then(|| String::from_utf16_lossy(&buffer[..length as usize - 1]))
 }
-unsafe fn window(hwnd: HWND) -> Option<AppWindow> {
-    inspect_window(hwnd, true)
-}
 unsafe fn inspect_window(hwnd: HWND, visible_only: bool) -> Option<AppWindow> {
     if !IsWindow(Some(hwnd)).as_bool() || (visible_only && !IsWindowVisible(hwnd).as_bool()) {
         return None;
@@ -152,6 +163,12 @@ unsafe fn inspect_window(hwnd: HWND, visible_only: bool) -> Option<AppWindow> {
         app_id: app_id(hwnd, pid),
         minimized: IsIconic(hwnd).as_bool(),
         hwnd: hwnd.0 as usize,
+        visible: IsWindowVisible(hwnd).as_bool(),
+        // Do not surface untitled/message/helper windows that merely share the process.
+        restorable: {
+            let style = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32;
+            style & WS_CAPTION.0 == WS_CAPTION.0 && style & WS_SYSMENU.0 != 0
+        },
     })
 }
 fn collect() -> Catalogue {
@@ -267,28 +284,67 @@ pub fn start() {
     });
 }
 fn matches(button: &DeckButton, w: &AppWindow) -> bool {
-    path_key(&button.target) == path_key(&w.path)
+    if let Some(app_id) = crate::registered_apps::id(&button.target) {
+        return w.app_id.as_deref() == Some(app_id);
+    }
+    let path_matches = path_key(
+        button
+            .application
+            .window_path
+            .as_deref()
+            .unwrap_or(&button.target),
+    ) == path_key(&w.path);
+    // Steam's client UI is hosted by steamwebhelper. Scope it to this installation's
+    // bin directory, never to arbitrary descendants (which can include running games).
+    let steam_helper = button.application.window_path.is_none()
+        && steam_client(button)
+        && std::path::Path::new(&path_key(&w.path))
+            .file_name()
+            .is_some_and(|n| n == "steamwebhelper.exe")
+        && std::path::Path::new(&path_key(&w.path)).starts_with(
+            std::path::Path::new(&path_key(&button.target))
+                .parent()
+                .unwrap()
+                .join("bin"),
+        )
+        && w.app_id
+            .as_deref()
+            .is_none_or(|id| id == "Valve.Steam.Client");
+    (path_matches || steam_helper)
         && button
             .application
             .app_id
             .as_ref()
             .is_none_or(|id| w.app_id.as_ref() == Some(id))
 }
-fn identity_needed(button: &DeckButton, windows: &[AppWindow]) -> bool {
-    let name = std::path::Path::new(&button.target)
+fn steam_client(button: &DeckButton) -> bool {
+    std::path::Path::new(&path_key(&button.target))
+        .file_name()
+        .is_some_and(|n| n == "steam.exe")
+        && button
+            .application
+            .arguments
+            .as_deref()
+            .is_none_or(|a| a.trim().is_empty())
+}
+fn shared_host(button: &DeckButton) -> bool {
+    let path = path_key(&button.target);
+    let name = std::path::Path::new(&path)
         .file_name()
         .unwrap_or_default()
-        .to_string_lossy()
-        .to_lowercase();
+        .to_string_lossy();
+    [
+        "chrome.exe",
+        "msedge.exe",
+        "brave.exe",
+        "firefox.exe",
+        "applicationframehost.exe",
+    ]
+    .contains(&name.as_ref())
+}
+fn identity_needed(button: &DeckButton, windows: &[AppWindow]) -> bool {
     button.application.app_id.is_none()
-        && [
-            "chrome.exe",
-            "msedge.exe",
-            "brave.exe",
-            "firefox.exe",
-            "applicationframehost.exe",
-        ]
-        .contains(&name.as_str())
+        && shared_host(button)
         && windows.iter().any(|w| w.app_id.is_some())
 }
 #[derive(Serialize)]
@@ -318,8 +374,6 @@ fn status(button: &DeckButton, data: &Catalogue, active: Option<&str>) -> Applic
         "running"
     } else if data.hidden_windows.iter().any(|w| matches(button, w)) {
         "background"
-    } else if button.application.app_id.is_some() {
-        "unavailable"
     } else if data.processes.contains(&path_key(&button.target)) {
         "background"
     } else {
@@ -343,6 +397,53 @@ fn configured(app: &tauri::AppHandle) -> Result<Vec<DeckButton>, String> {
         .map(|p| p.buttons.clone())
         .unwrap_or_default())
 }
+fn folder_key(path: &str) -> String {
+    path_key(path).trim_end_matches('\\').to_string()
+}
+fn open_folders() -> Vec<(String, bool)> {
+    use windows::{
+        core::Interface,
+        Win32::{
+            System::Variant::VARIANT,
+            UI::Shell::{IShellWindows, IWebBrowserApp, ShellWindows},
+        },
+    };
+    unsafe {
+        if CoInitializeEx(None, COINIT_APARTMENTTHREADED).is_err() {
+            return vec![];
+        }
+        let result = (|| {
+            let shell: IShellWindows =
+                CoCreateInstance(&ShellWindows, None, CLSCTX_LOCAL_SERVER).ok()?;
+            let mut folders = vec![];
+            for index in 0..shell.Count().ok()?.min(256) {
+                let Ok(dispatch) = shell.Item(&VARIANT::from(index)) else {
+                    continue;
+                };
+                let Ok(browser) = dispatch.cast::<IWebBrowserApp>() else {
+                    continue;
+                };
+                let Ok(location) = browser.LocationURL() else {
+                    continue;
+                };
+                let Ok(url) = url::Url::parse(&location.to_string()) else {
+                    continue;
+                };
+                let Ok(path) = url.to_file_path() else {
+                    continue;
+                };
+                let minimized = browser
+                    .HWND()
+                    .is_ok_and(|h| IsIconic(HWND(h.0 as _)).as_bool());
+                folders.push((folder_key(&path.to_string_lossy()), minimized));
+            }
+            Some(folders)
+        })()
+        .unwrap_or_default();
+        CoUninitialize();
+        result
+    }
+}
 #[tauri::command]
 pub async fn applications_snapshot(app: tauri::AppHandle) -> Result<Vec<ApplicationState>, String> {
     if app.get_window("main").is_none_or(|window| {
@@ -351,16 +452,42 @@ pub async fn applications_snapshot(app: tauri::AppHandle) -> Result<Vec<Applicat
         return Ok(vec![]);
     }
     let buttons = configured(&app)?;
-    if !buttons.iter().any(|b| b.kind == ActionKind::Application) {
+    if !buttons
+        .iter()
+        .any(|b| matches!(b.kind, ActionKind::Application | ActionKind::Folder))
+    {
         return Ok(vec![]);
     }
     tauri::async_runtime::spawn_blocking(move || {
         let data = catalogue(false);
         let active = unsafe { foreground_token() };
+        let folders = if buttons.iter().any(|b| b.kind == ActionKind::Folder) {
+            open_folders()
+        } else {
+            vec![]
+        };
         buttons
             .iter()
-            .filter(|b| b.kind == ActionKind::Application)
-            .map(|b| status(&canonical_button(b), &data, active.as_deref()))
+            .filter(|b| matches!(b.kind, ActionKind::Application | ActionKind::Folder))
+            .map(|b| {
+                if b.kind == ActionKind::Application {
+                    return status(&canonical_button(b), &data, active.as_deref());
+                }
+                let key = folder_key(&b.target);
+                let found: Vec<_> = folders.iter().filter(|(path, _)| *path == key).collect();
+                let state = if found.is_empty() {
+                    "closed"
+                } else if found.iter().all(|(_, minimized)| *minimized) {
+                    "minimized"
+                } else {
+                    "running"
+                };
+                ApplicationState {
+                    button_id: b.id.clone(),
+                    state: state.into(),
+                    count: found.len(),
+                }
+            })
             .collect()
     })
     .await
@@ -376,6 +503,58 @@ pub async fn application_windows() -> Result<Vec<AppWindow>, String> {
 pub struct Outcome {
     pub message: String,
     pub windows: Vec<AppWindow>,
+}
+fn activation_windows(button: &DeckButton, data: &Catalogue) -> Vec<AppWindow> {
+    // The Steam client may expose an auxiliary titled "Sem título" as a normal
+    // top-level window. Search identified client windows across BOTH catalogues
+    // before considering visibility, so that helper cannot displace the tray UI.
+    if steam_client(button)
+        && button
+            .application
+            .app_id
+            .as_deref()
+            .is_none_or(|id| id == "Valve.Steam.Client")
+    {
+        let mut clients: Vec<_> = data
+            .windows
+            .iter()
+            .chain(data.hidden_windows.iter())
+            .filter(|w| {
+                matches(button, w)
+                    && w.app_id.as_deref() == Some("Valve.Steam.Client")
+                    && (w.visible || w.restorable)
+            })
+            .cloned()
+            .collect();
+        // Title is only a tie-breaker AFTER path + installation + app identity
+        // verification. Never use a title to identify an unrelated process.
+        clients.sort_by_key(|w| {
+            (
+                w.title.trim() != "Steam",
+                !w.visible,
+                w.minimized,
+                w.token.clone(),
+            )
+        });
+        clients.truncate(1);
+        // No identified main: let execute use the original Steam launch command.
+        return clients;
+    }
+    let mut windows: Vec<_> = data
+        .windows
+        .iter()
+        .filter(|w| matches(button, w))
+        .cloned()
+        .collect();
+    if windows.is_empty() && button.application.mode != ApplicationMode::Launch {
+        windows = data
+            .hidden_windows
+            .iter()
+            .filter(|w| w.restorable && matches(button, w))
+            .cloned()
+            .collect();
+    }
+    windows
 }
 fn outcome(message: &str) -> Outcome {
     Outcome {
@@ -397,36 +576,36 @@ pub fn execute(button: &DeckButton, selected: Option<String>) -> Result<Outcome,
     }
     let identity = key(button);
     let data = catalogue(true);
-    let windows: Vec<_> = data
-        .windows
-        .iter()
-        .filter(|w| matches(button, w))
-        .cloned()
-        .collect();
+    let windows = activation_windows(button, &data);
     let waiting = runtime()
         .pending
         .lock()
         .unwrap()
         .get(&identity)
         .is_some_and(|time| time.elapsed() < Duration::from_secs(12));
-    if windows.is_empty() && waiting {
+    let has_visible_window = windows.iter().any(|window| window.visible);
+    // An old window binding may no longer match (browser profile IDs can change).
+    // A visible window from the launcher process proves startup has completed,
+    // even if it is not safe to select it for activation.
+    let started = data
+        .windows
+        .iter()
+        .any(|window| path_key(&window.path) == path_key(&button.target));
+    if !has_visible_window && !started && waiting {
         return Ok(outcome(
             "O aplicativo ainda está iniciando. Aguarde alguns segundos.",
         ));
     }
-    if !windows.is_empty() {
+    if has_visible_window || started {
         runtime().pending.lock().unwrap().remove(&identity);
     }
     let launch = button.application.mode == ApplicationMode::Launch;
-    if launch || windows.is_empty() {
+    // A tray-hidden window is not a minimized window. Frameworks such as WPF
+    // keep their own visibility state: forcing SW_RESTORE exposes an empty HWND.
+    // Use the original activation command and let the application restore itself.
+    if launch || !has_visible_window || (selected.is_none() && identity_needed(button, &windows)) {
         if selected.is_some() {
             return Err("Essa janela foi fechada. Clique novamente no botão.".into());
-        }
-        if !launch && button.application.app_id.is_some() {
-            return Err("Nenhuma janela dessa identidade foi encontrada. Abra o aplicativo pelo atalho do Windows e tente novamente.".into());
-        }
-        if !launch && data.processes.contains(&path_key(&button.target)) {
-            return Err("O aplicativo está em execução, mas não tem uma janela disponível. Abra pela bandeja ou use Sempre executar nas opções do botão.".into());
         }
         crate::actions::execute(button)?;
         let mut pending = runtime().pending.lock().unwrap();
@@ -435,25 +614,26 @@ pub fn execute(button: &DeckButton, selected: Option<String>) -> Result<Outcome,
         return Ok(outcome("Abrindo aplicativo"));
     }
     let selected_explicitly = selected.is_some();
-    if selected.is_none() && (windows.len() > 1 || identity_needed(button, &windows)) {
-        return Ok(Outcome {
-            message: "Escolha a janela que deseja trazer à frente".into(),
-            windows,
-        });
-    }
     let chosen = if let Some(token) = selected {
         windows
             .into_iter()
             .find(|w| w.token == token)
             .ok_or("Essa janela mudou ou foi fechada. Clique novamente no botão.")?
     } else {
-        windows[0].clone()
+        // EnumWindows supplies Z order. Prefer the window active before the Deck
+        // click, then the foremost visible window belonging to this application.
+        let active = unsafe { foreground_token() };
+        windows
+            .iter()
+            .find(|window| Some(window.token.as_str()) == active.as_deref())
+            .unwrap_or(&windows[0])
+            .clone()
     };
     unsafe {
         let hwnd = HWND(chosen.hwnd as _);
         // Revalidate HWND + PID + process creation + path + app identity immediately.
         let com = CoInitializeEx(None, COINIT_MULTITHREADED).is_ok();
-        let current = window(hwnd);
+        let current = inspect_window(hwnd, chosen.visible);
         if com {
             CoUninitialize();
         }
@@ -462,6 +642,7 @@ pub fn execute(button: &DeckButton, selected: Option<String>) -> Result<Outcome,
             .ok_or("A janela não está mais disponível.")?;
         if !selected_explicitly
             && button.application.mode == ApplicationMode::Toggle
+            && current.visible
             && !current.minimized
             && foreground_token().as_deref() == Some(&current.token)
         {
@@ -469,8 +650,27 @@ pub fn execute(button: &DeckButton, selected: Option<String>) -> Result<Outcome,
             *runtime().cached.lock().unwrap() = None;
             return Ok(outcome("Aplicativo minimizado"));
         }
+        if !current.visible {
+            return Err("O aplicativo mudou de estado. Clique novamente para abri-lo.".into());
+        }
         if current.minimized {
-            let _ = ShowWindowAsync(hwnd, SW_RESTORE);
+            if !ShowWindowAsync(hwnd, SW_RESTORE).as_bool() {
+                return Err("O Windows não conseguiu restaurar a janela. Tente novamente.".into());
+            }
+            // ShowWindowAsync posts to the other process. Wait briefly on this worker,
+            // not the UI thread, before requesting focus; never report a hidden window as restored.
+            let until = Instant::now() + Duration::from_millis(500);
+            while IsWindow(Some(hwnd)).as_bool()
+                && !IsWindowVisible(hwnd).as_bool()
+                && Instant::now() < until
+            {
+                std::thread::sleep(Duration::from_millis(15));
+            }
+            if !IsWindow(Some(hwnd)).as_bool() || !IsWindowVisible(hwnd).as_bool() {
+                return Err(
+                    "O aplicativo não confirmou a restauração da janela. Tente novamente.".into(),
+                );
+            }
         }
         let focused = SetForegroundWindow(hwnd).as_bool();
         *runtime().cached.lock().unwrap() = None;
@@ -495,6 +695,225 @@ pub fn execute(button: &DeckButton, selected: Option<String>) -> Result<Outcome,
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    #[ignore = "Uses only the isolated application_fixture executable; build that example first"]
+    fn native_bound_application_reopens_and_restores_from_tray() {
+        let fixture = std::env::current_exe()
+            .unwrap()
+            .parent()
+            .unwrap()
+            .parent()
+            .unwrap()
+            .join("examples/application_fixture.exe");
+        assert!(
+            fixture.is_file(),
+            "cargo build --example application_fixture"
+        );
+        exercise_native_application(fixture, Some("DeckStudio.ApplicationFixture"), false);
+    }
+    #[test]
+    #[ignore = "Build scripts/build-wpf-tray-fixture.ps1 first; uses an isolated WPF app"]
+    fn native_wpf_tray_restores_managed_content() {
+        let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../test-results/fixtures/wpf-tray-fixture.exe");
+        assert!(fixture.is_file());
+        exercise_native_application(fixture, None, true);
+    }
+    #[test]
+    #[ignore = "Build the WPF fixture first; executes only a temporary fake msedge.exe"]
+    fn native_edge_shortcut_without_arguments_opens_despite_saved_window_identity() {
+        let dir = tempfile::tempdir().unwrap();
+        let exe = dir.path().join("msedge.exe");
+        std::fs::copy(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../test-results/fixtures/wpf-tray-fixture.exe"),
+            &exe,
+        )
+        .unwrap();
+        let mut b = button();
+        b.target = exe.to_string_lossy().into_owned();
+        b.application.mode = ApplicationMode::Toggle;
+        b.application.app_id = Some("MSEdge".into());
+        let result = execute(&b, None);
+        let ready = dir.path().join("ready.txt");
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while result.is_ok() && !ready.exists() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let opened = ready.exists();
+        if opened {
+            let data = std::fs::read_to_string(&ready).unwrap();
+            let hwnd = HWND(data.split(':').next().unwrap().parse::<usize>().unwrap() as _);
+            unsafe {
+                let _ = PostMessageW(Some(hwnd), WM_APP + 1, WPARAM(0), LPARAM(0));
+                let deadline = Instant::now() + Duration::from_secs(3);
+                while IsWindow(Some(hwnd)).as_bool() && Instant::now() < deadline {
+                    std::thread::sleep(Duration::from_millis(20));
+                }
+            }
+        }
+        assert!(
+            result.is_ok(),
+            "Ordinary browser shortcut must not require parameters: {:?}",
+            result.err()
+        );
+        assert!(opened, "The launch must actually create the fixture window");
+    }
+    fn exercise_native_application(
+        fixture: std::path::PathBuf,
+        app_id: Option<&str>,
+        managed: bool,
+    ) {
+        let dir = tempfile::tempdir().unwrap();
+        let isolated_fixture = dir.path().join("application_fixture.exe");
+        std::fs::copy(&fixture, &isolated_fixture).unwrap();
+        let ready = dir.path().join("ready.txt");
+        let mut b = button();
+        b.target = isolated_fixture.to_string_lossy().into_owned();
+        b.application.mode = ApplicationMode::Toggle;
+        b.application.app_id = app_id.map(str::to_owned);
+        b.application.arguments = Some(format!("\"{}\"", ready.display()));
+        struct Cleanup(std::path::PathBuf, String);
+        impl Drop for Cleanup {
+            fn drop(&mut self) {
+                if let Ok(data) = std::fs::read_to_string(&self.0) {
+                    let hwnd = HWND(data.split(':').next().unwrap().parse::<usize>().unwrap() as _);
+                    unsafe {
+                        let mut pid = 0;
+                        GetWindowThreadProcessId(hwnd, Some(&mut pid));
+                        if !process(pid)
+                            .is_some_and(|(path, _)| path_key(&path) == path_key(&self.1))
+                        {
+                            return;
+                        }
+                        let _ = PostMessageW(Some(hwnd), WM_APP + 1, WPARAM(0), LPARAM(0));
+                        let until = Instant::now() + Duration::from_secs(2);
+                        while IsWindow(Some(hwnd)).as_bool() && Instant::now() < until {
+                            std::thread::sleep(Duration::from_millis(10));
+                        }
+                    }
+                }
+            }
+        }
+        let _cleanup = Cleanup(ready.clone(), b.target.clone());
+        let launched = execute(&b, None);
+        assert!(
+            launched.is_ok(),
+            "closed bound app must launch: {:?}",
+            launched.err()
+        );
+        let deadline = Instant::now() + Duration::from_secs(8);
+        while !ready.exists() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(40));
+        }
+        let data = std::fs::read_to_string(&ready).unwrap();
+        let hwnd = HWND(data.split(':').next().unwrap().parse::<usize>().unwrap() as _);
+        let w = catalogue(true)
+            .windows
+            .into_iter()
+            .find(|w| w.hwnd == hwnd.0 as usize)
+            .unwrap();
+        assert!(
+            matches(&canonical_button(&b), &w),
+            "fixture must publish its window identity: {:?}",
+            w
+        );
+        execute(&b, Some(w.token)).unwrap();
+        unsafe {
+            let _ = PostMessageW(Some(hwnd), WM_CLOSE, WPARAM(0), LPARAM(0));
+        }
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while unsafe { IsWindowVisible(hwnd).as_bool() } && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(!unsafe { IsWindowVisible(hwnd).as_bool() });
+        let hidden = catalogue(true)
+            .hidden_windows
+            .into_iter()
+            .find(|w| w.hwnd == hwnd.0 as usize);
+        assert!(hidden.is_some(), "fixture must be catalogued as hidden");
+        assert!(
+            matches(&canonical_button(&b), hidden.as_ref().unwrap()),
+            "hidden fixture retains its identity: {:?}",
+            hidden
+        );
+        assert!(hidden.unwrap().restorable);
+        let restored = execute(&b, None);
+        assert!(
+            restored.is_ok(),
+            "tray app must restore: {:?}",
+            restored.err()
+        );
+        let restored = restored.unwrap();
+        assert!(
+            restored.windows.is_empty(),
+            "unexpected window chooser: {:?}",
+            restored.windows
+        );
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while !unsafe { IsWindowVisible(hwnd).as_bool() } && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(
+            unsafe { IsWindowVisible(hwnd).as_bool() },
+            "same tray window must be visible again; action: {}",
+            restored.message
+        );
+        assert_eq!(
+            std::fs::read_to_string(&ready).unwrap(),
+            data,
+            "must not launch a duplicate fixture"
+        );
+        if managed {
+            let deadline = Instant::now() + Duration::from_secs(3);
+            while std::fs::read_to_string(ready.with_extension("managed")).unwrap_or_default()
+                != "True"
+                && Instant::now() < deadline
+            {
+                std::thread::sleep(Duration::from_millis(30));
+            }
+            assert_eq!(
+                std::fs::read_to_string(ready.with_extension("managed")).unwrap(),
+                "True",
+                "native window visibility alone must not leave WPF content hidden"
+            );
+        }
+        unsafe {
+            let _ = ShowWindowAsync(hwnd, SW_MINIMIZE);
+        }
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while !unsafe { IsIconic(hwnd).as_bool() } && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(unsafe { IsIconic(hwnd).as_bool() });
+        execute(&b, None).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while unsafe { IsIconic(hwnd).as_bool() } && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(!unsafe { IsIconic(hwnd).as_bool() });
+        unsafe {
+            let _ = PostMessageW(Some(hwnd), WM_APP + 1, WPARAM(0), LPARAM(0));
+        }
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while unsafe { IsWindow(Some(hwnd)).as_bool() } && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(!unsafe { IsWindow(Some(hwnd)).as_bool() });
+        std::fs::remove_file(&ready).unwrap();
+        let reopened = execute(&b, None).unwrap();
+        assert_eq!(reopened.message, "Abrindo aplicativo");
+        let duplicate = execute(&b, None).unwrap();
+        assert!(
+            !duplicate.message.starts_with("Abrindo"),
+            "rapid click must not launch twice"
+        );
+        let deadline = Instant::now() + Duration::from_secs(8);
+        while !ready.exists() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert_ne!(std::fs::read_to_string(&ready).unwrap(), data);
+    }
     fn button() -> DeckButton {
         serde_json::from_value(serde_json::json!({"id":"app","name":"App","kind":"application","target":"C:\\Apps\\app.exe","icon":"app","color":"#ffffff","image":null})).unwrap()
     }
@@ -506,7 +925,22 @@ mod tests {
             app_id: None,
             minimized: false,
             hwnd: 10,
+            visible: true,
+            restorable: true,
         }
+    }
+    #[test]
+    fn registered_app_identity_survives_executable_version_changes() {
+        let mut b = button();
+        b.target = "shell:AppsFolder\\Example.App_abc!App".into();
+        let mut w = view();
+        w.path = "C:\\Program Files\\WindowsApps\\Example_2.0\\app.exe".into();
+        w.app_id = Some("Example.App_abc!App".into());
+        assert!(matches(&b, &w));
+        w.path = "C:\\Program Files\\WindowsApps\\Example_3.0\\app.exe".into();
+        assert!(matches(&b, &w));
+        w.app_id = Some("Example.Other_abc!App".into());
+        assert!(!matches(&b, &w));
     }
     #[test]
     fn identity_uses_full_path_and_optional_exact_app_id() {
@@ -524,6 +958,88 @@ mod tests {
         assert!(!matches(&b, &w));
     }
     #[test]
+    fn bound_helper_does_not_replace_the_original_launch_command() {
+        let mut b = button();
+        b.application.mode = ApplicationMode::Toggle;
+        b.application.window_path = Some("C:\\Apps\\bin\\ui.exe".into());
+        b.application.app_id = Some("Example.Client".into());
+        b.application.arguments = Some("--profile=work".into());
+        let mut w = view();
+        w.path = b.application.window_path.clone().unwrap();
+        w.app_id = b.application.app_id.clone();
+        assert_eq!(status(&b, &Catalogue::default(), None).state, "closed");
+        assert!(matches(&b, &w));
+        assert_eq!(b.target, "C:\\Apps\\app.exe");
+        assert_eq!(b.application.arguments.as_deref(), Some("--profile=work"));
+        w.path = "D:\\Other\\ui.exe".into();
+        assert!(!matches(&b, &w));
+    }
+    #[test]
+    fn steam_ui_is_recognized_without_binding_but_games_and_other_installs_are_not() {
+        let mut b = button();
+        b.target = "C:\\Steam\\steam.exe".into();
+        let mut w = view();
+        w.path = "C:\\Steam\\bin\\cef\\cef.win7x64\\steamwebhelper.exe".into();
+        w.app_id = Some("Valve.Steam.Client".into());
+        assert!(matches(&b, &w));
+        w.path = "D:\\Steam\\bin\\cef\\steamwebhelper.exe".into();
+        assert!(!matches(&b, &w));
+        w.path = "C:\\Steam\\steamapps\\common\\Game\\game.exe".into();
+        assert!(!matches(&b, &w));
+        w.path = "C:\\Steam\\bin\\cef\\steamwebhelper.exe".into();
+        b.application.arguments = Some("-applaunch 123".into());
+        assert!(
+            !matches(&b, &w),
+            "a game shortcut must not toggle the Steam client"
+        );
+    }
+    #[test]
+    fn steam_restores_identified_main_without_prompting_for_untitled_helper() {
+        let mut b = button();
+        b.target = "C:\\Steam\\steam.exe".into();
+        b.application.mode = ApplicationMode::Toggle;
+        let mut main = view();
+        main.title = "Steam".into();
+        main.path = "C:\\Steam\\bin\\cef\\steamwebhelper.exe".into();
+        main.app_id = Some("Valve.Steam.Client".into());
+        main.visible = false;
+        let mut helper = main.clone();
+        helper.token = "11:20:30".into();
+        helper.title = "Sem título".into();
+        helper.app_id = None;
+        let mut data = Catalogue::default();
+        data.hidden_windows = vec![helper.clone(), main.clone()];
+        let selected = activation_windows(&b, &data);
+        assert_eq!(
+            selected.len(),
+            1,
+            "no chooser for Steam and its auxiliary window"
+        );
+        assert_eq!(selected[0].token, main.token);
+        helper.visible = true;
+        data.windows = vec![helper];
+        data.hidden_windows = vec![main.clone()];
+        assert_eq!(
+            activation_windows(&b, &data)[0].token,
+            main.token,
+            "visible helper must not displace hidden main"
+        );
+        data.hidden_windows.clear();
+        assert!(
+            activation_windows(&b, &data).is_empty(),
+            "no identified main: use original launch command, not a guessed auxiliary"
+        );
+    }
+    #[test]
+    fn a_saved_browser_identity_does_not_mark_a_valid_shortcut_unavailable() {
+        let mut b = button();
+        b.target = "C:\\Browser\\chrome.exe".into();
+        b.application.app_id = Some("Chrome._crx_profile".into());
+        assert_eq!(status(&b, &Catalogue::default(), None).state, "closed");
+        b.application.arguments = Some("--profile-directory=Default --app-id=profile".into());
+        assert_eq!(status(&b, &Catalogue::default(), None).state, "closed");
+    }
+    #[test]
     fn states_distinguish_background_minimized_and_active_without_title_matching() {
         let b = button();
         let mut data = Catalogue::default();
@@ -538,7 +1054,7 @@ mod tests {
         assert_eq!(status(&b, &data, Some("10:21:40")).state, "minimized");
     }
     #[test]
-    fn shared_browser_requires_a_window_choice_without_explicit_identity() {
+    fn shared_browser_without_identity_uses_its_launch_command_instead_of_guessing_a_pwa() {
         let mut b = button();
         b.target = "C:\\Browser\\chrome.exe".into();
         let mut w = view();
@@ -560,8 +1076,8 @@ mod tests {
         assert_eq!(state.state, "background");
         assert_eq!(state.count, 0);
         b.application.app_id = Some("Other.Profile".into());
-        assert_eq!(status(&b, &data, None).state, "unavailable");
+        assert_eq!(status(&b, &data, None).state, "closed");
         data.hidden_windows.clear();
-        assert_eq!(status(&b, &data, None).state, "unavailable");
+        assert_eq!(status(&b, &data, None).state, "closed");
     }
 }

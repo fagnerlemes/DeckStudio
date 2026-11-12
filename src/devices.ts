@@ -74,6 +74,7 @@ async function native<T>(
   return invoke<T>(command, args);
 }
 export const devices = {
+  openDrive: (drive: string) => native<void>("open_storage_drive", { drive }),
   openComputer: () => native<void>("open_computer"),
   authorizeSensors: () => native<void>("authorize_sensor_access"),
   installSensorDriver: () => native<boolean>("install_sensor_driver"),
@@ -97,6 +98,7 @@ export const devices = {
   settings: (section: "display" | "bluetooth" | "sound") =>
     native<void>("open_system_settings", { section }),
   shutdown: () => native<boolean>("shutdown_computer"),
+  turnOffDisplays: () => native<void>("turn_off_displays"),
   close: (behavior: "tray" | "exit") =>
     native<void>("close_panel", { behavior }),
 };

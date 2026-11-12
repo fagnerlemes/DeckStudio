@@ -2,6 +2,66 @@
 
 Este aplicativo tem repositório próprio nesta pasta. As instruções do diretório pai específicas do TelaSync não mudam a raiz nem os arquivos do Deck Studio.
 
+## Estado atual — 1.2.0, 06/11/2026
+
+- Para empacotar ou alterar esta versão, consultar `docs/RELEASE-1.2.0.md`, `docs/VALIDATION-1.2.0.md` e `releases/1.2.0/BASE.json`. Preservar as bases 1.1.5–1.1.9 usadas pelo delta. Instalação pessoal e GitHub não foram alterados nesta entrega.
+- Shader é WebGL/GLSL em `ShaderBackground.tsx`/`shaders.ts`, separado do CSS. A aparência acompanha o perfil; movimento e lingueta são locais. Ambos os PCs precisam entender os novos campos antes da sincronização. Preservar Cancelar, fallback, pausa oculta e movimento reduzido.
+- Mixer em `audio_mixer.rs`: comandos limitados ao endpoint e identificadores exatos das sessões. Testar escrita somente na sessão silenciosa da fixture, nunca no áudio pessoal. `native-120.mjs` usa perfil isolado e não move o ponteiro físico. Captura PNG de animação de teste exige `DECK_STUDIO_CAPTURE_FRAME=1`; não a habilitar para medir tempo.
+- `rollback.rs` captura o painel antes de Store::open/migrações, verifica bases conhecidas e troca o executável por último, após dados compatíveis. Preservar cópia importável atual e pausa de sincronização. `native-rollback-120.mjs` usa somente pasta temporária e nunca inicia a versão antiga. Lingueta usa `tab_reveal.rs` (0,8 s/2 s) e largura nativa reduzida; não simular proximidade movendo o ponteiro físico.
+
+## Histórico — 1.1.9, 06/11/2026
+
+- Antes de gerar outro pacote, consultar `docs/RELEASE-1.1.9.md`, `docs/VALIDATION-1.1.9.md` e `releases/1.1.9/BASE.json`. Preservar todas as bases 1.1.8 e anteriores usadas pelo delta. Não substituir executáveis instalados em testes.
+- Geometria entre escalas: posicionar na thread da UI antes de aplicar tamanho físico. Atalho distingue cobertura real de foco em outro monitor; nunca mover o Deck ao monitor ativo apenas por restaurá-lo.
+- `arrangeLayout.ts` separa compactação sem resize de preenchimento limitado. Cadeados usam o rascunho existente. Texto de interface não selecionável, mas inputs, tarefas e webview conservam interação.
+- Preferência `lifecycle.hideTaskbar` é local e opcional, false por padrão. Não reaplicar a integração nativa a cada salvamento quando a preferência não mudou.
+- Conforme instrução do usuário de 05/11: não baixar novamente os arquivos enviados ao Drive. Conferir hash local e recibo/metadados do envio; escrita somente na unidade de streaming não prova upload concluído. Fonte atual privado é `DeckStudio-fonte-atual.7z`; consultar `maintenance/source-current-drive.json`.
+
+## Histórico — 1.1.8 Revisão 5, 05/11/2026
+
+- Correção do piscar periódico: a consulta automática usa `sync_panel/status` e o campo `pending`; apenas uma sincronização com trabalho real toma o bloqueio visual/edição e executa `tick`. Revalidar diálogos, rascunho e configuração após a consulta assíncrona. Não reintroduzir `setBusy(true)` em toda consulta a cada 5 s.
+- Versão permanece 1.1.8. Preserve as bases até Revisão 4; pacote/candidata em `output/1.1.8-rev5` e `releases/1.1.8-rev5`. Consulte `docs/RELEASE-1.1.8-REV5.md` e `docs/VALIDATION-1.1.8-REV5.md`.
+
+## Histórico — 1.1.8 Revisão 4
+
+- Revisão manual da mesma 1.1.8. Consulte `docs/RELEASE-1.1.8-REV4.md` e `docs/VALIDATION-1.1.8-REV4.md` para empacotamento e evidências. Preserve todas as bases anteriores; candidata e patch ficam em `releases/1.1.8-rev4` e `output/1.1.8-rev4`.
+- Sincronização fica em Backup e dados. Confirmações usam Dialog modal nativo sobre as Configurações, mantendo o tema; Escape fecha somente o diálogo superior e devolve foco. Toque de 2 s ativa Organizar em atalhos e áreas livres/cabeçalhos dos widgets; controles internos e menu nativo de Arquivos conservam seus gestos.
+
+## Histórico — 1.1.8 Revisão 3
+
+- Sincronização opcional por pasta local, com ambientes Casa/Trabalho, em `src-tauri/src/sync.rs` e `SyncSettings.tsx`. Consulte `docs/SINCRONIZACAO.md` para contrato e limites. Esquema do painel continua 18; preferências e revisão-base da sincronização são locais e separadas do backup manual.
+- Cada instalação escreve um head próprio; ancestralidade detecta conflitos sem escolher por relógio. Receber/resolver preserva recuperação; journal local completa gravações interrompidas antes do carregamento. I/O da pasta roda fora do lock de AppState; commit verifica o snapshot original. Não sincronizar dados de hardware, logins ou preferências de inicialização.
+- Preservar bases `releases/1.1.8` e `releases/1.1.8-rev2`. Pacote novo em `output/1.1.8-rev3`, com candidata em `releases/1.1.8-rev3`. Sem publicação GitHub ou instalação real automática.
+
+## Histórico — 1.1.8 Revisão 2
+
+- A correção atual permanece 1.1.8, identificada na interface como Revisão 2. Pacote/candidata em output/1.1.8-rev2 e releases/1.1.8-rev2; preservar releases/1.1.8 como base exata já instalada. Scripts build/test-patch-1.1.8-rev2 aceitam 1.1.5–1.1.8 original por hash. Consulte docs/RELEASE-1.1.8-REV2.md.
+- Atalhos têm alças de resize no Organizar, dois tamanhos quadrados (3 ou 1,5), compacto somente ícone com nome acessível. Toque de 2,5 s ativa Organizar; movimento/segundo dedo/cancelamento interrompem; toque curto continua abrindo. Não confundir com toque de 2 s do menu nativo de Arquivos.
+- fitCanvasViewport mantém escala uniforme e transforma folgas laterais em colunas úteis (até 48), sem persistir mudanças durante resize da janela. A região transformada não gera rolagem externa. Validação de inclusão usa a área visível calculada sobre a página-base, não a área temporária do widget recém-adicionado. Testes físicos no monitor do usuário permanecem separados dos testes de navegador.
+
+## Histórico — 1.1.8 original
+
+- Patch em output/1.1.8 para as bases exatas 1.1.5, 1.1.6 e 1.1.7. Consulte docs/RELEASE-1.1.8.md e docs/VALIDATION-1.1.8.md. Instalação real e GitHub preservados nesta entrega.
+- Esquema 18 aceita meias células sem mudar coordenadas antigas: atalhos 3 × 3 ou 1,5 × 1,5; dimensões de widgets continuam inteiras. Compacto permanece compacto até ação explícita. gridRows opcional amplia de 13 para 15 linhas sem rearranjar. Backup exato da base 17 preservado.
+- Arquivos usa FolderLocation/FolderStartup por aba; raízes legadas permanecem favoritas. Navegar não cadastra novas abas. Exportação por mouse usa CF_HDROP/OLE, apenas cópia; toque de dois segundos mantém o menu nativo. Não adicionar integração com avatar.
+- Atalho verifica a janela em primeiro plano: atrás -> trazer; ativo -> recolher; lingueta -> restaurar. Ao ocultar, métricas/hardware conservam o último snapshot enquanto pausam consultas; primeiro intervalo dos contadores usa o cache.
+- O usuário confirmou arraste de exemplo à Área de Trabalho, mas a fixture receptora automatizada não concluiu. Ele pediu parar os testes de arraste que usam o ponteiro. scripts/native-118.mjs requer --interactive e uma janela de teste combinada com o usuário; não o rode automaticamente.
+- Tela definitiva: o usuário testou 1.1.8 e autorizou a revisão de escala/área útil acima; preservar proporções e layout. Monitor portátil físico ainda não validado nesta revisão.
+- Atualizar o mesmo ZIP privado de fontes no Drive e registrar leitura de volta em maintenance/source-current-drive.json.
+
+## Histórico — 1.1.7 local, 03/11/2026
+
+- Patch manual para as bases exatas 1.1.5 e 1.1.6, em output/1.1.7. Consulte docs/RELEASE-1.1.7.md e docs/VALIDATION-1.1.7.md ao empacotar ou revisar abertura de atalhos. Sem instalar na máquina real nem publicar GitHub nesta entrega.
+- Identificação de janela nunca é requisito para abrir um executável válido. Não reintroduzir can_launch_identity exigindo argumentos por haver appId de navegador. Novos atalhos usam activate; preferências existentes são preservadas. Lançamento passa por ShellExecuteExW com argumentos/diretório originais, sem acrescentar perfil ou flags de navegador.
+- Backup atual dos fontes no Drive: arquivo 1WPg5D2yNp4hmRENDzJjmvp1hepbRlthL. Consulte maintenance/source-current-drive.json antes de afirmar envio confirmado.
+
+## Histórico — 1.1.6 local, 03/11/2026
+
+- Patch exclusivo sobre a **1.1.5 oficial** em `output/1.1.6`; candidata/base em `releases/1.1.6`. Consulte `docs/RELEASE-1.1.6.md` para hashes e compatibilidade, e `docs/VALIDATION-1.1.6.md` para evidências e limites. Sem publicação GitHub ou instalação real nesta geração.
+- Bandeja oculta exige ativação pelo comando original do app; `SW_RESTORE` fica para janela visível minimizada. Regressão WPF em `scripts/build-wpf-tray-fixture.ps1` e `applications::tests::native_wpf_tray_restores_managed_content`. Não reintroduzir exposição direta de HWND oculto.
+- Jogos mínimo 3 × 3/máximo 4 × 5; relógio 8 × 4 mostra hora sem segundos, calendário e clima. Esquema de dados preservado.
+- A 1.1.5 foi copiada ao Drive, com sete arquivos verificados, na pasta `17YaomiNBPJns_LkzlS8omUA0_7saI1O9`. Fontes atuais ficam na pasta `Código-fonte atual`, ID `1Cvyzst2tXfS_E1otq9CajGA1xv9pHY5c`; verificar o recibo de manutenção antes de declarar uma nova cópia enviada.
+
 ## Patch Fix 2 sobre 1.1.4 Fix 1 — gerado localmente em 01/11/2026
 
 - Mantida **1.1.4**, rótulo **v1.1.4 · Fix 2**. Usuário autorizou menu Windows em Arquivos, toque de 2 s e seletor de saída no lugar do mute de reprodução. Pacote local em `output/1.1.4-fix2`, base em `releases/1.1.4-fix2`; sem instalar automaticamente nem publicar/copiar para GitHub/Drive nesta geração.

@@ -1,4 +1,7 @@
+import ControlCenter from "./ControlCenter";
 import Select from "./Select";
+import StorageWidget from "./StorageWidget";
+export { StorageDriveChoice } from "./StorageWidget";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   CircuitBoard,
@@ -130,8 +133,8 @@ export const widgetCatalog = {
     color: "#6cdbb8",
   },
   calendar: {
-    name: "Relógio e calendário",
-    detail: "Hora local, data e navegação pelos meses",
+    name: "Relógio, calendário e clima",
+    detail: "Hora local, calendário e clima da sua cidade",
     icon: CalendarDays,
     color: "#91bbff",
   },
@@ -168,7 +171,7 @@ export function WidgetPicker({
   existingKinds: WidgetKind[];
 }) {
   return (
-    <Dialog title="Adicionar widget" close={close}>
+    <Dialog title="Adicionar widget" className="widget-picker" close={close}>
       <p className="widget-intro">
         Escolha o que faz parte desta página. Você pode mover ou remover os
         widgets em Organizar.
@@ -235,11 +238,11 @@ function ClockCalendar({
   useEffect(() => {
     const node = face.current!;
     const observer = new ResizeObserver(() =>
-      setSeconds(node.clientWidth >= 350),
+      setSeconds(!showWeather && node.clientWidth >= 350),
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, []);
+  }, [showWeather]);
   const [now, setNow] = useState(() => new Date());
   const [month, setMonth] = useState(
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
@@ -939,25 +942,11 @@ export function WidgetCard({
   busy: boolean;
 }) {
   const { name, icon: WidgetIcon, color } = widgetCatalog[widget.kind];
-  const [openingComputer, setOpeningComputer] = useState(false);
   const [lightingOptions, setLightingOptions] = useState(false);
   const [gamesOptions, setGamesOptions] = useState(false);
   const [folderOptions, setFolderOptions] = useState(false);
-  const [openError, setOpenError] = useState("");
   const compactNetwork =
     widget.kind === "network" && gridWidth <= 5 && gridHeight <= 3;
-  async function openComputer() {
-    if (organizing || busy || openingComputer) return;
-    setOpeningComputer(true);
-    setOpenError("");
-    try {
-      await devices.openComputer();
-    } catch (e) {
-      setOpenError(String(e));
-    } finally {
-      setOpeningComputer(false);
-    }
-  }
   return (
     <article
       className={`widget-card widget-${widget.kind} ${compactNetwork ? "network-compact" : ""} ${widget.kind === "network" && gridWidth >= 4 && gridWidth <= 5 && gridHeight >= 4 ? "network-sidecharts" : ""} ${widget.kind === "media" && gridWidth <= 4 && gridHeight <= 4 ? "media-mini" : ""} ${widget.kind === "storage" && gridHeight <= 3 ? "storage-compact" : ""}`}
@@ -969,21 +958,16 @@ export function WidgetCard({
       }
       aria-label={name}
     >
-      {widget.kind === "storage" && (
-        <button
-          className="storage-open"
-          aria-label="Abrir Este Computador"
-          title="Abrir Este Computador"
-          disabled={organizing || busy || openingComputer}
-          onClick={() => void openComputer()}
-        />
-      )}
       {widget.kind !== "folders" && (
         <header className="widget-header">
           <h2>
-            <span className="widget-icon">
-              <WidgetIcon size={28} />
-            </span>
+            {widget.kind === "controls" ? (
+              <ControlCenter state={state} disabled={organizing || busy} />
+            ) : (
+              <span className="widget-icon">
+                <WidgetIcon size={28} />
+              </span>
+            )}
             {name}
           </h2>
           {widget.kind === "network" && !compactNetwork && (
@@ -1061,7 +1045,7 @@ export function WidgetCard({
         <NetworkWidget state={state} />
       ) : widget.kind === "calendar" ? (
         <ClockCalendar
-          compact={gridWidth < 9}
+          compact={gridWidth < 8}
           showWeather={weatherFits(gridWidth, gridHeight)}
           widget={widget}
           change={change}
@@ -1077,14 +1061,15 @@ export function WidgetCard({
       ) : widget.kind === "cputemp" || widget.kind === "gputemp" ? (
         <TemperatureWidget kind={widget.kind} state={state} />
       ) : widget.kind === "storage" ? (
-        <StorageWidget widget={widget} state={state} />
+        <StorageWidget
+          gridWidth={gridWidth}
+          gridHeight={gridHeight}
+          widget={widget}
+          state={state}
+          disabled={organizing || busy}
+        />
       ) : (
         <Metric kind={widget.kind} state={state} />
-      )}
-      {openError && (
-        <p className="widget-error storage-open-error" role="alert">
-          {openError}
-        </p>
       )}
     </article>
   );
@@ -1200,121 +1185,5 @@ function TemperatureWidget({
       )}
       {installError && <small role="alert">{installError}</small>}
     </div>
-  );
-}
-const capacity = (bytes: number) => {
-  const tb = bytes >= 1024 ** 4;
-  return `${(bytes / 1024 ** (tb ? 4 : 3)).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} ${tb ? "TiB" : "GiB"}`;
-};
-function StorageWidget({
-  widget,
-  state,
-}: {
-  widget: Widget;
-  state: DeviceState;
-}) {
-  const fresh = state.hardware && Date.now() - state.hardware.sampledAt < 15000;
-  const drives = fresh ? state.hardware?.drives || [] : [];
-  const selected = widget.drive
-    ? drives.find((d) => d.id === widget.drive)
-    : drives.find((d) => d.id === "C:\\") || drives[0];
-  const used = selected ? selected.totalBytes - selected.freeBytes : 0;
-  const percent =
-    selected && selected.totalBytes > 0
-      ? Math.round((used / selected.totalBytes) * 100)
-      : null;
-  return (
-    <div className="storage-widget">
-      {selected ? (
-        <div className="storage-summary">
-          <div
-            className="storage-gauge"
-            role="meter"
-            aria-label="Espaço utilizado"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percent ?? undefined}
-          >
-            <svg viewBox="0 0 100 100" aria-hidden="true">
-              <circle cx="50" cy="50" r="42" className="gauge-track" />
-              <circle
-                cx="50"
-                cy="50"
-                r="42"
-                className="gauge-value"
-                pathLength="100"
-                strokeDasharray={`${percent ?? 0} 100`}
-              />
-            </svg>
-            <strong>{percent ?? "—"}%</strong>
-          </div>
-          <div>
-            <div className="storage-value">
-              {capacity(selected.freeBytes)} <small>livres</small>
-            </div>
-            <div className="storage-details">
-              <span>{capacity(used)} usados</span>
-              <span>de {capacity(selected.totalBytes)} no total</span>
-            </div>
-          </div>
-        </div>
-      ) : (
-        <p className="sensor-detail">
-          {!desktop
-            ? "Unidades disponíveis no aplicativo Windows."
-            : widget.drive
-              ? "Unidade desconectada ou indisponível."
-              : "Aguardando as unidades locais…"}
-        </p>
-      )}
-    </div>
-  );
-}
-
-export function StorageDriveChoice({
-  widget,
-  state,
-  change,
-  busy,
-}: {
-  widget: Widget;
-  state: DeviceState;
-  change: (w: Widget) => Promise<boolean>;
-  busy: boolean;
-}) {
-  const fresh = state.hardware && Date.now() - state.hardware.sampledAt < 15000;
-  const drives = fresh ? state.hardware?.drives || [] : [];
-  const selected = widget.drive
-    ? drives.find((d) => d.id === widget.drive)
-    : drives.find((d) => d.id === "C:\\") || drives[0];
-  return (
-    <label className="storage-drive-choice">
-      Unidade de armazenamento
-      <Select
-        className="drive-select"
-        aria-label="Unidade de armazenamento"
-        value={widget.drive || ""}
-        disabled={busy}
-        onChange={(e) =>
-          void change({ ...widget, drive: e.target.value || null })
-        }
-      >
-        <option value="">
-          Automático{selected && !widget.drive ? ` · ${selected.id}` : ""}
-        </option>
-        {drives.map((d) => (
-          <option key={d.id} value={d.id}>
-            {d.id} {d.name}
-          </option>
-        ))}
-        {widget.drive && !drives.some((d) => d.id === widget.drive) && (
-          <option value={widget.drive}>{widget.drive} · indisponível</option>
-        )}
-      </Select>
-      <span className="field-hint">
-        Automático usa C: ou a primeira unidade disponível. A escolha fica salva
-        neste widget.
-      </span>
-    </label>
   );
 }

@@ -36,6 +36,8 @@ pub struct Profile {
 #[derive(Clone, Serialize, Deserialize, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct Page {
+    #[serde(default, rename = "gridRows")]
+    pub grid_rows: Option<u32>,
     pub id: String,
     pub name: String,
     pub buttons: Vec<DeckButton>,
@@ -49,10 +51,10 @@ pub struct Page {
 #[derive(Clone, Serialize, Deserialize, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct GridRect {
-    pub x: u32,
-    pub y: u32,
-    pub w: u32,
-    pub h: u32,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
 }
 #[derive(Clone, Serialize, Deserialize, Debug, Default)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -60,6 +62,45 @@ pub struct Lifecycle {
     pub close_behavior: CloseBehavior,
     pub autostart: bool,
     pub start_minimized: bool,
+    #[serde(default)]
+    pub hide_taskbar: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub motion: Option<Motion>,
+}
+#[derive(Clone, Serialize, Deserialize, Debug)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Motion {
+    pub level: String,
+    pub speed: u32,
+    pub tab_size: u32,
+    pub tab_position: u32,
+    pub tab_opacity: u32,
+    #[serde(default = "default_duration")]
+    pub duration_ms: u32,
+    #[serde(default = "default_true")]
+    pub animate_restore: bool,
+    #[serde(default = "default_true")]
+    pub overlays: bool,
+}
+impl Default for Motion {
+    fn default() -> Self {
+        Self {
+            level: "subtle".into(),
+            speed: 100,
+            tab_size: 100,
+            tab_position: 50,
+            tab_opacity: 95,
+            duration_ms: 450,
+            animate_restore: true,
+            overlays: true,
+        }
+    }
+}
+fn default_duration() -> u32 {
+    450
+}
+fn default_true() -> bool {
+    true
 }
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, Default, PartialEq)]
 #[serde(rename_all = "lowercase")]
@@ -72,6 +113,8 @@ pub enum CloseBehavior {
 #[derive(Clone, Serialize, Deserialize, Debug)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Widget {
+    #[serde(default)]
+    pub folder_favorites: Vec<String>,
     #[serde(default)]
     pub folder_tabs: Vec<FolderTab>,
     #[serde(default)]
@@ -91,6 +134,8 @@ pub struct Widget {
     pub source: Option<String>,
     #[serde(default)]
     pub drive: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub drives: Vec<String>,
     #[serde(default)]
     pub media_mode: MediaMode,
     #[serde(default)]
@@ -106,8 +151,26 @@ pub enum FolderView {
 #[derive(Clone, Serialize, Deserialize, Debug)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct FolderTab {
+    #[serde(default)]
+    pub location: Option<FolderLocation>,
+    #[serde(default)]
+    pub startup: FolderStartup,
     pub id: String,
     pub source: Option<String>,
+}
+#[derive(Clone, Serialize, Deserialize, Debug)]
+#[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
+pub enum FolderLocation {
+    Computer,
+    Folder { path: String },
+}
+#[derive(Clone, Serialize, Deserialize, Debug, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum FolderStartup {
+    #[default]
+    Favorite,
+    Computer,
+    Last,
 }
 #[derive(Clone, Serialize, Deserialize, Debug)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -202,6 +265,9 @@ pub struct ApplicationOptions {
     pub mode: ApplicationMode,
     #[serde(default)]
     pub app_id: Option<String>,
+    /// Executable owning the window, distinct from the original launch target.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub window_path: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub arguments: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -242,6 +308,8 @@ pub struct Appearance {
     pub background_highlight: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub background_css: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shader: Option<ShaderSettings>,
     pub tile_size: u32,
     pub gap: u32,
     #[serde(default = "default_background")]
@@ -250,6 +318,15 @@ pub struct Appearance {
     pub glow: u32,
     #[serde(default = "default_blur")]
     pub blur: u32,
+}
+#[derive(Clone, Serialize, Deserialize, Debug)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ShaderSettings {
+    pub preset: String,
+    pub code: String,
+    pub speed: u32,
+    pub scale: u32,
+    pub quality: u32,
 }
 fn default_background() -> String {
     "#385bff".into()
@@ -347,9 +424,9 @@ pub fn upgrade(config: &mut Config) {
                 for widget in &page.widgets {
                     if widget.kind == WidgetKind::Media {
                         if let Some(rect) = page.layout.get_mut(&widget.id) {
-                            if rect.w == 8 && rect.h == 4 {
-                                rect.w = 6;
-                                rect.h = 3;
+                            if rect.w == 8.0 && rect.h == 4.0 {
+                                rect.w = 6.0;
+                                rect.h = 3.0;
                             }
                         }
                     }
@@ -357,8 +434,8 @@ pub fn upgrade(config: &mut Config) {
             }
         }
     }
-    if config.schema_version <= 16 {
-        config.schema_version = 16;
+    if config.schema_version <= 18 {
+        config.schema_version = 18;
     }
 }
 
@@ -411,6 +488,16 @@ fn validate_appearance(appearance: &Appearance) -> Result<(), String> {
     {
         return Err("Cor, intensidade ou desfoque do fundo inválido.".into());
     }
+    if let Some(s) = &appearance.shader {
+        if !["aurora", "liquid", "iridescent", "mist", "custom"].contains(&s.preset.as_str())
+            || s.code.chars().count() > 6000
+            || s.speed > 100
+            || !(50..=200).contains(&s.scale)
+            || s.quality > 2
+        {
+            return Err("Shader fora dos limites permitidos.".into());
+        }
+    }
     validate_surface(&appearance.surface)?;
     if [
         &appearance.background_secondary,
@@ -447,7 +534,7 @@ fn validate_appearance(appearance: &Appearance) -> Result<(), String> {
 }
 pub fn validate(config: &Config) -> Result<(), String> {
     crate::shortcuts::parse(&config.dock_shortcut)?;
-    if config.schema_version != 16 {
+    if config.schema_version != 18 {
         return Err("Esta configuração pertence a outra versão. Atualize o Deck Studio; seus dados foram preservados.".into());
     }
     if config.profiles.is_empty() || config.profiles.len() > 30 {
@@ -455,6 +542,17 @@ pub fn validate(config: &Config) -> Result<(), String> {
     }
     if config.monitor.as_ref().is_some_and(|s| s.len() > 256) {
         return Err("Monitor inválido.".into());
+    }
+    if let Some(m) = &config.lifecycle.motion {
+        if !["off", "subtle", "full"].contains(&m.level.as_str())
+            || !(50..=200).contains(&m.speed)
+            || !(100..=150).contains(&m.tab_size)
+            || !(50..=2000).contains(&m.duration_ms)
+            || m.tab_position > 100
+            || !(40..=100).contains(&m.tab_opacity)
+        {
+            return Err("Movimento ou lingueta fora dos limites.".into());
+        }
     }
     validate_appearance(&config.appearance)?;
     let mut ids = HashSet::new();
@@ -487,6 +585,9 @@ pub fn validate(config: &Config) -> Result<(), String> {
                 .map(|b| b.id.as_str())
                 .chain(page.widgets.iter().map(|w| w.id.as_str()))
                 .collect();
+            if page.grid_rows.is_some_and(|v| !(13..=24).contains(&v)) {
+                return Err("Altura da grade inválida.".into());
+            }
             let mut placed: Vec<&GridRect> = vec![];
             let mut locked = HashSet::new();
             for key in &page.locked {
@@ -496,17 +597,27 @@ pub fn validate(config: &Config) -> Result<(), String> {
             }
             for (id, r) in &page.layout {
                 if !item_ids.contains(id.as_str())
-                    || r.w == 0
-                    || r.h == 0
-                    || r.w > 48
-                    || r.h > 80
-                    || r.x > 48 - r.w
-                    || r.y > 80 - r.h
+                    || ![r.x, r.y, r.w, r.h]
+                        .iter()
+                        .all(|v| v.is_finite() && *v >= 0.0 && (v * 2.0).fract() == 0.0)
+                    || r.w == 0.0
+                    || r.h == 0.0
+                    || r.w > 48.0
+                    || r.h > 80.0
+                    || r.x > 48.0 - r.w
+                    || r.y > 80.0 - r.h
                 {
                     return Err("Posição fora da grade ou bloco desconhecido.".into());
                 }
-                if page.buttons.iter().any(|b| &b.id == id) && (r.w != 3 || r.h != 3) {
+                if page.buttons.iter().any(|b| &b.id == id)
+                    && !((r.w == 3.0 && r.h == 3.0) || (r.w == 1.5 && r.h == 1.5))
+                {
                     return Err("Os atalhos devem manter o formato quadrado.".into());
+                }
+                if page.widgets.iter().any(|w| &w.id == id)
+                    && (r.w.fract() != 0.0 || r.h.fract() != 0.0)
+                {
+                    return Err("Dimensão de widget inválida.".into());
                 }
                 if placed.iter().any(|b| {
                     r.x < b.x + b.w && r.x + r.w > b.x && r.y < b.y + b.h && r.y + r.h > b.y
@@ -530,7 +641,17 @@ pub fn validate(config: &Config) -> Result<(), String> {
             for widget in &page.widgets {
                 add_id(&widget.id)?;
                 validate_surface(&widget.surface)?;
-                if let Some(drive) = &widget.drive {
+                if widget.drives.len() > 26
+                    || widget
+                        .drives
+                        .iter()
+                        .collect::<std::collections::HashSet<_>>()
+                        .len()
+                        != widget.drives.len()
+                {
+                    return Err("Selecione até 26 unidades sem repetições.".into());
+                }
+                for drive in widget.drive.iter().chain(widget.drives.iter()) {
                     let b = drive.as_bytes();
                     if b.len() != 3 || !b[0].is_ascii_uppercase() || b[1] != b':' || b[2] != b'\\' {
                         return Err("Selecione uma unidade local válida.".into());
@@ -566,6 +687,12 @@ pub fn validate(config: &Config) -> Result<(), String> {
                         crate::folders::validate_path(path)?;
                     }
                 }
+                if widget.folder_favorites.len() > 30 {
+                    return Err("Limite de 30 favoritos.".into());
+                }
+                for path in &widget.folder_favorites {
+                    crate::folders::validate_path(path)?;
+                }
                 if widget.folder_tabs.len() > 3 {
                     return Err("Arquivos permite no máximo três abas.".into());
                 }
@@ -574,6 +701,9 @@ pub fn validate(config: &Config) -> Result<(), String> {
                     label(&tab.id, 80)?;
                     if !tab_ids.insert(&tab.id) {
                         return Err("Identificadores de abas repetidos.".into());
+                    }
+                    if let Some(FolderLocation::Folder { path }) = &tab.location {
+                        crate::folders::validate_path(path)?;
                     }
                     if let Some(path) = &tab.source {
                         crate::folders::validate_path(path)?;
@@ -655,7 +785,7 @@ pub fn validate(config: &Config) -> Result<(), String> {
 #[cfg(test)]
 pub fn sample() -> Config {
     Config {
-        schema_version: 16,
+        schema_version: 18,
         active_profile_id: "p".into(),
         profiles: vec![Profile {
             appearance: None,
@@ -663,6 +793,7 @@ pub fn sample() -> Config {
             name: "Design".into(),
             icon: "palette".into(),
             pages: vec![Page {
+                grid_rows: None,
                 id: "page".into(),
                 name: "Principal".into(),
                 buttons: vec![],
@@ -681,6 +812,7 @@ pub fn sample() -> Config {
             background_secondary: None,
             background_highlight: None,
             background_css: None,
+            shader: None,
             tile_size: 172,
             gap: 16,
             background: default_background(),
@@ -697,6 +829,56 @@ pub fn sample() -> Config {
 }
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn storage_drive_selection_preserves_legacy_and_roundtrips() {
+        let mut value = serde_json::to_value(super::sample()).unwrap();
+        value["profiles"][0]["pages"][0]["widgets"] = serde_json::json!([{
+            "id":"storage", "kind":"storage", "placement":"bottom", "tasks":[], "drive":"D:\\"
+        }]);
+        let legacy: super::Config = serde_json::from_value(value.clone()).unwrap();
+        super::validate(&legacy).unwrap();
+        assert!(legacy.profiles[0].pages[0].widgets[0].drives.is_empty());
+        assert!(
+            serde_json::to_value(&legacy).unwrap()["profiles"][0]["pages"][0]["widgets"][0]
+                .get("drives")
+                .is_none()
+        );
+        value["profiles"][0]["pages"][0]["widgets"][0]["drives"] =
+            serde_json::json!(["D:\\", "C:\\"]);
+        let selected: super::Config = serde_json::from_value(value.clone()).unwrap();
+        super::validate(&selected).unwrap();
+        let restored: super::Config =
+            serde_json::from_slice(&serde_json::to_vec(&selected).unwrap()).unwrap();
+        assert_eq!(
+            restored.profiles[0].pages[0].widgets[0].drives,
+            vec!["D:\\", "C:\\"]
+        );
+        for invalid in [
+            serde_json::json!(["C:\\", "C:\\"]),
+            serde_json::json!(["C:\\Users"]),
+        ] {
+            value["profiles"][0]["pages"][0]["widgets"][0]["drives"] = invalid;
+            assert!(super::validate(&serde_json::from_value(value.clone()).unwrap()).is_err());
+        }
+    }
+    #[test]
+    fn shader_and_local_motion_survive_config_roundtrip() {
+        let mut value = serde_json::to_value(super::sample()).unwrap();
+        value["appearance"]["shader"] =
+            serde_json::json!({"preset":"iridescent","code":"","speed":30,"scale":100,"quality":1});
+        value["lifecycle"]["motion"] = serde_json::json!({"level":"full","speed":120,"tabSize":130,"tabPosition":80,"tabOpacity":70});
+        let config: super::Config = serde_json::from_value(value.clone()).unwrap();
+        super::validate(&config).unwrap();
+        let restored: super::Config =
+            serde_json::from_slice(&serde_json::to_vec(&config).unwrap()).unwrap();
+        assert_eq!(restored.appearance.shader.unwrap().preset, "iridescent");
+        assert_eq!(restored.lifecycle.motion.unwrap().tab_size, 130);
+        value["lifecycle"]["motion"]["speed"] = 0.into();
+        assert!(super::validate(&serde_json::from_value(value.clone()).unwrap()).is_err());
+        value["lifecycle"].as_object_mut().unwrap().remove("motion");
+        value["appearance"]["shader"]["quality"] = 9.into();
+        assert!(super::validate(&serde_json::from_value(value).unwrap()).is_err());
+    }
     #[test]
     fn background_styles_and_css_roundtrip_with_legacy_defaults() {
         let mut value = serde_json::to_value(super::sample()).unwrap();
@@ -791,6 +973,8 @@ mod tests {
         bad.profiles[0].pages[0].widgets[0]
             .folder_tabs
             .push(FolderTab {
+                location: None,
+                startup: Default::default(),
                 id: "d".into(),
                 source: None,
             });
@@ -813,7 +997,7 @@ mod tests {
         let mut c = sample();
         c.schema_version = 99;
         assert!(validate(&c).is_err());
-        c.schema_version = 16;
+        c.schema_version = 18;
         c.active_profile_id = "missing".into();
         assert!(validate(&c).is_err());
     }

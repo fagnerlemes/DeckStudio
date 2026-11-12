@@ -68,7 +68,7 @@ test("clock shrinks to 4x4, calendar returns at 9x4, network reaches 3x3 and per
   const clock = page.locator('[data-layout-id="calendar"]');
   await page
     .getByRole("button", {
-      name: "Organizar Relógio e calendário",
+      name: "Organizar Relógio, calendário e clima",
       exact: true,
     })
     .focus();

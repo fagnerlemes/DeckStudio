@@ -54,6 +54,7 @@ export function restoreOriginalTheme(
     backgroundSecondary,
     backgroundHighlight,
     backgroundCss,
+    shader,
     ...original
   } = appearance;
   return {

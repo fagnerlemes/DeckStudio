@@ -216,7 +216,7 @@ export function ClockOptions({
             <input
               value={query}
               maxLength={100}
-              placeholder="Ex.: Curitiba"
+              placeholder="Ex.: Santiago - RS"
               autoComplete="off"
               disabled={saving}
               onChange={(e) => {

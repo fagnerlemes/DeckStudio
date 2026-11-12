@@ -46,7 +46,31 @@ fn link(path: &str) -> Result<(String, Option<String>, Option<String>), String> 
             .map_err(|e| e.to_string())?;
         let (target, args, dir) = (string(&target), string(&args), string(&dir));
         if target.is_empty() {
-            return Err("Este atalho não informa um destino local. Escolha o aplicativo no botão Adicionar botão.".into());
+            // Packaged applications have a Shell item ID list instead of a file path.
+            let pidl = shell
+                .GetIDList()
+                .map_err(|_| "Este atalho não informa um destino reconhecido.")?;
+            if pidl.is_null() {
+                return Err("Este atalho não informa um destino reconhecido.".into());
+            }
+            let name = SHGetNameFromIDList(pidl, SIGDN_DESKTOPABSOLUTEPARSING);
+            CoTaskMemFree(Some(pidl.cast()));
+            let name =
+                name.map_err(|_| "Não foi possível identificar o aplicativo deste atalho.")?;
+            let parsed = name.to_string();
+            CoTaskMemFree(Some(name.0.cast()));
+            let target = parsed
+                .ok()
+                .and_then(|name| crate::registered_apps::target_from_parsing_name(&name))
+                .ok_or(
+                    "Este atalho não aponta para um arquivo ou aplicativo registrado no Windows.",
+                )?;
+            if !args.is_empty() || !dir.is_empty() {
+                return Err(
+                    "Este atalho de aplicativo tem parâmetros que precisam de revisão.".into(),
+                );
+            }
+            return Ok((target, None, None));
         }
         Ok((
             target,
@@ -115,9 +139,10 @@ fn import(path: &str) -> Result<DeckButton, String> {
         ActionKind::Url
     } else if destination.is_dir() {
         ActionKind::Folder
-    } else if destination
-        .extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case("exe"))
+    } else if crate::registered_apps::id(&target).is_some()
+        || destination
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("exe"))
     {
         ActionKind::Application
     } else {
@@ -158,7 +183,7 @@ fn import(path: &str) -> Result<DeckButton, String> {
         image: None,
         icon_source: None,
         application: crate::model::ApplicationOptions {
-            mode: ApplicationMode::Toggle,
+            mode: ApplicationMode::Activate,
             arguments,
             working_directory,
             ..Default::default()
@@ -200,6 +225,28 @@ pub async fn import_targets(paths: Vec<String>) -> Result<Vec<Imported>, String>
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    #[ignore = "read-only local Windows shortcut probe; set DECK_TEST_APP_LINK"]
+    fn registered_app_shortcut_imports_without_launching() {
+        let path = std::env::var("DECK_TEST_APP_LINK").expect("fixture link path");
+        let before = std::fs::read(&path).unwrap();
+        let button = import(&path).unwrap();
+        assert_eq!(button.kind, ActionKind::Application);
+        assert!(
+            button.target.starts_with("shell:AppsFolder\\"),
+            "{}",
+            button.target
+        );
+        assert!(button.image.is_some(), "shortcut icon must survive import");
+        assert_eq!(std::fs::read(&path).unwrap(), before);
+        let restored: DeckButton =
+            serde_json::from_str(&serde_json::to_string(&button).unwrap()).unwrap();
+        crate::actions::validate_target(&restored, true).unwrap();
+        println!(
+            "Imported {}: {} (icon retained, source unchanged)",
+            button.name, button.target
+        );
+    }
     #[test]
     fn plain_folder_and_url_are_classified_without_launching() {
         let dir = tempfile::tempdir().unwrap();
@@ -244,6 +291,8 @@ mod tests {
         }
         let b = import(file.to_str().unwrap()).unwrap();
         assert_eq!(b.kind, ActionKind::Application);
+        assert_eq!(b.application.mode, ApplicationMode::Activate);
+        assert!(b.application.app_id.is_none());
         assert_eq!(
             b.application.arguments.as_deref(),
             Some("\"arquivo com espaços.txt\"")

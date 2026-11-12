@@ -18,7 +18,7 @@ test("free position persists, presets save and clock follows day/night without g
     .click();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: /^Relógio e calendário/ })
+    .getByRole("button", { name: /^Relógio, calendário e clima/ })
     .click();
   await expect(page.locator(".clock-face")).toHaveClass(/day/);
   const clockBox = await page.locator(".clock-face").boundingBox();
@@ -65,7 +65,7 @@ test("free position persists, presets save and clock follows day/night without g
     .getByRole("button", { name: "Configurações", exact: true })
     .click();
   await page.getByRole("button", { name: "Fundo", exact: true }).click();
-  await expect(page.locator(".theme-preset")).toHaveCount(7);
+  await expect(page.locator(".theme-preset")).toHaveCount(11);
   await page
     .getByRole("button", { name: "Aurora violeta", exact: true })
     .click();

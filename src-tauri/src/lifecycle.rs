@@ -63,6 +63,7 @@ pub fn restore(app: &tauri::AppHandle) {
         }
         let _ = w.show();
         let _ = w.unminimize();
+        let _ = crate::game_mode::leave(&w);
         let _ = w.set_focus();
     }
 }
