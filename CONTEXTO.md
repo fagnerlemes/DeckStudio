@@ -53,6 +53,6 @@ Requer Node 24, Rust/cargo e dotnet instalados.
 
 ## Regras para qualquer IA (Codex, Claude, outras)
 - **Uma IA por vez** na pasta de trabalho. Ao começar: `git status` e `git log -3` para ver o que a anterior deixou (no PowerShell desta máquina o Git não está no PATH; veja o `CLAUDE.md`, seção Ambiente).
-- Ao terminar uma entrega: commit local, atualizar "Estado atual" acima, rodar `scripts\backup-drive.ps1`.
+- Ao terminar uma entrega: commit local, atualizar "Estado atual" acima, rodar `scripts\backup-drive.ps1`. Se algo ficou pela metade, diga isso na mensagem do commit e em "Estado atual". Nunca dar push.
 - Idioma: português do Brasil. Não instalar sobre o app real, não publicar e não gerar instalador sem pedido explícito.
 - Leitura recomendada, em ordem: este arquivo, `AGENTS.md` (topo e a seção da versão em questão), `CLAUDE.md`, `docs/`.
