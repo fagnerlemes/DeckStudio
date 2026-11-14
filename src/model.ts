@@ -177,7 +177,7 @@ export function initialConfig(): Config {
   ];
   profiles[0].pages[0] = starterPage(profiles[0].pages[0]);
   return {
-    schemaVersion: 18,
+    schemaVersion: 19,
     dockShortcut: "Ctrl+Alt+D",
     activeProfileId: profiles[0].id,
     profiles,
@@ -199,16 +199,16 @@ export function initialConfig(): Config {
 }
 export function migrateConfig(config: Config): Config {
   if (
-    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].includes(
-      config.schemaVersion,
-    )
+    ![
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+    ].includes(config.schemaVersion)
   )
     throw new Error(
       "Configuração de uma versão mais recente. Seus dados foram preservados.",
     );
   const next: Config = {
     ...config,
-    schemaVersion: 18,
+    schemaVersion: 19,
     dockShortcut: config.dockShortcut ?? "Ctrl+Alt+D",
     appearance: { ...config.appearance, blur: config.appearance.blur ?? 32 },
     lifecycle: config.lifecycle || {

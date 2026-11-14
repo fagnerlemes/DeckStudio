@@ -1,0 +1,12 @@
+﻿{
+    "version":  "1.2.3",
+    "baseVersions":  [
+                         "1.2.2 (instalador completo)"
+                     ],
+    "baseSha256":  "02AF55F26FCEC781B7CAFADBCBB940FC24E45FE572EAB4B77953BBCD6D2A9A18",
+    "candidateSha256":  "A8D01270F87C5C958DF522F4E54E7A7C5C81284D7FC6ECAD2B9C9F036D15101C",
+    "uninstallerSha256":  "7671C9E0DA236C3C662E3F7FDC132830A87E2C19493A92BE6EF260A3805F69E4",
+    "patchSha256":  "A97C1D61F6A02446AF478B4991D4B6AA2A9B65808DB9A2EDFEEA20B8665C6679",
+    "patchBytes":  1381153,
+    "build":  "C:\\Users\\Fagner Lemes\\Documents\\PROJETOS - CLAUDE\\Deck Studio\\test-results\\patch123-build-1794536442638"
+}

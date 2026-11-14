@@ -32,8 +32,8 @@ export function placementGuide(
     const dimensions =
       active.kind === "button"
         ? [{ w: 1.5, h: 1.5 }]
-        : Array.from({ length: Math.floor(from.w) }, (_, i) => {
-            const w = i + 1,
+        : Array.from({ length: Math.floor(from.w * 2) }, (_, i) => {
+            const w = (i + 1) / 2,
               min = widgetMinimum(active.kind as WidgetKind, w);
             return {
               w,
@@ -46,8 +46,8 @@ export function placementGuide(
               r.w <= widgetMaximum(active.kind).w &&
               r.h <= widgetMaximum(active.kind).h,
           );
-    // Widgets snap to whole-cell origins; shortcuts can use half-cell origins.
-    const step = active.kind === "button" ? 0.5 : 1;
+    // Widgets and shortcuts both use half-cell origins (widgets since schema 19).
+    const step = 0.5;
     for (const size of dimensions)
       for (let y = 0; y <= rows - size.h; y += step)
         for (let x = 0; x <= columns - size.w; x += step) {

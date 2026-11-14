@@ -29,6 +29,7 @@ import {
   moveItem,
   resolveLayout,
   resizeEdges,
+  formatCells,
   resizeFromEdge,
   resizeWidget,
   widgetMaximum,
@@ -635,6 +636,8 @@ export default function DeckCanvas({
     const widget = page.widgets.find((w) => w.id === id);
     if (e.shiftKey) {
       const size = ["ArrowRight", "ArrowDown"].includes(e.key) ? 3 : 1.5;
+      // Shift: one cell. Shift + Ctrl: half a cell (widgets accept half-cell sizes).
+      const step = e.ctrlKey ? 0.5 : 1;
       const next = widget
         ? resizeWidget(
             layout,
@@ -644,10 +647,10 @@ export default function DeckCanvas({
               ...r,
               w:
                 r.w +
-                (e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0),
+                (e.key === "ArrowRight" ? step : e.key === "ArrowLeft" ? -step : 0),
               h:
                 r.h +
-                (e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0),
+                (e.key === "ArrowDown" ? step : e.key === "ArrowUp" ? -step : 0),
             },
             rows,
             page.locked,
@@ -945,7 +948,7 @@ export default function DeckCanvas({
                       className={`resize-feedback ${drag.valid ? "" : "blocked"}`}
                       aria-live="polite"
                     >
-                      {rect.w} × {rect.h}
+                      {formatCells(rect.w)} × {formatCells(rect.h)}
                       {!drag.valid && " · Limite ou espaço ocupado"}
                     </span>
                   )}
@@ -1135,7 +1138,7 @@ export default function DeckCanvas({
                 style={style(drag.target)}
               >
                 {drag.valid
-                  ? `Soltar · ${drag.target.w} × ${drag.target.h}`
+                  ? `Soltar · ${formatCells(drag.target.w)} × ${formatCells(drag.target.h)}`
                   : "Não cabe neste espaço"}
               </div>
             )}

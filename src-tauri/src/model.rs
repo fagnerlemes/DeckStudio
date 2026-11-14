@@ -434,8 +434,8 @@ pub fn upgrade(config: &mut Config) {
             }
         }
     }
-    if config.schema_version <= 18 {
-        config.schema_version = 18;
+    if config.schema_version <= 19 {
+        config.schema_version = 19;
     }
 }
 
@@ -534,7 +534,7 @@ fn validate_appearance(appearance: &Appearance) -> Result<(), String> {
 }
 pub fn validate(config: &Config) -> Result<(), String> {
     crate::shortcuts::parse(&config.dock_shortcut)?;
-    if config.schema_version != 18 {
+    if config.schema_version != 19 {
         return Err("Esta configuração pertence a outra versão. Atualize o Deck Studio; seus dados foram preservados.".into());
     }
     if config.profiles.is_empty() || config.profiles.len() > 30 {
@@ -614,11 +614,8 @@ pub fn validate(config: &Config) -> Result<(), String> {
                 {
                     return Err("Os atalhos devem manter o formato quadrado.".into());
                 }
-                if page.widgets.iter().any(|w| &w.id == id)
-                    && (r.w.fract() != 0.0 || r.h.fract() != 0.0)
-                {
-                    return Err("Dimensão de widget inválida.".into());
-                }
+                // Widgets may use half-cell sizes (schema 19); the shared check above
+                // already requires every coordinate and dimension to be a multiple of 0.5.
                 if placed.iter().any(|b| {
                     r.x < b.x + b.w && r.x + r.w > b.x && r.y < b.y + b.h && r.y + r.h > b.y
                 }) {
@@ -785,7 +782,7 @@ pub fn validate(config: &Config) -> Result<(), String> {
 #[cfg(test)]
 pub fn sample() -> Config {
     Config {
-        schema_version: 18,
+        schema_version: 19,
         active_profile_id: "p".into(),
         profiles: vec![Profile {
             appearance: None,
@@ -997,7 +994,7 @@ mod tests {
         let mut c = sample();
         c.schema_version = 99;
         assert!(validate(&c).is_err());
-        c.schema_version = 18;
+        c.schema_version = 19;
         c.active_profile_id = "missing".into();
         assert!(validate(&c).is_err());
     }

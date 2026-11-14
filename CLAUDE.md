@@ -1,6 +1,6 @@
 # Deck Studio — contexto para o Claude
 
-Painel/dock para Windows. Stack: **Tauri 2 (Rust, `src-tauri/`) + React 19 + TypeScript + Vite 7**. Versão atual: **1.2.2**.
+Painel/dock para Windows. Stack: **Tauri 2 (Rust, `src-tauri/`) + React 19 + TypeScript + Vite 7**. Versão atual: **1.2.3**, publicada no GitHub em 13/11/2026 (release `v1.2.3`, Latest). O código está commitado só no git local (branch `claude/1.2.2`, commit "Deck Studio 1.2.3: grade em meias celulas..."). **Nunca publique essa branch**: o `origin` deste repositório aponta para o repositório público de distribuição.
 
 ## Leia primeiro
 - `AGENTS.md`: instruções e histórico detalhado de cada versão, herdados do trabalho feito com o Codex/ChatGPT. É a principal fonte de decisões e armadilhas já conhecidas. Leia a seção do estado atual antes de alterar comportamento.
@@ -27,7 +27,36 @@ Painel/dock para Windows. Stack: **Tauri 2 (Rust, `src-tauri/`) + React 19 + Typ
 - Idioma: responder em português do Brasil.
 
 ## Não copiado do original (existe só na pasta do ChatGPT)
-`src-tauri/target` (25 GB, recompilável), `node_modules`, `dist`, `output`, `test-results`, `maintenance`, `tools` (SDK dotnet local) e **`releases/`** (bases `BASE.json` e executáveis de versões anteriores). Os scripts de patch delta (1.1.5–1.2.x) dependem de `releases/`. Copie-o de lá se for gerar um novo patch.
+`node_modules`, `dist`, `maintenance`, `tools` (SDK dotnet local) e as bases antigas de `releases/` (1.1.5 a 1.2.2 do Codex). Aqui só existem `releases/1.2.2-installer`, `1.2.3` e `1.2.3-rev2`, com os executáveis fora do git. Os scripts de patch antigos (1.1.5–1.2.2) dependem das bases do Codex, na pasta do ChatGPT; os da 1.2.3 não.
+
+## Skills do projeto (`.claude/skills/`)
+Copiadas de `G:\Meu Drive\GPT - CODEX\SKILLS` (a origem continua lá; atualize a cópia se a original mudar):
+- `emil-design-eng`: use ao criar ou revisar componentes, estados, acessibilidade, movimento e acabamento da interface do app.
+- `design-taste-frontend`: direção de arte de **páginas públicas** (site, README visual, apresentações). Não se aplica a dashboards nem às telas do app; para o app use `emil-design-eng`.
+- `reverse-engineer-anything`: só para analisar binários, pacotes e comportamento em execução (ex.: inspecionar instaladores). Código-fonte comum usa as ferramentas normais.
+- Identidade do produto, instruções do usuário e acessibilidade prevalecem sobre qualquer skill. Informe brevemente qual skill usou.
+
+## Instalador completo (sem patch)
+- `npm run package` gera o NSIS em `src-tauri/target/release/bundle/nsis/`. Exige `TAURI_SIGNING_PRIVATE_KEY` apontando para `Documents\ChatGPT\Eng Reverse\DeckStudio\maintenance\private\signing\deck-studio.key` (nunca copiar a chave) e `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` vazio.
+- Depois rode `node scripts/prepare-full-release.mjs [--notes "..."]`: confere a assinatura contra a chave pública do app e monta `output/<versão>-full/` (instalador renomeado, `.sig`, `latest.json`, `SHA256SUMS.txt`). Não publica nem instala nada.
+- Para o atualizador do app oferecer a versão, o GitHub precisa ter a release `v<versão>` com esses arquivos; só o patch não basta.
+
+## Publicar uma release (procedimento que funcionou em 13/11/2026)
+- Monte `output/<versão>-release-assets/` só com os 5 arquivos da release (instalador, `.sig`, `latest.json`, `TERCEIROS.zip` e um `SHA256SUMS.txt` que liste só eles, sem o patch).
+- O conector do GitHub **não** cria release. Use o Chrome já logado do usuário (ferramentas `claude-in-chrome`): abra `https://github.com/fagnerlemes/DeckStudio/releases/new?tag=v<versão>`, preencha título e notas e anexe os arquivos pequenos com `file_upload`. **O limite é 10 MB por chamada**, então o instalador (15 MB) o usuário arrasta sozinho (use `reveal_path` para abrir a pasta). Só publique depois de ver os 5 arquivos listados e com a autorização do usuário.
+- Depois confira de fora, sem login: `api.github.com/repos/fagnerlemes/DeckStudio/releases/latest` (campo `digest` de cada anexo contra os hashes locais), `releases/latest/download/latest.json` e o link do instalador.
+- README e CHANGELOG da `main`: o repositório guarda CRLF, então não escreva pelo conector (mudaria todas as linhas). Faça o commit na cópia `DeckStudio-publico` e o usuário envia com **Push origin** no GitHub Desktop. Publique a release **antes** de enviar o README, porque ele aponta para o instalador.
+
+## Patch (delta binário)
+- O patch só funciona sobre um `deck-studio.exe` **byte a byte igual** à base. Builds feitos aqui não são idênticos aos do Codex; use como base o executável extraído do instalador completo anterior (`7z x <instalador> deck-studio.exe`) e guarde-o em `releases/<versão>-installer/` (fora do git; só `BASE.json` entra).
+- Modelo atual (suporta mais de uma base): `scripts/build-patch-1.2.3-rev2.ps1` (gera), `scripts/test-patch-1.2.3-rev2.ps1` (testa só em `test-results`, sem tocar a instalação real) e `packaging/patch-1.2.3-rev2.nsi`. Cada base ganha seu nome de backup (`deck-studio.<versão-base>-before-<sufixo>.exe`) e sua entrada em `rollback.rs`. O `tauri build` só marca como NSIS o exe de dentro do instalador; o script troca `…_UNK` por `…_NSS` e confere que a candidata é idêntica ao exe do instalador.
+- Cada patch novo exige registrar a base em `src-tauri/src/rollback.rs` (`BASES`, `UNINSTALLERS`, `backup_suffix`) para o "Reverter última atualização" funcionar, e recompilar antes de gerar o patch.
+
+## Backup no Drive e contexto (regra permanente)
+- `CONTEXTO.md` é o resumo para recomeçar em qualquer chat (GPT ou Claude). **Ao concluir uma entrega ou mudança importante, atualize a seção "Estado atual" dele.**
+- Ao encerrar cada trabalho concluído, rode `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\backup-drive.ps1`. Ele grava **um único zip** do código atual em `G:\Meu Drive\PROGRAMAS\Deck Studio\Código-fonte atual\`, mais `CONTEXTO.md` e um `.json` com versão e hash. Exclui `node_modules`, `target`, `dist`, `output`, `releases`, `maintenance`, `.git` e chaves privadas.
+- Gravar na pasta sincronizada não prova upload. Diga ao usuário que o arquivo foi gravado e que a confirmação de nuvem é do app do Drive.
+- GitHub (`fagnerlemes/DeckStudio`) é **público e só de distribuição**: `main` tem apenas README, CHANGELOG e `docs/images`; os instaladores vão como anexos de release. **Nunca enviar o código-fonte** (nem em branch) nem forçar push. A `main` pública tem histórico separado do git local. Clone de distribuição: `Documents\PROJETOS - CLAUDE\DeckStudio-publico`. O conector do GitHub (sessões novas) edita arquivos e lê releases, mas não cria release nem apaga branch.
 
 ## Ambiente nesta máquina
-Node 24, Rust/cargo e dotnet instalados. **Git não está no PATH** (a pasta `.git` foi copiada, mas é preciso instalar o Git for Windows ou apontar o caminho para usar `git`).
+Node 24, Rust/cargo e dotnet instalados. **Git não está no PATH.** Use o Git do GitHub Desktop: `$env:Path="$env:LOCALAPPDATA\GitHubDesktop\app-3.6.11\resources\app\git\cmd;"+$env:Path` (a versão `app-*` pode mudar). Push exige login: faça pelo GitHub Desktop.

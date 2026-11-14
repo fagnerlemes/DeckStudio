@@ -60,6 +60,40 @@ fn half_cells_and_folder_locations_survive_v17_upgrade_and_reopen() {
         1.5
     );
 }
+#[cfg(test)]
+#[test]
+fn half_cell_widgets_need_schema_19_and_keep_the_v18_backup() {
+    use serde_json::json;
+    let dir = tempfile::tempdir().unwrap();
+    let mut old = serde_json::to_value(crate::model::sample()).unwrap();
+    old["schemaVersion"] = json!(18);
+    old["profiles"][0]["pages"][0]["widgets"] =
+        json!([{"id":"m","kind":"media","placement":"bottom","tasks":[]}]);
+    old["profiles"][0]["pages"][0]["layout"] = json!({"m":{"x":0,"y":0,"w":6,"h":3}});
+    let bytes = serde_json::to_vec(&old).unwrap();
+    fs::write(dir.path().join("config.json"), &bytes).unwrap();
+    let mut store = Store::open(dir.path().into()).unwrap();
+    let mut config = store.config.clone().unwrap();
+    assert_eq!(config.schema_version, 19);
+    // The exact 1.2.2 file is preserved before the first 1.2.3 write.
+    assert_eq!(
+        fs::read(dir.path().join("config.v18.backup.json")).unwrap(),
+        bytes
+    );
+    // Half-cell widget sizes are saved and reopened unchanged.
+    config.profiles[0].pages[0].layout.get_mut("m").unwrap().h = 3.5;
+    store.save(config.clone()).unwrap();
+    let reopened = Store::open(dir.path().into()).unwrap().config.unwrap();
+    assert_eq!(reopened.profiles[0].pages[0].layout["m"].h, 3.5);
+    assert!(!dir.path().join("config.v19.backup.json").exists());
+    // Anything that is not a multiple of 0,5 is still refused.
+    config.profiles[0].pages[0].layout.get_mut("m").unwrap().h = 3.3;
+    assert!(store.save(config).is_err());
+    assert_eq!(
+        Store::open(dir.path().into()).unwrap().config.unwrap().profiles[0].pages[0].layout["m"].h,
+        3.5
+    );
+}
 fn read(path: &Path) -> Result<Config, String> {
     if fs::metadata(path).map_err(|e| e.to_string())?.len() > MAX_BYTES {
         return Err("Arquivo de configuração excede 32 MB.".into());
@@ -67,14 +101,14 @@ fn read(path: &Path) -> Result<Config, String> {
     let bytes = fs::read(path).map_err(|e| e.to_string())?;
     let value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
     let version = value.get("schemaVersion").and_then(|v| v.as_u64());
-    if !matches!(version, Some(1..=18)) {
+    if !matches!(version, Some(1..=19)) {
         return Err("VERSAO: configuração de outra versão; dados preservados.".into());
     }
     let mut config: Config = serde_json::from_value(value).map_err(|e| e.to_string())?;
     upgrade(&mut config);
     validate(&config)?;
     // Keep original bytes of each prior schema, independent of the rotating backup.
-    if version != Some(18) {
+    if version != Some(19) {
         let backup = path.with_file_name(format!("config.v{}.backup.json", version.unwrap()));
         if !backup.exists() {
             atomic_write(&backup, &bytes)?;
@@ -179,7 +213,7 @@ mod tests {
         std::fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let mut store = super::Store::open(dir.path().into()).unwrap();
         let mut config = store.config.clone().unwrap();
-        assert_eq!(config.schema_version, 18);
+        assert_eq!(config.schema_version, 19);
         assert_eq!(
             std::fs::read(dir.path().join("config.v16.backup.json")).unwrap(),
             bytes
@@ -219,7 +253,7 @@ mod tests {
         std::fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let mut store = super::Store::open(dir.path().into()).unwrap();
         let mut config = store.config.clone().unwrap();
-        assert_eq!(config.schema_version, 18);
+        assert_eq!(config.schema_version, 19);
         assert_eq!(
             std::fs::read(dir.path().join("config.v15.backup.json")).unwrap(),
             bytes
@@ -279,7 +313,7 @@ mod tests {
         std::fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let mut store = super::Store::open(dir.path().into()).unwrap();
         let mut next = store.config.clone().unwrap();
-        assert_eq!(next.schema_version, 18);
+        assert_eq!(next.schema_version, 19);
         assert_eq!(
             std::fs::read(dir.path().join("config.v14.backup.json")).unwrap(),
             bytes
@@ -312,7 +346,7 @@ mod tests {
         .unwrap();
         let store = super::Store::open(dir.path().into()).unwrap();
         let next = serde_json::to_value(store.config.unwrap()).unwrap();
-        assert_eq!(next["schemaVersion"], 18);
+        assert_eq!(next["schemaVersion"], 19);
         for (key, value) in old.as_object().unwrap() {
             if key != "schemaVersion" {
                 assert_eq!(&next[key], value, "{key}");
@@ -338,7 +372,7 @@ mod tests {
         std::fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let mut store = super::Store::open(dir.path().into()).unwrap();
         let next = store.config.clone().unwrap();
-        assert_eq!(next.schema_version, 18);
+        assert_eq!(next.schema_version, 19);
         assert_eq!(next.dock_shortcut, "Ctrl+Alt+D");
         assert!(next.sidebar_collapsed);
         assert_eq!(
@@ -362,7 +396,7 @@ mod tests {
         std::fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let store = super::Store::open(dir.path().into()).unwrap();
         let config = store.config.unwrap();
-        assert_eq!(config.schema_version, 18);
+        assert_eq!(config.schema_version, 19);
         assert!(!config.sidebar_collapsed);
         assert!(config.collapse_animation);
         assert_eq!(
@@ -384,7 +418,7 @@ mod tests {
         std::fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let mut store = super::Store::open(dir.path().into()).unwrap();
         let config = store.config.clone().unwrap();
-        assert_eq!(config.schema_version, 18);
+        assert_eq!(config.schema_version, 19);
         assert_eq!(config.appearance.background, "#aabbcc");
         assert!(config.profiles[0].appearance.is_none());
         store.save(config).unwrap();
@@ -402,7 +436,7 @@ mod tests {
         let bytes = serde_json::to_vec(&old).unwrap();
         fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let upgraded = Store::open(dir.path().into()).unwrap().config.unwrap();
-        assert_eq!(upgraded.schema_version, 18);
+        assert_eq!(upgraded.schema_version, 19);
         assert_eq!(
             fs::read(dir.path().join("config.v6.backup.json")).unwrap(),
             bytes
@@ -433,7 +467,7 @@ mod tests {
         fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let mut store = Store::open(dir.path().into()).unwrap();
         let config = store.config.clone().unwrap();
-        assert_eq!(config.schema_version, 18);
+        assert_eq!(config.schema_version, 19);
         assert_eq!(config.profiles[0].name, "Design");
         assert_eq!(
             config.lifecycle.close_behavior,
@@ -451,7 +485,7 @@ mod tests {
                 .config
                 .unwrap()
                 .schema_version,
-            18
+            19
         );
     }
     #[test]
@@ -474,7 +508,7 @@ mod tests {
         fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let mut store = Store::open(dir.path().into()).unwrap();
         let config = store.config.clone().unwrap();
-        assert_eq!(config.schema_version, 18);
+        assert_eq!(config.schema_version, 19);
         assert_eq!(config.appearance.blur, 32);
         let layout = &config.profiles[0].pages[0].layout;
         assert_eq!(
@@ -575,7 +609,7 @@ mod upgrade_eight_tests {
         fs::write(dir.path().join("config.json"), &original).unwrap();
         let mut store = Store::open(dir.path().into()).unwrap();
         let mut next = store.config.clone().unwrap();
-        assert_eq!(next.schema_version, 18);
+        assert_eq!(next.schema_version, 19);
         next.appearance.theme = crate::model::Theme::Neon;
         next.appearance.surface.opacity = Some(22);
         next.profiles[0].pages[0].widgets[0].surface.blur = Some(0);
@@ -605,7 +639,7 @@ mod upgrade_eight_tests {
         fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let mut store = Store::open(dir.path().into()).unwrap();
         let mut next = store.config.clone().unwrap();
-        assert_eq!(next.schema_version, 18);
+        assert_eq!(next.schema_version, 19);
         assert!(next.profiles[0].pages[0].locked.is_empty());
         assert_eq!(next.profiles[0].pages[0].layout["b"].x, 7.0);
         next.profiles[0].pages[0].locked.push("b".into());
@@ -638,7 +672,7 @@ mod upgrade_eight_tests {
         fs::write(dir.path().join("config.json"), &bytes).unwrap();
         let mut store = Store::open(dir.path().into()).unwrap();
         let next = store.config.clone().unwrap();
-        assert_eq!(next.schema_version, 18);
+        assert_eq!(next.schema_version, 19);
         let page = &next.profiles[0].pages[0];
         assert_eq!(page.widgets.len(), 2);
         assert_eq!(page.widgets[0].kind, crate::model::WidgetKind::Cpu);
@@ -661,7 +695,7 @@ mod upgrade_eight_tests {
                 .config
                 .unwrap()
                 .schema_version,
-            18
+            19
         );
     }
 }

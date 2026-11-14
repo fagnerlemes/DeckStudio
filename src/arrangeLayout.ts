@@ -73,7 +73,7 @@ export function arrangeLayout(
   if (mode === "fill") {
     // Grow the smallest relative surfaces first; retry packing after each accepted growth.
     // Shortcuts keep the user's chosen normal/compact size. Widget limits remain authoritative.
-    for (let step = 0; step < 256; step++) {
+    for (let step = 0; step < 384; step++) {
       let grown = false;
       const widgets = page.widgets
         .filter((w) => !locked.has(w.id))
@@ -89,27 +89,31 @@ export function arrangeLayout(
           rect.w / rect.h <= original[widget.id].w / original[widget.id].h
             ? ["w", "h"]
             : ["h", "w"];
+        // Try a whole cell first, then a half cell, so narrow strips can be absorbed too.
         for (const axis of axes) {
-          const enlarged = { ...rect, [axis]: rect[axis] + 1 };
-          const min = widgetMinimum(widget.kind, enlarged.w);
-          if (
-            enlarged.w > max.w ||
-            enlarged.h > max.h ||
-            enlarged.w < min.w ||
-            enlarged.h < min.h
-          )
-            continue;
-          const packed = pack(
-            { ...next, [widget.id]: enlarged },
-            locked,
-            columns,
-            rows,
-          );
-          if (packed) {
-            next = packed;
-            grown = true;
-            break;
+          for (const step of [1, 0.5]) {
+            const enlarged = { ...rect, [axis]: rect[axis] + step };
+            const min = widgetMinimum(widget.kind, enlarged.w);
+            if (
+              enlarged.w > max.w ||
+              enlarged.h > max.h ||
+              enlarged.w < min.w ||
+              enlarged.h < min.h
+            )
+              continue;
+            const packed = pack(
+              { ...next, [widget.id]: enlarged },
+              locked,
+              columns,
+              rows,
+            );
+            if (packed) {
+              next = packed;
+              grown = true;
+              break;
+            }
           }
+          if (grown) break;
         }
         if (grown) break;
       }

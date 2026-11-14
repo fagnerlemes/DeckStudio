@@ -10,8 +10,21 @@ use std::{
 };
 use tauri::Manager;
 
-const UNINSTALLER: &str = "4C2D8278A4F6DC3D1256E9D262F145EE64B3EB082D1E263D05D6F49FEC93192C";
+// Known uninstallers: the one shipped up to the 1.2.2 patches, and the one inside the
+// complete 1.2.2 installer built with the Claude workflow (the base of the 1.2.3 patch).
+const UNINSTALLERS: &[&str] = &[
+    "4C2D8278A4F6DC3D1256E9D262F145EE64B3EB082D1E263D05D6F49FEC93192C",
+    "7671C9E0DA236C3C662E3F7FDC132830A87E2C19493A92BE6EF260A3805F69E4",
+];
+// deck-studio.exe of the complete 1.2.2 installer (12/11/2026). Its recovery copy,
+// created by the 1.2.3 patch, is named deck-studio.1.2.2-before-1.2.3.exe.
+const BASE_122_INSTALLER: &str = "02AF55F26FCEC781B7CAFADBCBB940FC24E45FE572EAB4B77953BBCD6D2A9A18";
+// First 1.2.3 build (installed through the first 1.2.3 patch on 12/11/2026). The Revision 2
+// patch keeps it as deck-studio.1.2.3-before-1.2.3-rev2.exe.
+const BASE_123_FIRST: &str = "A8D01270F87C5C958DF522F4E54E7A7C5C81284D7FC6ECAD2B9C9F036D15101C";
 const BASES: &[(&str, &str)] = &[
+    ("1.2.3", BASE_123_FIRST),
+    ("1.2.2", BASE_122_INSTALLER),
     ("1.2.2", "67F11A92702A4B9DC7DCE11E770B0389BB9E3D9037B771275F554C1F40AFA2FE"),
     ("1.2.1", "E3D06773AD681E21BDA7506FDA1B995256470AEDDAF1EC25D1A75A780CD95FE7"),
     ("1.2.1", "253BE5C976C2950AFD4D979375F6CAB35B3FC224ED6435C68869AE05B1CDA966"),
@@ -113,6 +126,16 @@ fn verified(path: &Path, expected: &str) -> Result<(), String> {
     }
     Ok(())
 }
+fn verified_uninstaller(path: &Path) -> Result<(), String> {
+    let found = hash(path)?;
+    if !UNINSTALLERS.contains(&found.as_str()) {
+        return Err(format!(
+            "Arquivo de recuperação alterado: {}",
+            path.display()
+        ));
+    }
+    Ok(())
+}
 fn canonical(path: &Path) -> Result<PathBuf, String> {
     path.canonicalize().map_err(|e| e.to_string())
 }
@@ -130,7 +153,10 @@ fn config_bytes(path: &Path) -> Result<Vec<u8>, String> {
 fn root(data: &Path, current: &str) -> PathBuf {
     data.join("update-recovery").join(current)
 }
-fn backup_suffix(version: &str) -> &str {
+// Name suffix of the recovery copy a patch leaves next to the installed executable.
+fn backup_suffix<'a>(version: &str, previous: &str) -> &'a str {
+    if previous == BASE_123_FIRST { return "1.2.3-rev2"; }
+    if previous == BASE_122_INSTALLER { return "1.2.3"; }
     if version == "1.2.2" { return "1.2.2-rev2"; }
     if version == "1.2.0" || version == "1.2.1" {
         "1.2.2"
@@ -142,7 +168,7 @@ fn previous(c: &Checkpoint) -> PathBuf {
     c.install.join(format!(
         "deck-studio.{}-before-{}.exe",
         c.version,
-        backup_suffix(&c.version)
+        backup_suffix(&c.version, &c.previous)
     ))
 }
 fn read_checkpoint(dir: &Path) -> Result<Checkpoint, String> {
@@ -169,7 +195,7 @@ fn read_checkpoint(dir: &Path) -> Result<Checkpoint, String> {
     }
     verified(&c.install.join("deck-studio.exe"), &c.current)?;
     verified(&previous(&c), &c.previous)?;
-    verified(&c.install.join("uninstall.exe"), UNINSTALLER)?;
+    verified_uninstaller(&c.install.join("uninstall.exe"))?;
     verified(&dir.join("config.before-update.json"), &c.config)?;
     config_bytes(&dir.join("config.before-update.json"))?;
     Ok(c)
@@ -191,16 +217,17 @@ fn capture_at(data: &Path, exe: &Path) -> Result<(), String> {
         return Ok(());
     }
     let Some((version, old_hash)) = BASES.iter().find(|(v, h)| {
-        hash(&install.join(format!("deck-studio.{v}-before-{}.exe", backup_suffix(v))))
+        hash(&install.join(format!("deck-studio.{v}-before-{}.exe", backup_suffix(v, h))))
             .is_ok_and(|value| value == *h)
     }) else {
         return Ok(());
     };
-    verified(&install.join("uninstall.exe"), UNINSTALLER)?;
+    verified_uninstaller(&install.join("uninstall.exe"))?;
     let bytes = config_bytes(&data.join("config.json"))?;
-    // Never call a newly created 1.2.0 panel a pre-update checkpoint.
+    // Never call a newly created 1.2.0 panel a pre-update checkpoint. Only bases older
+    // than 1.2.0 can have a panel without these features; 1.2.x panels legitimately have them.
     let value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
-    if *version != "1.2.0"
+    if version.starts_with("1.1.")
         && (value
             .pointer("/lifecycle/motion")
             .is_some_and(|v| !v.is_null())
@@ -397,25 +424,30 @@ fn apply(dir: &Path, c: &Checkpoint) -> Result<PathBuf, String> {
 fn consume_recovery_pair(c: &Checkpoint, attempt: &Path) -> Result<(), String> {
     // Keep the consumed pair with the recovery record, not in the install folder:
     // the next application of the patch must not collide with an existing backup.
+    // `None` means "any known uninstaller".
     for (source, name, expected) in [
-        (previous(c), "restored-base.exe", c.previous.as_str()),
+        (previous(c), "restored-base.exe", Some(c.previous.as_str())),
         (
             c.install.join(format!(
                 "uninstall.{}-before-{}.exe",
                 c.version,
-                backup_suffix(&c.version)
+                backup_suffix(&c.version, &c.previous)
             )),
             "restored-uninstaller.exe",
-            UNINSTALLER,
+            None,
         ),
     ] {
         if !source.exists() {
             continue;
         }
-        verified(&source, expected)?;
+        let check = |path: &Path| match expected {
+            Some(hash) => verified(path, hash),
+            None => verified_uninstaller(path),
+        };
+        check(&source)?;
         let saved = attempt.join(name);
         fs::copy(&source, &saved).map_err(|e| e.to_string())?;
-        verified(&saved, expected)?;
+        check(&saved)?;
         fs::remove_file(&source).map_err(|e| e.to_string())?;
     }
     Ok(())
@@ -707,6 +739,37 @@ mod tests {
             fs::read(c.install.join("deck-studio.exe")).unwrap(),
             b"current executable"
         );
+    }
+    #[test]
+    fn installer_built_122_is_a_known_base_with_its_own_recovery_name() {
+        // The 1.2.3 patch keeps deck-studio.1.2.2-before-1.2.3.exe for this exact base only.
+        assert!(BASES
+            .iter()
+            .any(|(v, h)| *v == "1.2.2" && *h == BASE_122_INSTALLER));
+        assert_eq!(backup_suffix("1.2.2", BASE_122_INSTALLER), "1.2.3");
+        // The Revision 2 patch also accepts the first 1.2.3 build, with its own recovery name.
+        assert!(BASES
+            .iter()
+            .any(|(v, h)| *v == "1.2.3" && *h == BASE_123_FIRST));
+        assert_eq!(backup_suffix("1.2.3", BASE_123_FIRST), "1.2.3-rev2");
+        // The older 1.2.2 base and every other base keep their previous names.
+        assert_eq!(
+            backup_suffix(
+                "1.2.2",
+                "67F11A92702A4B9DC7DCE11E770B0389BB9E3D9037B771275F554C1F40AFA2FE"
+            ),
+            "1.2.2-rev2"
+        );
+        assert_eq!(backup_suffix("1.2.1", "x"), "1.2.2");
+        assert_eq!(backup_suffix("1.1.9", ""), "1.2.0");
+    }
+    #[test]
+    fn only_known_uninstallers_are_accepted() {
+        let temp = tempfile::tempdir().unwrap();
+        let file = temp.path().join("uninstall.exe");
+        fs::write(&file, b"not a known uninstaller").unwrap();
+        assert!(verified_uninstaller(&file).is_err());
+        assert_eq!(UNINSTALLERS.len(), 2);
     }
     #[test]
     fn tampered_or_unknown_recovery_is_not_accepted() {

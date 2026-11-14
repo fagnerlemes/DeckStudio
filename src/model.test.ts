@@ -64,7 +64,7 @@ describe("profiles and ordering", () => {
       controls: { x: 15, y: 5, w: 8, h: 4 },
     };
     const next = migrateConfig(c);
-    expect(next.schemaVersion).toBe(18);
+    expect(next.schemaVersion).toBe(19);
     expect(next.appearance.blur).toBe(32);
     expect(next.profiles[0].pages[0].layout).toEqual({
       music: { x: 7, y: 5, w: 6, h: 3 },

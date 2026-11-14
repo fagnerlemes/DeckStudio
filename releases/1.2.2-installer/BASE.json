@@ -1,0 +1,8 @@
+{
+  "version": "1.2.2",
+  "description": "deck-studio.exe do instalador completo 1.2.2 compilado em 12/11/2026 (base do patch 1.2.3). Extraido com 7-Zip de DeckStudio-1.2.2-x64-setup.exe e conferido contra a instalacao do usuario.",
+  "installerSha256": "8F010E25B6D7F9F1FE8266B04E5C6E9E4D024FE6F5B35E8055AA8ED0F9C15394",
+  "executableSha256": "02AF55F26FCEC781B7CAFADBCBB940FC24E45FE572EAB4B77953BBCD6D2A9A18",
+  "uninstallerSha256": "7671C9E0DA236C3C662E3F7FDC132830A87E2C19493A92BE6EF260A3805F69E4",
+  "note": "Os executaveis ficam fora do git (releases/*.exe). Para recriar: extrair deck-studio.exe do instalador citado (pasta Candidata/Oficial - DeckStudio-1.2.2 no Drive) e copiar o uninstall.exe de uma instalacao feita com ele."
+}

@@ -20,3 +20,5 @@ maintenance/preview-1.1/
 maintenance/private/
 src-tauri/game-monitor/*.exe
 src-tauri/keyboard/*.exe
+maintenance/teste-1.2.3/
+.mcp.json

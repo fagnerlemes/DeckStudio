@@ -224,9 +224,11 @@ fn capture(c: &Config, env: &str, previous: Option<&Document>) -> Document {
 fn materialize(doc: &Document, env: &str, current: &Config) -> Result<Config, String> {
     let local = serde_json::to_value(current).map_err(|e| e.to_string())?;
     let mut panel = doc.panel.clone();
-    if panel["schemaVersion"] != 18 {
+    // Panels from 1.2.2 (schema 18) stay valid; schema 19 adds half-cell widget sizes.
+    if !matches!(panel["schemaVersion"].as_u64(), Some(18 | 19)) {
         return Err("Esta sincronização exige uma versão compatível do Deck Studio.".into());
     }
+    panel["schemaVersion"] = serde_json::json!(19);
     for key in LOCAL {
         panel[*key] = local[*key].clone();
     }

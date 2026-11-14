@@ -64,6 +64,8 @@ import {
   free,
   layoutColumns,
   resizeShortcut,
+  gridRowsChoices,
+  formatCells,
   type Layout,
 } from "./layout";
 import {
@@ -1568,43 +1570,51 @@ export default function App() {
                 </>
               ) : menu.scope ? (
                 <>
-                  {menu.scope === "page" && (
-                    <button
-                      role="menuitem"
-                      disabled={busy}
-                      onClick={() => {
-                        setMenu(null);
-                        const targetRows = page.gridRows === 15 ? 13 : 15;
-                        const occupied = Math.ceil(
-                          Math.max(
-                            0,
-                            ...Object.values(resolveLayout(page)).map(
-                              (r) => r.y + r.h,
-                            ),
-                          ),
-                        );
-                        if (targetRows < occupied) {
-                          notify(
-                            `Os itens ocupam ${occupied} linhas. Use Organizar ou Ajustar espaços para caber em ${targetRows} linhas. Nenhum item foi movido.`,
-                            true,
-                          );
-                          return;
-                        }
-                        void commit(
-                          pageConfig((p) => ({
-                            ...p,
-                            gridRows: p.gridRows === 15 ? 13 : 15,
-                          })),
-                          `Área definida em ${targetRows} linhas. A escala continua proporcional; se a largura limitar o painel, os itens mantêm o tamanho.`,
-                        );
-                      }}
-                    >
-                      <Maximize2 size={16} />
-                      {page.gridRows === 15
-                        ? "Área padrão (13 linhas)"
-                        : "Expandir área (15 linhas)"}
-                    </button>
-                  )}
+                  {menu.scope === "page" &&
+                    (() => {
+                      const used = Math.max(
+                        0,
+                        ...Object.values(resolveLayout(page)).map(
+                          (r) => r.y + r.h,
+                        ),
+                      );
+                      return gridRowsChoices(page.gridRows, used).map(
+                        (choice) => (
+                          <button
+                            key={choice.rows}
+                            role="menuitem"
+                            aria-current={choice.selected || undefined}
+                            disabled={
+                              busy || choice.selected || !choice.available
+                            }
+                            title={
+                              choice.available
+                                ? undefined
+                                : `Os itens ocupam ${formatCells(used)} linhas. Reduza-os em Organizar ou Ajustar espaços para usar ${choice.rows} linhas.`
+                            }
+                            onClick={() => {
+                              setMenu(null);
+                              void commit(
+                                pageConfig((p) => ({
+                                  ...p,
+                                  gridRows: choice.rows,
+                                })),
+                                `Área definida em ${choice.rows} linhas. A escala continua proporcional; se a largura limitar o painel, os itens mantêm o tamanho.`,
+                              );
+                            }}
+                          >
+                            {choice.selected ? (
+                              <Check size={16} />
+                            ) : (
+                              <Maximize2 size={16} />
+                            )}
+                            {`Área de ${choice.rows} linhas`}
+                            {choice.rows === 13 && " (padrão)"}
+                            {choice.selected && " · atual"}
+                          </button>
+                        ),
+                      );
+                    })()}
                   {menu.scope === "profile" &&
                     ([-1, 1] as const).map((direction) => (
                       <button

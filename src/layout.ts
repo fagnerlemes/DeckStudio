@@ -3,6 +3,19 @@ export const COLS = 24,
   CELL = 60,
   BASE_ROWS = 13;
 export const MAX_COLS = 48;
+/** Selectable page heights, in rows. 18 rows hold six normal (3 × 3) shortcuts in a column. */
+export const GRID_ROW_OPTIONS = [BASE_ROWS, 15, 18] as const;
+/** Every selectable page height, with the current one marked. A height is available
+ * only when it still holds the `used` rows, so choosing it never moves or cuts an item.
+ * `used` is the lowest edge of the items, in rows (it may be fractional). */
+export function gridRowsChoices(current: number | undefined, used: number) {
+  const now = current ?? BASE_ROWS;
+  return GRID_ROW_OPTIONS.map((rows) => ({
+    rows: rows as number,
+    selected: rows === now,
+    available: rows >= used,
+  }));
+}
 export const layoutColumns = (layout: Layout = {}) =>
   Math.ceil(Math.max(COLS, ...Object.values(layout).map((r) => r.x + r.w)));
 export type Layout = Record<string, GridRect>;
@@ -53,7 +66,8 @@ export function resizeWidget(
   if (
     !layout[id] ||
     ![rect.x, rect.y].every((v) => Number.isInteger(v * 2)) ||
-    ![rect.w, rect.h].every(Number.isInteger) ||
+    // Widgets use half-cell steps (schema 19); minimums and maximums are unchanged.
+    ![rect.w, rect.h].every((v) => Number.isInteger(v * 2)) ||
     rect.w < min.w ||
     rect.h < min.h ||
     rect.w > max.w ||
@@ -99,23 +113,26 @@ export function fitWidgetDrop(
   const full = origin(from.w, from.h);
   if (moveItem(layout, id, full.x, full.y, locked, columns)) return full;
   const candidates: { rect: GridRect; distance: number; area: number }[] = [];
-  for (let w = 1; w <= from.w; w++) {
+  // Sizes and origins advance in half cells so a drop can use a half-cell gap.
+  const pointerX = Math.floor(pointer.x * 2) / 2,
+    pointerY = Math.floor(pointer.y * 2) / 2;
+  for (let w = 1; w <= from.w; w += 0.5) {
     const minimum = widgetMinimum(kind, w);
     if (w < minimum.w) continue;
-    for (let h = minimum.h; h <= Math.max(from.h, minimum.h); h++) {
+    for (let h = minimum.h; h <= Math.max(from.h, minimum.h); h += 0.5) {
       if (w * h > from.w * from.h || h > rows) continue;
       const anchor = origin(w, h);
       // Find the actual gap under the pointer, even when the widget was grabbed
-      // away from its centre. Search only rectangles containing that cell.
+      // away from its centre. Search only rectangles containing that half cell.
       for (
-        let y = Math.max(0, Math.floor(pointer.y) - h + 1);
-        y <= Math.min(Math.floor(pointer.y), rows - h);
-        y++
+        let y = Math.max(0, pointerY - h + 0.5);
+        y <= Math.min(pointerY, rows - h);
+        y += 0.5
       ) {
         for (
-          let x = Math.max(0, Math.floor(pointer.x) - w + 1);
-          x <= Math.min(Math.floor(pointer.x), columns - w);
-          x++
+          let x = Math.max(0, pointerX - w + 0.5);
+          x <= Math.min(pointerX, columns - w);
+          x += 0.5
         ) {
           const rect = { x, y, w, h };
           if (resizeWidget(layout, id, kind, rect, rows, locked))
@@ -140,6 +157,11 @@ export function fitWidgetDrop(
 }
 export const snapCells = (delta: number) =>
   Math.sign(delta) * Math.floor(Math.abs(delta) + 0.5);
+/** Cell counts shown to the user use a decimal comma (3,5). */
+export const formatCells = (value: number) => String(value).replace(".", ",");
+/** Half-cell snapping used when resizing widgets. */
+export const snapHalfCells = (delta: number) =>
+  (Math.sign(delta) * Math.floor(Math.abs(delta) * 2 + 0.5)) / 2;
 /** Keep the opposite edge anchored. Stop at occupied cells; never move neighbours. */
 export function resizeFromEdge(
   layout: Layout,
@@ -153,8 +175,8 @@ export function resizeFromEdge(
   columns = COLS,
 ) {
   const from = layout[id],
-    sx = snapCells(dx),
-    sy = snapCells(dy);
+    sx = snapHalfCells(dx),
+    sy = snapHalfCells(dy);
   const rectAt = (x: number, y: number): GridRect => ({
     x: from.x + (edge.includes("w") ? x : 0),
     y: from.y + (edge.includes("n") ? y : 0),
@@ -166,10 +188,13 @@ export function resizeFromEdge(
     return { rect: requested, blocked: false };
   // Walk back from the pointer to the closest legal grid size. Bounded even
   // when a captured pointer travels far outside the window.
-  const steps = Math.max(Math.abs(sx), Math.abs(sy), 1);
-  for (let i = Math.min(steps - 1, 160); i >= 0; i--) {
-    const factor = i / Math.min(steps, 161);
-    const rect = rectAt(snapCells(sx * factor), snapCells(sy * factor));
+  const steps = Math.max(Math.abs(sx) * 2, Math.abs(sy) * 2, 1);
+  for (let i = Math.min(steps - 1, 320); i >= 0; i--) {
+    const factor = i / Math.min(steps, 321);
+    const rect = rectAt(
+      snapHalfCells(sx * factor),
+      snapHalfCells(sy * factor),
+    );
     if (resizeWidget(layout, id, kind, rect, rows, locked, columns))
       return { rect, blocked: true };
   }

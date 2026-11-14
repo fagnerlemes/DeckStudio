@@ -1,0 +1,93 @@
+# Testa o patch 1.2.3 SOMENTE em pastas temporarias dentro de test-results. Nao toca a instalacao real.
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$testRoot = Join-Path $root ('test-results\patch123-' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())
+$patch = Join-Path $root 'output\1.2.3-patch\DeckStudio-1.2.2-para-1.2.3-Patch-x64.exe'
+$baseExe = Join-Path $root 'releases\1.2.2-installer\deck-studio.exe'
+$uninstallerFile = Join-Path $root 'releases\1.2.2-installer\uninstall.exe'
+$baseHash = (Get-FileHash -LiteralPath $baseExe).Hash
+$candidateFile = Join-Path $root 'releases\1.2.3\deck-studio.exe'
+$candidate = (Get-FileHash -LiteralPath $candidateFile).Hash
+$uninstaller = (Get-FileHash -LiteralPath $uninstallerFile).Hash
+$codexBases = @('1.2.2','1.2.2-rev2') | ForEach-Object { Join-Path 'C:\Users\Fagner Lemes\Documents\ChatGPT\Eng Reverse\DeckStudio\releases' ($_ + '\deck-studio.exe') } | Where-Object { Test-Path -LiteralPath $_ }
+$checks = [Collections.Generic.List[string]]::new()
+$installed = Join-Path $env:LOCALAPPDATA 'Deck Studio\deck-studio.exe'
+$installedHash = (Get-FileHash -LiteralPath $installed).Hash
+$installedProcesses = @(Get-Process deck-studio -ErrorAction SilentlyContinue | Where-Object Path -eq $installed | Select-Object -ExpandProperty Id)
+$servicePid = (Get-CimInstance Win32_Service -Filter "Name='DeckStudioSensors'" -ErrorAction SilentlyContinue).ProcessId
+$userFiles = @('data\config.json','data\quick-guide.json','webview\marker','sensors-1.0.1\marker','game-monitor-2.6.0\marker','DeckShortcut.exe')
+$historical = @('deck-studio.0.4.4.backup.exe','deck-studio.1.0.2-before-fix6.exe','uninstall.1.1.0-before-fix3.exe','deck-studio.1.2.1-before-1.2.1-rev1.exe','deck-studio.1.2.2-before-1.2.2-rev2.exe','uninstall.1.2.2-before-1.2.2-rev2.exe')
+function Prepare([string]$name,[string]$exe=$baseExe) {
+    $dir = Join-Path $testRoot $name
+    New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    Copy-Item -LiteralPath $exe -Destination (Join-Path $dir 'deck-studio.exe')
+    Copy-Item -LiteralPath $uninstallerFile -Destination $dir
+    foreach ($n in $historical) { [IO.File]::WriteAllText((Join-Path $dir $n),'historical backup') }
+    foreach ($relative in $userFiles) {
+        $target = Join-Path $dir $relative
+        New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
+        [IO.File]::WriteAllText($target,'unchanged ' + $relative)
+    }
+    return $dir
+}
+function Run-Patch([string]$dir,[int]$expected) {
+    if (![IO.Path]::GetFullPath($dir).StartsWith($testRoot + '\',[StringComparison]::OrdinalIgnoreCase)) { throw 'Destino fora do teste.' }
+    $p = Start-Process -FilePath $patch -ArgumentList "/S /D=$dir" -WindowStyle Hidden -PassThru
+    if (!$p.WaitForExit(90000) -or $p.ExitCode -ne $expected) { throw "Patch em $dir retornou $($p.ExitCode); esperado $expected." }
+}
+function Assert-Exe([string]$dir,[string]$expected) {
+    if ((Get-FileHash -LiteralPath (Join-Path $dir 'deck-studio.exe')).Hash -ne $expected) { throw "Executavel inesperado em $dir." }
+    if ((Get-FileHash -LiteralPath (Join-Path $dir 'uninstall.exe')).Hash -ne $uninstaller) { throw 'Desinstalador modificado.' }
+}
+# 1) Executavel em uso: recusa e nao altera nada
+$good = Prepare 'valid'
+$busy = [IO.File]::Open((Join-Path $good 'deck-studio.exe'),[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+try { Run-Patch $good 2 } finally { $busy.Dispose() }
+Assert-Exe $good $baseHash
+foreach ($n in $historical) { if (!(Test-Path -LiteralPath (Join-Path $good $n))) { throw "Falha limpou backup antigo: $n" } }
+if (Test-Path -LiteralPath (Join-Path $good 'uninstall.1.2.2-before-1.2.3.exe')) { throw 'Falha deixou par parcial.' }
+$checks.Add('Executavel bloqueado recusado sem alterar originais nem backups.')
+# 2) Aplicacao valida
+Run-Patch $good 0
+Assert-Exe $good $candidate
+if ((Get-FileHash -LiteralPath (Join-Path $good 'deck-studio.1.2.2-before-1.2.3.exe')).Hash -ne $baseHash) { throw 'Backup do executavel divergente.' }
+if ((Get-FileHash -LiteralPath (Join-Path $good 'uninstall.1.2.2-before-1.2.3.exe')).Hash -ne $uninstaller) { throw 'Backup do desinstalador divergente.' }
+foreach ($n in $historical) { if (Test-Path -LiteralPath (Join-Path $good $n)) { throw "Backup antigo nao removido: $n" } }
+foreach ($relative in $userFiles) { if ([IO.File]::ReadAllText((Join-Path $good $relative)) -ne ('unchanged ' + $relative)) { throw "Arquivo alterado: $relative" } }
+$checks.Add('A base 1.2.2 do instalador produz exatamente a candidata 1.2.3. Par de recuperacao mantido, historicos conhecidos removidos, dados/sensores/coletor/atalho preservados.')
+# 3) Reaplicacao
+Run-Patch $good 2
+Assert-Exe $good $candidate
+$checks.Add('Reaplicacao recusada.')
+# 4) Bases erradas: a propria 1.2.3 e as 1.2.2 do Codex (original e Revisao 2) devem ser recusadas sem alteracao
+$wrong = @{ 'ja-1.2.3' = $candidateFile }
+$i = 0; foreach ($p in $codexBases) { $wrong["codex-$i"] = $p; $i++ }
+foreach ($key in $wrong.Keys) {
+    $dir = Prepare ("wrong-$key") $wrong[$key]
+    $hash = (Get-FileHash -LiteralPath (Join-Path $dir 'deck-studio.exe')).Hash
+    Run-Patch $dir 2
+    Assert-Exe $dir $hash
+}
+$checks.Add("Bases diferentes recusadas sem alteracoes: a propria 1.2.3 e $($codexBases.Count) executavel(is) 1.2.2 do Codex.")
+# 5) Executavel adulterado
+$altered = Prepare 'altered'
+$file = Join-Path $altered 'deck-studio.exe'
+$bytes = [IO.File]::ReadAllBytes($file); $bytes[$bytes.Length-1] = $bytes[$bytes.Length-1] -bxor 1; [IO.File]::WriteAllBytes($file,$bytes)
+$hash = (Get-FileHash -LiteralPath $file).Hash
+Run-Patch $altered 2
+Assert-Exe $altered $hash
+$checks.Add('Executavel adulterado recusado.')
+# 6) Backup preexistente preservado
+$blocked = Prepare 'existing-backup'
+[IO.File]::WriteAllText((Join-Path $blocked 'deck-studio.1.2.2-before-1.2.3.exe'),'existing backup')
+Run-Patch $blocked 2
+Assert-Exe $blocked $baseHash
+if ([IO.File]::ReadAllText((Join-Path $blocked 'deck-studio.1.2.2-before-1.2.3.exe')) -ne 'existing backup') { throw 'Backup preexistente alterado.' }
+$checks.Add('Backup preexistente preservado.')
+# 7) A instalacao real nao foi tocada
+if ((Get-FileHash -LiteralPath $installed).Hash -ne $installedHash) { throw 'Instalacao real modificada.' }
+$current = @(Get-Process deck-studio -ErrorAction SilentlyContinue | Where-Object Path -eq $installed | Select-Object -ExpandProperty Id)
+if (($installedProcesses -join ',') -ne ($current -join ',')) { throw 'Processos reais alterados.' }
+if ((Get-CimInstance Win32_Service -Filter "Name='DeckStudioSensors'" -ErrorAction SilentlyContinue).ProcessId -ne $servicePid) { throw 'Servico mudou.' }
+$checks.Add('Instalacao real, processos e servico de sensores intactos.')
+[ordered]@{passed=$true;testRoot=$testRoot;baseSha256=$baseHash;candidateSha256=$candidate;installedHash=$installedHash;checks=$checks} | ConvertTo-Json -Depth 4 | Tee-Object -FilePath (Join-Path $testRoot 'report.json')

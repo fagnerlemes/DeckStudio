@@ -1,5 +1,20 @@
 # Melhorias pendentes — Deck Studio
 
+## Estudo: repensar a grade para encaixar tudo — registrado em 12/11/2026 (alvo: patch 1.2.3)
+
+- **Atualização (12/11/2026): implementado na 1.2.3.** O usuário aprovou widgets em meias células e altura de página de 13/15/18 linhas, e testou o resultado. Veja `RELEASE-1.2.3.md` e `VALIDATION-1.2.3.md`. Ficou fora: atalho de tamanho intermediário e editor de tamanho do navegador em meias células. O registro original abaixo é preservado.
+- **Estado no momento do registro:** somente anotação, a pedido do usuário. Veio de uma conversa anterior com o ChatGPT (Codex); o usuário trouxe o contexto para o Claude.
+- **Problema:** não é possível encaixar os widgets até preencher o espaço disponível. Num exemplo da altura do painel, um widget só pode ser 6 × 3 ou 6 × 4, sem a opção intermediária (6 × 3,5, por exemplo), e sobra uma faixa vazia. Na coluna vertical de atalhos, o usuário deveria conseguir encaixar **6 ícones**, mas ficam 5 normais e 1 compacto. O mesmo vale na horizontal: faixas vazias entre widgets que não dá para preencher.
+- **Direção definida pelo usuário:** "o grande problema foi dar liberdade nos widgets". A solução não é liberdade total de tamanho, e sim **tamanhos compatíveis entre si**, para que widgets e ícones se encaixem na mesma grade sem sobras difíceis de preencher. A liberdade fica em organizar o painel, com tamanhos que façam sentido para cada conteúdo. O usuário deve conseguir manipular o painel até encaixar tudo.
+- **Pontos a avaliar** (sem decisão):
+  - Tamanhos intermediários de widgets além dos inteiros, como 6 × 3,5, e o posicionamento em meia célula.
+  - Aproveitar melhor a altura para acomodar os seis ícones do exemplo.
+  - Rever o encaixe horizontal e as faixas vazias entre widgets.
+  - Preservar legibilidade, controles internos e os layouts salvos (sem rearranjar nem reduzir itens existentes).
+- **Estado atual do código, para quem for estudar** (conferido em 12/11/2026): `src/layout.ts` usa `BASE_ROWS = 13` (opção de 15) e `MAX_COLS = 48`. A posição aceita meias células (arredondamento a 0,5), mas as dimensões de widgets continuam inteiras e os atalhos só têm 3 × 3 ou 1,5 × 1,5 (`AGENTS.md`, 1.1.8). Já existem Ajustar espaços (Compactar espaços e Preencher grade, 1.1.9), a área inferior utilizável em meias células (1.2.1 Rev. 2) e `arrangeLayout.ts`. O estudo deve partir deles, e não os duplicar.
+- **Capturas de referência** enviadas na conversa de 12/11/2026 (não salvas no repositório): widget Rede com faixas vazias abaixo; coluna de atalhos com cinco grandes e um compacto; coluna de widgets (Relógio, Iluminação, Armazenamento, Música) com uma faixa vazia entre Iluminação e Armazenamento.
+- **Antes de implementar:** o usuário precisa aprovar as medidas. Um patch 1.2.3 exigiria base `releases/1.2.2` (copiar de `Documents\ChatGPT\Eng Reverse\DeckStudio`) e atenção ao esquema de dados 18, para não quebrar painéis salvos nem a sincronização entre PCs.
+
 ## Correções após teste da 1.2.1 — 08/11/2026
 
 **Atualização:** implementação autorizada posteriormente e realizada na 1.2.1 Revisão 2. Registro original abaixo preservado; consultar `RELEASE-1.2.1-REV2.md` e `VALIDATION-1.2.1-REV2.md` para escopo e resultados.
