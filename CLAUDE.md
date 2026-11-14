@@ -2,6 +2,9 @@
 
 Painel/dock para Windows. Stack: **Tauri 2 (Rust, `src-tauri/`) + React 19 + TypeScript + Vite 7**. Versão atual: **1.2.3**, publicada no GitHub em 13/11/2026 (release `v1.2.3`, Latest). O código está commitado só no git local (branch `claude/1.2.2`, commit "Deck Studio 1.2.3: grade em meias celulas..."). **Nunca publique essa branch**: o `origin` deste repositório aponta para o repositório público de distribuição.
 
+## Revezamento com o Codex
+Esta pasta também é usada pelo Codex (GPT), **nunca ao mesmo tempo**. Ao começar, rode `git status`/`git log -3` para ver o que ele deixou. Regras comuns e estado atual: `CONTEXTO.md`. Textos prontos para o Codex: `docs/PROMPT-CODEX.md`.
+
 ## Leia primeiro
 - `AGENTS.md`: instruções e histórico detalhado de cada versão, herdados do trabalho feito com o Codex/ChatGPT. É a principal fonte de decisões e armadilhas já conhecidas. Leia a seção do estado atual antes de alterar comportamento.
 - `GLOSSARY.md`, `README.md` e `docs/` (`RELEASE-*.md`, `VALIDATION-*.md`, `SINCRONIZACAO.md`).
