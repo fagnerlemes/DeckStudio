@@ -6,12 +6,18 @@ use std::{
     time::{Duration, Instant},
 };
 use tauri::{
-    webview::{NewWindowResponse, PageLoadEvent, PermissionResponse, WebviewBuilder},
+    webview::{
+        NewWindowResponse, PageLoadEvent, PermissionKind, PermissionResponse, WebviewBuilder,
+    },
     Emitter, Manager,
 };
 
-const LABEL: &str = "browser-surface";
+// Every tab is its own native child WebView (same profile folder); only the active one is shown.
+const MAX_TABS: usize = 8;
 const EXIT_LABEL: &str = "browser-video-exit";
+fn tab_label(id: u32) -> String {
+    format!("browser-tab-{id}")
+}
 // Keep Wry's default browser behavior, but never register Deck's own WebViews
 // as Windows media-key players. All views sharing a data folder need identical args.
 pub const WEBVIEW_ARGUMENTS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,HardwareMediaKeyHandling --autoplay-policy=no-user-gesture-required";
@@ -19,16 +25,211 @@ pub fn close_active(app: &tauri::AppHandle) {
     if let Some(view) = app.get_webview(EXIT_LABEL) {
         let _ = view.close();
     }
-    if let Some(view) = app.get_webview(LABEL) {
-        let _ = view.close();
+    close_all_tabs(app);
+}
+// Close every tab WebView and forget the live session (saved tab lists stay on disk).
+fn close_all_tabs(app: &tauri::AppHandle) {
+    let ids: Vec<u32> = app
+        .state::<BrowserState>()
+        .0
+        .lock()
+        .map(|g| g.tabs.iter().map(|t| t.id).collect())
+        .unwrap_or_default();
+    for id in ids {
+        if let Some(view) = app.get_webview(&tab_label(id)) {
+            let _ = view.close();
+        }
     }
-    update(app, |s| *s = Status::default());
+    if let Ok(mut guard) = app.state::<BrowserState>().0.lock() {
+        guard.tabs.clear();
+        guard.active = 0;
+        guard.status = Status::default();
+    }
+}
+fn active_view(app: &tauri::AppHandle) -> Option<tauri::Webview> {
+    let id = app.state::<BrowserState>().0.lock().ok()?.active;
+    app.get_webview(&tab_label(id))
+}
+// Copy the active tab into the flat fields the interface already reads.
+fn sync_status(guard: &mut Session) {
+    guard.status.tabs = guard.tabs.clone();
+    guard.status.active_tab = guard.active;
+    if let Some(tab) = guard.tabs.iter().find(|t| t.id == guard.active) {
+        guard.status.url = tab.url.clone();
+        guard.status.title = tab.title.clone();
+        guard.status.loading = tab.loading;
+    }
+}
+fn update_tab(app: &tauri::AppHandle, tab: u32, f: impl FnOnce(&mut TabInfo)) {
+    if let Ok(mut guard) = app.state::<BrowserState>().0.lock() {
+        if let Some(t) = guard.tabs.iter_mut().find(|t| t.id == tab) {
+            f(t);
+            sync_status(&mut guard);
+        }
+    }
+}
+#[derive(Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TabInfo {
+    id: u32,
+    url: String,
+    title: String,
+    loading: bool,
+}
+#[derive(Clone, Serialize, Deserialize)]
+struct SavedTabs {
+    urls: Vec<String>,
+    active: usize,
+}
+// Sites opened in the Deck's own browser, counted per site (this PC only, not part of the
+// panel backup). Shown on the new-tab page next to the pinned sites.
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FrequentSite {
+    url: String,
+    title: String,
+    count: u32,
+    last: u64,
+}
+fn host_key(url: &str) -> Option<String> {
+    let parsed = validate_url(url).ok()?;
+    Some(parsed.host_str()?.to_ascii_lowercase())
+}
+fn site_root(url: &str) -> Option<String> {
+    let parsed = validate_url(url).ok()?;
+    Some(format!("{}/", parsed.origin().ascii_serialization()))
+}
+fn now_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+// Count one visit to a site (not for every page of the same site).
+fn count_visit(app: &tauri::AppHandle, url: &str) {
+    let (Some(host), Some(root)) = (host_key(url), site_root(url)) else {
+        return;
+    };
+    let state_ref = app.state::<BrowserState>();
+    let Ok(mut guard) = state_ref.0.lock() else {
+        return;
+    };
+    let entry = guard.frequent.entry(host).or_insert(FrequentSite {
+        url: root,
+        title: String::new(),
+        count: 0,
+        last: 0,
+    });
+    entry.count = entry.count.saturating_add(1);
+    entry.last = now_secs();
+    if guard.frequent.len() > 200 {
+        if let Some(lowest) = guard
+            .frequent
+            .iter()
+            .min_by_key(|(_, s)| (s.count, s.last))
+            .map(|(k, _)| k.clone())
+        {
+            guard.frequent.remove(&lowest);
+        }
+    }
+    guard.frequent_dirty = true;
+}
+fn count_navigation(app: &tauri::AppHandle, tab: u32, url: &str) {
+    let previous = app
+        .state::<BrowserState>()
+        .0
+        .lock()
+        .ok()
+        .and_then(|g| g.tabs.iter().find(|t| t.id == tab).and_then(|t| host_key(&t.url)));
+    if previous.is_some() && previous == host_key(url) {
+        return;
+    }
+    count_visit(app, url);
+}
+fn note_title(app: &tauri::AppHandle, tab: u32, title: &str) {
+    if title.trim().is_empty() {
+        return;
+    }
+    let state_ref = app.state::<BrowserState>();
+    let Ok(mut guard) = state_ref.0.lock() else {
+        return;
+    };
+    let Some(host) = guard
+        .tabs
+        .iter()
+        .find(|t| t.id == tab)
+        .and_then(|t| host_key(&t.url))
+    else {
+        return;
+    };
+    let mut changed = false;
+    if let Some(site) = guard.frequent.get_mut(&host) {
+        if site.title != title {
+            site.title = title.chars().take(80).collect();
+            changed = true;
+        }
+    }
+    if changed {
+        guard.frequent_dirty = true;
+    }
+}
+fn frequent_path(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
+    session_path(app).map(|p| p.with_file_name("browser-frequent.json"))
+}
+fn save_frequent(app: &tauri::AppHandle) -> Result<(), String> {
+    let path = frequent_path(app)?;
+    let state = app.state::<BrowserState>();
+    let mut guard = state.0.lock().map_err(|e| e.to_string())?;
+    if !guard.frequent_dirty {
+        return Ok(());
+    }
+    crate::storage::atomic_write(
+        &path,
+        &serde_json::to_vec(&guard.frequent).map_err(|e| e.to_string())?,
+    )?;
+    guard.frequent_dirty = false;
+    Ok(())
+}
+#[tauri::command]
+pub fn browser_frequent(app: tauri::AppHandle, widget_id: String) -> Result<Vec<FrequentSite>, String> {
+    let config = settings(&app, &widget_id)?;
+    let pinned: std::collections::HashSet<String> = config
+        .pins
+        .iter()
+        .filter_map(|p| host_key(&p.url))
+        .collect();
+    let state_ref = app.state::<BrowserState>();
+    let guard = state_ref.0.lock().map_err(|e| e.to_string())?;
+    let mut sites: Vec<(&String, &FrequentSite)> = guard
+        .frequent
+        .iter()
+        .filter(|(host, _)| !pinned.contains(*host))
+        .collect();
+    sites.sort_by(|a, b| (b.1.count, b.1.last).cmp(&(a.1.count, a.1.last)));
+    Ok(sites.into_iter().take(12).map(|(_, s)| s.clone()).collect())
+}
+#[tauri::command]
+pub fn browser_frequent_remove(app: tauri::AppHandle, url: String) -> Result<(), String> {
+    let host = host_key(&url).ok_or("Endereço inválido.")?;
+    {
+        let state_ref = app.state::<BrowserState>();
+        let mut guard = state_ref.0.lock().map_err(|e| e.to_string())?;
+        guard.frequent.remove(&host);
+        guard.frequent_dirty = true;
+    }
+    save_frequent(&app)
 }
 #[derive(Default)]
 pub struct BrowserState(Mutex<Session>);
 #[derive(Default)]
 struct Session {
     status: Status,
+    tabs: Vec<TabInfo>,
+    active: u32,
+    next_tab: u32,
+    last_tabs: HashMap<String, SavedTabs>,
+    frequent: HashMap<String, FrequentSite>,
+    frequent_dirty: bool,
     last_urls: HashMap<String, String>,
     loaded: bool,
     bounds: Option<Bounds>,
@@ -46,6 +247,8 @@ pub struct Status {
     error: String,
     fullscreen: bool,
     exit_visible: bool,
+    tabs: Vec<TabInfo>,
+    active_tab: u32,
 }
 #[derive(Clone, Deserialize)]
 pub struct Bounds {
@@ -235,6 +438,73 @@ fn remember(app: &tauri::AppHandle, id: &str, value: &str) -> Result<(), String>
     guard.last_urls = next;
     Ok(())
 }
+fn tabs_path(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
+    session_path(app).map(|p| p.with_file_name("browser-tabs.json"))
+}
+// Persist the open tabs of this browser (addresses only) so a page/profile switch
+// or a restart brings them back.
+fn remember_tabs(app: &tauri::AppHandle, id: &str) -> Result<(), String> {
+    let path = tabs_path(app)?;
+    let state = app.state::<BrowserState>();
+    let mut guard = state.0.lock().map_err(|e| e.to_string())?;
+    if guard.status.id != id {
+        return Ok(());
+    }
+    let urls: Vec<String> = guard
+        .tabs
+        .iter()
+        .filter(|t| validate_url(&t.url).is_ok())
+        .map(|t| t.url.clone())
+        .collect();
+    if urls.is_empty() {
+        return Ok(());
+    }
+    let active = guard
+        .tabs
+        .iter()
+        .filter(|t| validate_url(&t.url).is_ok())
+        .position(|t| t.id == guard.active)
+        .unwrap_or(0);
+    let saved = SavedTabs { urls, active };
+    if guard
+        .last_tabs
+        .get(id)
+        .is_some_and(|old| old.urls == saved.urls && old.active == saved.active)
+    {
+        return Ok(());
+    }
+    let valid_ids: std::collections::HashSet<String> = app
+        .state::<crate::AppState>()
+        .0
+        .lock()
+        .map_err(|e| e.to_string())?
+        .as_ref()
+        .map_err(Clone::clone)?
+        .config
+        .as_ref()
+        .map(|c| {
+            c.profiles
+                .iter()
+                .flat_map(|p| &p.pages)
+                .flat_map(|p| &p.widgets)
+                .filter(|w| w.kind == WidgetKind::Browser)
+                .map(|w| w.id.clone())
+                .collect()
+        })
+        .unwrap_or_default();
+    if !valid_ids.contains(id) {
+        return Ok(());
+    }
+    let mut next = guard.last_tabs.clone();
+    next.retain(|key, _| valid_ids.contains(key));
+    next.insert(id.to_string(), saved);
+    crate::storage::atomic_write(
+        &path,
+        &serde_json::to_vec(&next).map_err(|e| e.to_string())?,
+    )?;
+    guard.last_tabs = next;
+    Ok(())
+}
 fn update(app: &tauri::AppHandle, f: impl FnOnce(&mut Status)) {
     if let Ok(mut state) = app.state::<BrowserState>().0.lock() {
         f(&mut state.status);
@@ -305,7 +575,7 @@ fn video_messages(
                 (true, "hold") => guard.exit_held = true,
                 (true, "exit") => {
                     drop(guard);
-                    if let Some(view) = app.get_webview(LABEL) {
+                    if let Some(view) = active_view(&app) {
                         let _ = view.eval("if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})");
                         let _ = view.set_focus();
                     }
@@ -361,6 +631,7 @@ fn observe_fullscreen(
     app: &tauri::AppHandle,
     view: &tauri::Webview,
     widget_id: &str,
+    tab: u32,
 ) -> Result<(), String> {
     let app = app.clone();
     let id = widget_id.to_owned();
@@ -378,12 +649,13 @@ fn observe_fullscreen(
                             .ContainsFullScreenElement(&mut fullscreen)?;
                     }
                     let mut active = false;
-                    update(&callback_app, |s| {
-                        if s.id == callback_id {
-                            s.fullscreen = fullscreen.as_bool();
+                    if let Ok(mut guard) = callback_app.state::<BrowserState>().inner().0.lock() {
+                        // Only the visible (active) tab drives the immersive mode.
+                        if guard.status.id == callback_id && guard.active == tab {
+                            guard.status.fullscreen = fullscreen.as_bool();
                             active = true;
                         }
-                    });
+                    }
                     if active {
                         if let Ok(mut guard) = callback_app.state::<BrowserState>().inner().0.lock() {
                             guard.exit_held = false;
@@ -414,6 +686,127 @@ fn observe_fullscreen(
     })
     .map_err(|e| e.to_string())
 }
+// Build one tab WebView. The tab must already be registered in the session (so early
+// load events find it) and the session lock must not be held.
+fn build_tab(
+    app: &tauri::AppHandle,
+    widget_id: &str,
+    tab: u32,
+    start: &str,
+    bounds: &Bounds,
+    zoom: f64,
+) -> Result<tauri::Webview, String> {
+    let path = session_path(app)?;
+    let nav_app = app.clone();
+    let popup_app = app.clone();
+    let load_app = app.clone();
+    let title_app = app.clone();
+    let download_app = app.clone();
+    let popup_widget = widget_id.to_owned();
+    let builder = WebviewBuilder::new(
+        tab_label(tab),
+        tauri::WebviewUrl::External(validate_url(start)?),
+    )
+    .data_directory(path.parent().unwrap().join("browser-data"))
+    // Keep the embedded video out of Windows' global media-key session.
+    .additional_browser_args(WEBVIEW_ARGUMENTS)
+    .disable_drag_drop_handler()
+    .initialization_script_for_all_frames(include_str!("browser_fullscreen.js"))
+    .on_navigation(move |u| {
+        let result = validate_url(u.as_str());
+        if let Err(e) = &result {
+            update(&nav_app, |s| s.error = e.clone());
+        }
+        result.is_ok()
+    })
+    // Pop-ups and target=_blank links open as a new tab, like a normal browser.
+    .on_new_window(move |url, _| {
+        if validate_url(url.as_str()).is_ok() {
+            let app = popup_app.clone();
+            let widget = popup_widget.clone();
+            let target = url.to_string();
+            tauri::async_runtime::spawn(async move {
+                if let Err(e) = open_tab(app.clone(), widget, Some(target)).await {
+                    update(&app, |s| s.error = e);
+                }
+            });
+        }
+        NewWindowResponse::Deny
+    })
+    // Microphone and camera show WebView2's own per-site prompt (the answer is remembered
+    // in the browser profile); every other permission stays denied.
+    .on_permission_request(|_, kind| match kind {
+        PermissionKind::Microphone | PermissionKind::Camera => PermissionResponse::Default,
+        _ => PermissionResponse::Deny,
+    })
+    .on_download(move |_, _| {
+        update(&download_app, |s| {
+            s.error = "Para baixar arquivos, use Abrir no navegador.".into()
+        });
+        false
+    })
+    .on_document_title_changed(move |_, title| {
+        update_tab(&title_app, tab, |t| t.title = title.chars().take(200).collect());
+        note_title(&title_app, tab, &title);
+    })
+    .on_page_load(move |_, p| {
+        if p.event() == PageLoadEvent::Started {
+            count_navigation(&load_app, tab, p.url().as_str());
+        }
+        update_tab(&load_app, tab, |t| {
+            t.loading = p.event() == PageLoadEvent::Started;
+            t.url = p.url().to_string();
+        })
+    });
+    let window = app
+        .get_window("main")
+        .ok_or("Janela principal indisponível.")?;
+    let webview = window
+        .add_child(
+            builder,
+            tauri::LogicalPosition::new(bounds.x, bounds.y),
+            tauri::LogicalSize::new(bounds.width, bounds.height),
+        )
+        .map_err(|e| e.to_string())?;
+    webview.set_zoom(zoom).map_err(|e| e.to_string())?;
+    #[cfg(windows)]
+    {
+        clip_surface(app, &webview, bounds)?;
+        observe_fullscreen(app, &webview, widget_id, tab)?;
+        video_messages(app, &webview, widget_id, false)?;
+    }
+    Ok(webview)
+}
+// Show only the active tab (at the stored bounds, clipped) and hide the others.
+fn apply_tabs(app: &tauri::AppHandle) -> Result<(), String> {
+    let (ids, active, bounds, visible) = {
+        let state_ref = app.state::<BrowserState>();
+        let guard = state_ref.0.lock().map_err(|e| e.to_string())?;
+        (
+            guard.tabs.iter().map(|t| t.id).collect::<Vec<_>>(),
+            guard.active,
+            guard.bounds.clone(),
+            guard.visible,
+        )
+    };
+    for id in ids {
+        let Some(w) = app.get_webview(&tab_label(id)) else {
+            continue;
+        };
+        if id == active && visible {
+            if let Some(b) = &bounds {
+                w.set_bounds(b.rect()?).map_err(|e| e.to_string())?;
+                #[cfg(windows)]
+                clip_surface(app, &w, b)?;
+            }
+            w.show().map_err(|e| e.to_string())?;
+        } else {
+            w.hide().map_err(|e| e.to_string())?;
+        }
+    }
+    refresh_exit(app);
+    Ok(())
+}
 #[tauri::command]
 pub async fn browser_attach(
     app: tauri::AppHandle,
@@ -423,7 +816,8 @@ pub async fn browser_attach(
     bounds.rect()?;
     let config = settings(&app, &widget_id)?;
     let path = session_path(&app)?;
-    let start = {
+    let tabs_file = tabs_path(&app)?;
+    let (urls, active_index) = {
         let state = app.state::<BrowserState>();
         let mut guard = state.0.lock().map_err(|e| e.to_string())?;
         if !guard.loaded {
@@ -438,97 +832,312 @@ pub async fn browser_attach(
                     }
                 }
             }
+            if std::fs::metadata(&tabs_file).is_ok_and(|m| m.len() <= 6_000_000) {
+                if let Ok(bytes) = std::fs::read(&tabs_file) {
+                    if let Ok(saved) = serde_json::from_slice::<HashMap<String, SavedTabs>>(&bytes) {
+                        guard.last_tabs = saved
+                            .into_iter()
+                            .filter(|(id, _)| id.len() <= 100)
+                            .take(600)
+                            .collect();
+                    }
+                }
+            }
+            if let Ok(frequent_file) = frequent_path(&app) {
+                if std::fs::metadata(&frequent_file).is_ok_and(|m| m.len() <= 2_000_000) {
+                    if let Ok(bytes) = std::fs::read(&frequent_file) {
+                        if let Ok(saved) =
+                            serde_json::from_slice::<HashMap<String, FrequentSite>>(&bytes)
+                        {
+                            guard.frequent = saved
+                                .into_iter()
+                                .filter(|(host, s)| host.len() <= 255 && validate_url(&s.url).is_ok())
+                                .take(200)
+                                .collect();
+                        }
+                    }
+                }
+            }
             guard.loaded = true;
         }
-        if guard.status.id == widget_id && app.get_webview(LABEL).is_some() {
+        let alive = guard.status.id == widget_id
+            && guard
+                .tabs
+                .iter()
+                .any(|t| t.id == guard.active && app.get_webview(&tab_label(t.id)).is_some());
+        if alive {
             drop(guard);
             browser_bounds(app.clone(), widget_id.clone(), bounds, true)?;
-            app.get_webview(LABEL)
-                .unwrap()
-                .set_zoom(config.zoom)
-                .map_err(|e| e.to_string())?;
+            if let Some(view) = active_view(&app) {
+                view.set_zoom(config.zoom).map_err(|e| e.to_string())?;
+            }
             return browser_snapshot(app, widget_id);
         }
         if config.restore_last {
-            guard
-                .last_urls
-                .get(&widget_id)
-                .cloned()
-                .unwrap_or(config.home_url.clone())
+            if let Some(saved) = guard.last_tabs.get(&widget_id) {
+                let urls: Vec<String> = saved
+                    .urls
+                    .iter()
+                    .filter(|u| validate_url(u).is_ok())
+                    .take(MAX_TABS)
+                    .cloned()
+                    .collect();
+                (urls, saved.active)
+            } else {
+                (
+                    vec![guard
+                        .last_urls
+                        .get(&widget_id)
+                        .cloned()
+                        .unwrap_or(config.home_url.clone())],
+                    0,
+                )
+            }
         } else {
-            config.home_url.clone()
+            (vec![config.home_url.clone()], 0)
         }
     };
-    if let Some(old) = app.get_webview(LABEL) {
-        old.close().map_err(|e| e.to_string())?;
-    }
-    update(&app, |s| {
-        *s = Status {
+    let urls = if urls.is_empty() {
+        vec![config.home_url.clone()]
+    } else {
+        urls
+    };
+    let active_index = active_index.min(urls.len() - 1);
+    close_all_tabs(&app);
+    {
+        let state_ref = app.state::<BrowserState>();
+        let mut guard = state_ref.0.lock().map_err(|e| e.to_string())?;
+        guard.status = Status {
             id: widget_id.clone(),
-            url: start.clone(),
-            loading: true,
             ..Default::default()
-        }
-    });
-    let nav_app = app.clone();
-    let popup_app = app.clone();
-    let load_app = app.clone();
-    let title_app = app.clone();
-    let download_app = app.clone();
-    let builder = WebviewBuilder::new(LABEL, tauri::WebviewUrl::External(validate_url(&start)?))
-        .data_directory(path.parent().unwrap().join("browser-data"))
-        // Keep the embedded video out of Windows' global media-key session.
-        .additional_browser_args(WEBVIEW_ARGUMENTS)
-        .disable_drag_drop_handler()
-        .initialization_script_for_all_frames(include_str!("browser_fullscreen.js"))
-        .on_navigation(move |u| {
-            let result = validate_url(u.as_str());
-            if let Err(e) = &result {
-                update(&nav_app, |s| s.error = e.clone());
+        };
+        guard.tabs.clear();
+        guard.next_tab = 1;
+        guard.bounds = Some(bounds.clone());
+        guard.visible = true;
+    }
+    for (index, url) in urls.iter().enumerate() {
+        let id = {
+            let state_ref = app.state::<BrowserState>();
+            let mut guard = state_ref.0.lock().map_err(|e| e.to_string())?;
+            let id = guard.next_tab;
+            guard.next_tab += 1;
+            guard.tabs.push(TabInfo {
+                id,
+                url: url.clone(),
+                title: String::new(),
+                loading: true,
+            });
+            if index == active_index {
+                guard.active = id;
             }
-            result.is_ok()
-        })
-        .on_new_window(move |url, _| {
-            if validate_url(url.as_str()).is_ok() {
-                if let Some(w) = popup_app.get_webview(LABEL) {
-                    let _ = w.navigate(url);
+            sync_status(&mut guard);
+            id
+        };
+        if let Err(e) = build_tab(&app, &widget_id, id, url, &bounds, config.zoom) {
+            if let Ok(mut guard) = app.state::<BrowserState>().0.lock() {
+                guard.tabs.retain(|t| t.id != id);
+                if guard.active == id {
+                    guard.active = guard.tabs.first().map(|t| t.id).unwrap_or(0);
+                }
+                sync_status(&mut guard);
+            }
+            if index == 0 && urls.len() == 1 {
+                return Err(e);
+            }
+        }
+    }
+    if app
+        .state::<BrowserState>()
+        .0
+        .lock()
+        .map_err(|e| e.to_string())?
+        .tabs
+        .is_empty()
+    {
+        return Err("Não foi possível abrir o navegador.".into());
+    }
+    apply_tabs(&app)?;
+    #[cfg(windows)]
+    create_exit_overlay(&app, &widget_id)?;
+    browser_snapshot(app, widget_id)
+}
+// New tab (home page or a given address). Async: creating a WebView from a sync
+// command can deadlock on Windows.
+async fn open_tab(
+    app: tauri::AppHandle,
+    widget_id: String,
+    url: Option<String>,
+) -> Result<(), String> {
+    let config = settings(&app, &widget_id)?;
+    // A new tab without an address is the new-tab page (the interface draws it): no WebView
+    // exists until a site is chosen.
+    let Some(address) = url else {
+        {
+            let state_ref = app.state::<BrowserState>();
+            let mut guard = state_ref.0.lock().map_err(|e| e.to_string())?;
+            if guard.status.id != widget_id {
+                return Err("Navegador indisponível.".into());
+            }
+            if guard.tabs.len() >= MAX_TABS {
+                return Err(format!("Limite de {MAX_TABS} abas atingido. Feche alguma aba."));
+            }
+            let id = guard.next_tab.max(1);
+            guard.next_tab = id + 1;
+            guard.tabs.push(TabInfo {
+                id,
+                url: String::new(),
+                title: String::new(),
+                loading: false,
+            });
+            guard.active = id;
+            guard.status.fullscreen = false;
+            sync_status(&mut guard);
+        }
+        return apply_tabs(&app);
+    };
+    let start = validate_url(&address)?.to_string();
+    let (id, bounds) = {
+        let state_ref = app.state::<BrowserState>();
+        let mut guard = state_ref.0.lock().map_err(|e| e.to_string())?;
+        if guard.status.id != widget_id {
+            return Err("Navegador indisponível.".into());
+        }
+        if guard.tabs.len() >= MAX_TABS {
+            return Err(format!("Limite de {MAX_TABS} abas atingido. Feche alguma aba."));
+        }
+        let bounds = guard.bounds.clone().ok_or("Navegador ainda não aberto.")?;
+        let id = guard.next_tab.max(1);
+        guard.next_tab = id + 1;
+        guard.tabs.push(TabInfo {
+            id,
+            url: start.clone(),
+            title: String::new(),
+            loading: true,
+        });
+        guard.active = id;
+        sync_status(&mut guard);
+        (id, bounds)
+    };
+    match build_tab(&app, &widget_id, id, &start, &bounds, config.zoom) {
+        Ok(view) => {
+            apply_tabs(&app)?;
+            let _ = view.set_focus();
+            count_visit(&app, &start);
+            Ok(())
+        }
+        Err(e) => {
+            if let Ok(mut guard) = app.state::<BrowserState>().0.lock() {
+                guard.tabs.retain(|t| t.id != id);
+                guard.active = guard.tabs.last().map(|t| t.id).unwrap_or(0);
+                sync_status(&mut guard);
+            }
+            let _ = apply_tabs(&app);
+            Err(e)
+        }
+    }
+}
+#[tauri::command]
+pub async fn browser_tab(
+    app: tauri::AppHandle,
+    widget_id: String,
+    action: String,
+    tab: Option<u32>,
+    url: Option<String>,
+) -> Result<Status, String> {
+    settings(&app, &widget_id)?;
+    match action.as_str() {
+        "new" => open_tab(app.clone(), widget_id.clone(), url).await?,
+        // Load an address in the active tab: creates the WebView of a new-tab page.
+        "open" => {
+            let target = validate_url(url.as_deref().ok_or("Informe o endereço.")?)?.to_string();
+            let config = settings(&app, &widget_id)?;
+            let (id, bounds) = {
+                let state_ref = app.state::<BrowserState>();
+                let guard = state_ref.0.lock().map_err(|e| e.to_string())?;
+                if guard.status.id != widget_id {
+                    return Err("Navegador indisponível.".into());
+                }
+                (
+                    guard.active,
+                    guard.bounds.clone().ok_or("Navegador ainda não aberto.")?,
+                )
+            };
+            if let Some(view) = app.get_webview(&tab_label(id)) {
+                view.navigate(validate_url(&target)?).map_err(|e| e.to_string())?;
+            } else {
+                update_tab(&app, id, |t| {
+                    t.url = target.clone();
+                    t.loading = true;
+                });
+                match build_tab(&app, &widget_id, id, &target, &bounds, config.zoom) {
+                    Ok(view) => {
+                        apply_tabs(&app)?;
+                        let _ = view.set_focus();
+                        count_visit(&app, &target);
+                    }
+                    Err(e) => {
+                        update_tab(&app, id, |t| {
+                            t.url.clear();
+                            t.loading = false;
+                        });
+                        return Err(e);
+                    }
                 }
             }
-            NewWindowResponse::Deny
-        })
-        .on_permission_request(|_, _| PermissionResponse::Deny)
-        .on_download(move |_, _| {
-            update(&download_app, |s| {
-                s.error = "Para baixar arquivos, use Abrir no navegador.".into()
-            });
-            false
-        })
-        .on_document_title_changed(move |_, title| {
-            update(&title_app, |s| s.title = title.chars().take(200).collect())
-        })
-        .on_page_load(move |_, p| {
-            update(&load_app, |s| {
-                s.loading = p.event() == PageLoadEvent::Started;
-                s.url = p.url().to_string();
-            })
-        });
-    let window = app
-        .get_window("main")
-        .ok_or("Janela principal indisponível.")?;
-    let webview = window
-        .add_child(
-            builder,
-            tauri::LogicalPosition::new(bounds.x, bounds.y),
-            tauri::LogicalSize::new(bounds.width, bounds.height),
-        )
-        .map_err(|e| e.to_string())?;
-    webview.set_zoom(config.zoom).map_err(|e| e.to_string())?;
-    #[cfg(windows)]
-    {
-        clip_surface(&app, &webview, &bounds)?;
-        observe_fullscreen(&app, &webview, &widget_id)?;
-        video_messages(&app, &webview, &widget_id, false)?;
-        create_exit_overlay(&app, &widget_id)?;
+        }
+        "activate" => {
+            let id = tab.ok_or("Informe a aba.")?;
+            {
+                let state_ref = app.state::<BrowserState>();
+                let mut guard = state_ref.0.lock().map_err(|e| e.to_string())?;
+                if guard.status.id != widget_id || !guard.tabs.iter().any(|t| t.id == id) {
+                    return Err("Aba indisponível.".into());
+                }
+                guard.active = id;
+                guard.status.fullscreen = false;
+                sync_status(&mut guard);
+            }
+            apply_tabs(&app)?;
+            if let Some(view) = active_view(&app) {
+                let _ = view.set_focus();
+            }
+        }
+        "close" => {
+            let id = tab.ok_or("Informe a aba.")?;
+            let empty;
+            {
+                let state_ref = app.state::<BrowserState>();
+                let mut guard = state_ref.0.lock().map_err(|e| e.to_string())?;
+                if guard.status.id != widget_id {
+                    return Err("Navegador indisponível.".into());
+                }
+                let Some(position) = guard.tabs.iter().position(|t| t.id == id) else {
+                    return Err("Aba indisponível.".into());
+                };
+                guard.tabs.remove(position);
+                if guard.active == id {
+                    // Like Chrome/Edge: the neighbor takes over.
+                    guard.active = guard
+                        .tabs
+                        .get(position.min(guard.tabs.len().saturating_sub(1)))
+                        .map(|t| t.id)
+                        .unwrap_or(0);
+                    guard.status.fullscreen = false;
+                }
+                empty = guard.tabs.is_empty();
+                sync_status(&mut guard);
+            }
+            if let Some(view) = app.get_webview(&tab_label(id)) {
+                let _ = view.close();
+            }
+            if empty {
+                open_tab(app.clone(), widget_id.clone(), None).await?;
+            } else {
+                apply_tabs(&app)?;
+            }
+        }
+        _ => return Err("Ação de aba inválida.".into()),
     }
     browser_snapshot(app, widget_id)
 }
@@ -539,38 +1148,52 @@ pub fn browser_bounds(
     bounds: Bounds,
     visible: bool,
 ) -> Result<(), String> {
-    let state = app
-        .state::<BrowserState>()
-        .0
-        .lock()
-        .map_err(|e| e.to_string())?
-        .status
-        .clone();
-    if state.id != widget_id {
-        return Ok(());
-    }
-    if let Ok(mut guard) = app.state::<BrowserState>().inner().0.lock() {
+    {
+        let state_ref = app.state::<BrowserState>();
+        let mut guard = state_ref.0.lock().map_err(|e| e.to_string())?;
+        if guard.status.id != widget_id {
+            return Ok(());
+        }
         guard.bounds = Some(bounds.clone());
         guard.visible = visible;
     }
-    if let Some(w) = app.get_webview(LABEL) {
-        if visible {
-            settings(&app, &widget_id)?;
-            w.set_bounds(bounds.rect()?).map_err(|e| e.to_string())?;
-            #[cfg(windows)]
-            clip_surface(&app, &w, &bounds)?;
-            w.show().map_err(|e| e.to_string())?;
-        } else {
-            w.hide().map_err(|e| e.to_string())?;
-        }
+    if visible {
+        settings(&app, &widget_id)?;
+        bounds.rect()?;
     }
-    refresh_exit(&app);
-    Ok(())
+    apply_tabs(&app)
 }
 #[tauri::command]
 pub fn browser_snapshot(app: tauri::AppHandle, widget_id: String) -> Result<Status, String> {
     settings(&app, &widget_id)?;
     refresh_exit(&app);
+    let active = {
+        let state_ref = app.state::<BrowserState>();
+        let guard = state_ref.0.lock().map_err(|e| e.to_string())?;
+        if guard.status.id != widget_id {
+            return Err("Navegador ainda não aberto.".into());
+        }
+        guard.active
+    };
+    let mut remembered = None;
+    if let Some(w) = active_view(&app) {
+        if let Ok(url) = w.url() {
+            if validate_url(url.as_str()).is_ok() {
+                update_tab(&app, active, |t| t.url = url.to_string());
+                remembered = Some(url.to_string());
+            }
+        }
+    }
+    let mut error = None;
+    if let Some(url) = remembered {
+        if let Err(e) = remember(&app, &widget_id, &url) {
+            error = Some(format!("Não foi possível salvar a última página: {e}"));
+        }
+        if let Err(e) = remember_tabs(&app, &widget_id) {
+            error = Some(format!("Não foi possível salvar as abas: {e}"));
+        }
+    }
+    let _ = save_frequent(&app);
     let mut status = app
         .state::<BrowserState>()
         .0
@@ -578,18 +1201,8 @@ pub fn browser_snapshot(app: tauri::AppHandle, widget_id: String) -> Result<Stat
         .map_err(|e| e.to_string())?
         .status
         .clone();
-    if status.id != widget_id {
-        return Err("Navegador ainda não aberto.".into());
-    }
-    if let Some(w) = app.get_webview(LABEL) {
-        if let Ok(url) = w.url() {
-            if validate_url(url.as_str()).is_ok() {
-                status.url = url.to_string();
-                if let Err(e) = remember(&app, &widget_id, &status.url) {
-                    status.error = format!("Não foi possível salvar a última página: {e}");
-                }
-            }
-        }
+    if let Some(e) = error {
+        status.error = e;
     }
     Ok(status)
 }
@@ -599,7 +1212,7 @@ pub fn browser_snapshot(app: tauri::AppHandle, widget_id: String) -> Result<Stat
 #[cfg(debug_assertions)]
 #[tauri::command]
 pub async fn browser_native_visibility(app: tauri::AppHandle) -> Result<bool, String> {
-    let view = app.get_webview(LABEL).ok_or("Navegador indisponível")?;
+    let view = active_view(&app).ok_or("Navegador indisponível")?;
     let (send, receive) = std::sync::mpsc::sync_channel(1);
     view.with_webview(move |platform| unsafe {
         let mut visible = windows::core::BOOL::default();
@@ -627,19 +1240,14 @@ pub fn browser_action(
     url: Option<String>,
 ) -> Result<(), String> {
     let config = settings(&app, &widget_id)?;
-    let status = app
-        .state::<BrowserState>()
-        .0
-        .lock()
-        .map_err(|e| e.to_string())?
-        .status
-        .clone();
-    if status.id != widget_id {
-        return Err("Navegador indisponível.".into());
+    {
+        let state_ref = app.state::<BrowserState>();
+        let guard = state_ref.0.lock().map_err(|e| e.to_string())?;
+        if guard.status.id != widget_id {
+            return Err("Navegador indisponível.".into());
+        }
     }
-    let w = app
-        .get_webview(LABEL)
-        .ok_or("Navegador ainda não aberto.")?;
+    let w = active_view(&app).ok_or("Navegador ainda não aberto.")?;
     update(&app, |s| s.error.clear());
     match action.as_str() {
         "navigate" => w.navigate(validate_url(url.as_deref().ok_or("Informe o endereço.")?)?),
@@ -659,28 +1267,28 @@ pub fn browser_action(
 }
 #[tauri::command]
 pub fn browser_close(app: tauri::AppHandle, widget_id: String) -> Result<(), String> {
-    let status = app
+    let is_current = app
         .state::<BrowserState>()
         .0
         .lock()
         .map_err(|e| e.to_string())?
         .status
-        .clone();
-    if status.id == widget_id {
-        if let Some(view) = app.get_webview(EXIT_LABEL) {
-            let _ = view.close();
-        }
-        if let Some(w) = app.get_webview(LABEL) {
+        .id
+        == widget_id;
+    if is_current {
+        let _ = remember_tabs(&app, &widget_id);
+        if let Some(w) = active_view(&app) {
             if let Ok(url) = w.url() {
                 let _ = remember(&app, &widget_id, url.as_str());
             }
-            w.close().map_err(|e| e.to_string())?;
         }
-        update(&app, |s| *s = Status::default());
+        if let Some(view) = app.get_webview(EXIT_LABEL) {
+            let _ = view.close();
+        }
+        close_all_tabs(&app);
     }
     Ok(())
-}
-#[cfg(test)]
+}#[cfg(test)]
 mod tests {
     use super::*;
     #[test]

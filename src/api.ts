@@ -37,7 +37,16 @@ export type ApplicationState = {
     | "unavailable";
   count: number;
 };
+export type EdgeState = {
+  folder: string;
+  prepared: boolean;
+  registered: boolean;
+  connected: boolean;
+};
 export const api = {
+  edgeState: (): Promise<EdgeState> => invoke("edge_integration_state"),
+  edgePrepare: (): Promise<EdgeState> => invoke("edge_integration_prepare"),
+  edgeOpenFolder: (): Promise<void> => invoke("edge_integration_open_folder"),
   guideState: (): Promise<{ hideOnStartup: boolean }> =>
     desktop
       ? invoke("quick_guide_state")

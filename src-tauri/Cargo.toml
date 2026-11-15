@@ -1,6 +1,6 @@
 [package]
 name = "deck-studio"
-version = "1.2.3"
+version = "1.2.6"
 description = "Seu espaço de comandos para Windows"
 authors = ["Fagner Lemes"]
 edition = "2021"

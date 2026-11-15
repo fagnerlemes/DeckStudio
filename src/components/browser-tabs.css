@@ -1,0 +1,147 @@
+/* Tab strip of the embedded browser. Sized for touch: every target is at least 40px. */
+.browser-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-height: 44px;
+  padding: 2px 2px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.browser-tabs::-webkit-scrollbar {
+  display: none;
+}
+.browser-tab {
+  display: flex;
+  align-items: center;
+  flex: 0 1 220px;
+  min-width: 132px;
+  height: 42px;
+  border: 1px solid #a5dcff30;
+  border-radius: 12px;
+  background: #0b1a2d70;
+  color: #d5efff;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+.browser-tab.active {
+  border-color: #a5dcffa0;
+  background: #1d4468b8;
+  color: #fff;
+}
+.browser-tab-main,
+.browser-tab-close,
+.browser-tab-new {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.browser-tab-main {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  gap: 8px;
+  padding: 0 4px 0 12px;
+  justify-content: flex-start;
+  font-size: 15px;
+  text-align: left;
+  border-radius: 12px 0 0 12px;
+}
+.browser-tab-main span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.browser-tab-main svg {
+  flex: none;
+}
+.browser-tab-close {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  opacity: 0.75;
+}
+.browser-tab.active .browser-tab-close {
+  opacity: 1;
+}
+.browser-tab-new {
+  flex: none;
+  width: 44px;
+  height: 42px;
+  border: 1px solid #a5dcff30;
+  border-radius: 12px;
+  background: #0b1a2d70;
+}
+.browser-tab-main:hover,
+.browser-tab-close:hover,
+.browser-tab-new:hover {
+  background: #ffffff18;
+}
+.browser-tab-main:focus-visible,
+.browser-tab-close:focus-visible,
+.browser-tab-new:focus-visible {
+  outline: 2px solid #8fd0ff;
+  outline-offset: -2px;
+}
+.browser-tab-main:disabled,
+.browser-tab-close:disabled,
+.browser-tab-new:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.browser-tab-spin {
+  animation: browser-tab-spin 900ms linear infinite;
+}
+@keyframes browser-tab-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .browser-tab-spin {
+    animation: none;
+  }
+}
+/* The tab strip is part of the browser chrome: hidden with it. */
+.deck-canvas .browser-controls-hidden > .browser-tabs,
+.deck-canvas .browser-immersive > .browser-tabs {
+  display: none;
+}
+/* Larger "full panel" button for touch. */
+.deck-canvas .browser-toolbar .icon-button.browser-expand {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* Wide boxes: tabs share the title row with the browser controls (like a desktop browser);
+   narrow boxes keep them in their own row below the address. */
+.browser-tabs.in-header {
+  display: none;
+}
+@container widget (min-width: 640px) {
+  .deck-canvas .browser-tabs.in-header {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    margin: 0 8px;
+    padding: 0;
+  }
+  .deck-canvas .browser-tabs.below {
+    display: none;
+  }
+  .deck-canvas .browser-tabs.in-header .browser-tab,
+  .deck-canvas .browser-tabs.in-header .browser-tab-new {
+    height: 40px;
+  }
+}

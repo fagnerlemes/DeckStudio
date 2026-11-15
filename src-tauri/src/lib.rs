@@ -1,4 +1,6 @@
 mod actions;
+mod browser_icons;
+mod edge_setup;
 mod edge_tabs;
 mod applications;
 mod assets;
@@ -400,6 +402,9 @@ pub fn run() {
                 save_config,
                 sync::sync_panel,
                 sync::sync_folder_choose,
+                edge_setup::edge_integration_state,
+                edge_setup::edge_integration_prepare,
+                edge_setup::edge_integration_open_folder,
                 guide::quick_guide_state,
                 guide::set_quick_guide,
                 guide::panel_visible,
@@ -470,6 +475,10 @@ pub fn run() {
                 browser::browser_bounds,
                 browser::browser_snapshot,
                 browser::browser_action,
+                browser::browser_tab,
+                browser::browser_frequent,
+                browser::browser_frequent_remove,
+                browser_icons::browser_favicon,
                 browser::browser_close
             ];
             handler(invoke)

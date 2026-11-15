@@ -13,10 +13,16 @@ import {
   Globe,
   ChevronUp,
   ChevronDown,
+  Maximize2,
+  Minimize2,
+  Plus,
+  X,
 } from "lucide-react";
 import { desktop } from "../api";
 import { browserUrl, type Widget } from "../model";
 import Dialog from "./Dialog";
+import BrowserStart from "./BrowserStart";
+import "./browser-tabs.css";
 
 type Status = {
   id: string;
@@ -25,7 +31,10 @@ type Status = {
   loading: boolean;
   error: string;
   fullscreen: boolean;
+  tabs: Tab[];
+  activeTab: number;
 };
+type Tab = { id: number; url: string; title: string; loading: boolean };
 // Serialize native surface replacement across page switches, retries and StrictMode.
 let lifecycle: Promise<unknown> = Promise.resolve();
 function sequence<T>(operation: () => Promise<T>): Promise<T> {
@@ -38,11 +47,15 @@ export default function BrowserWidget({
   organizing,
   change,
   resize,
+  expanded = false,
+  expand,
 }: {
   widget: Widget;
   organizing: boolean;
   resize: () => void;
   change: (w: Widget) => Promise<boolean>;
+  expanded?: boolean;
+  expand?: (value: boolean) => void;
 }) {
   const surface = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<Status>({
@@ -52,7 +65,20 @@ export default function BrowserWidget({
     loading: false,
     error: "",
     fullscreen: false,
+    // The web preview has no native browser: one sample tab shows the layout.
+    tabs: desktop
+      ? []
+      : [
+          {
+            id: 1,
+            url: "",
+            title: "Nova aba",
+            loading: false,
+          },
+        ],
+    activeTab: desktop ? 0 : 1,
   });
+  const addressInput = useRef<HTMLInputElement>(null);
   const [address, setAddress] = useState(widget.browser.homeUrl);
   const focused = useRef(false);
   const [options, setOptions] = useState(false);
@@ -232,6 +258,66 @@ export default function BrowserWidget({
       ).catch(() => {});
     };
   }, [widget.id, retry]);
+  const tabAction = async (
+    action: "new" | "activate" | "close" | "open",
+    tab?: number,
+    url?: string,
+  ) => {
+    setError("");
+    if (!desktop) {
+      // Preview only: simulate tabs so the layout can be checked.
+      setStatus((s) => {
+        if (action === "new") {
+          const id = Math.max(0, ...s.tabs.map((t) => t.id)) + 1;
+          return {
+            ...s,
+            tabs: [
+              ...s.tabs,
+              {
+                id,
+                url: "",
+                title: "Nova aba",
+                loading: false,
+              },
+            ],
+            activeTab: id,
+          };
+        }
+        if (action === "open")
+          return {
+            ...s,
+            tabs: s.tabs.map((t) =>
+              t.id === s.activeTab ? { ...t, url: url ?? t.url } : t,
+            ),
+          };
+        if (action === "activate")
+          return { ...s, activeTab: tab ?? s.activeTab };
+        const rest = s.tabs.filter((t) => t.id !== tab);
+        return {
+          ...s,
+          tabs: rest,
+          activeTab:
+            rest.find((t) => t.id === s.activeTab)?.id ?? rest[0]?.id ?? 0,
+        };
+      });
+      return;
+    }
+    try {
+      const next = await invoke<Status>("browser_tab", {
+        widgetId: widget.id,
+        action,
+        tab: tab ?? null,
+        url: url ?? null,
+      });
+      setStatus(next);
+      if (action === "new") {
+        setAddress(next.url);
+        setTimeout(() => addressInput.current?.select(), 60);
+      } else if (!focused.current) setAddress(next.url);
+    } catch (e) {
+      setError(String(e));
+    }
+  };
   const act = async (action: string, url?: string) => {
     setError("");
     if (!desktop) {
@@ -252,9 +338,75 @@ export default function BrowserWidget({
       setError(String(e));
     }
   };
+  // The active tab is the new-tab page when it has no address yet.
+  const activeTab = status.tabs.find((t) => t.id === status.activeTab);
+  const isStart = !!activeTab && activeTab.url === "";
+  const savePins = async (pins: { url: string; title: string }[]) =>
+    change({ ...widget, browser: { ...widget.browser, pins } });
+  const renderTabs = (where: "in-header" | "below") => (
+    <div
+      className={`browser-tabs ${where}`}
+      role="tablist"
+      aria-label="Abas do navegador"
+    >
+      {status.tabs.map((tab) => {
+        const active = tab.id === status.activeTab;
+        let host = "";
+        try {
+          host = new URL(tab.url).hostname.replace(/^www\./, "");
+        } catch {
+          /* keep empty */
+        }
+        const label = tab.title || host || "Nova aba";
+        return (
+          <div key={tab.id} className={`browser-tab ${active ? "active" : ""}`}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={active}
+              className="browser-tab-main"
+              title={tab.title || tab.url}
+              disabled={organizing}
+              onClick={() => void tabAction("activate", tab.id)}
+            >
+              {tab.loading ? (
+                <RotateCw
+                  size={18}
+                  className="browser-tab-spin"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Globe size={18} aria-hidden="true" />
+              )}
+              <span>{label}</span>
+            </button>
+            <button
+              type="button"
+              className="browser-tab-close"
+              aria-label={`Fechar aba ${label}`}
+              disabled={organizing}
+              onClick={() => void tabAction("close", tab.id)}
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+        );
+      })}
+      <button
+        type="button"
+        className="browser-tab-new"
+        aria-label="Nova aba"
+        title="Nova aba"
+        disabled={organizing || status.tabs.length >= 8}
+        onClick={() => void tabAction("new")}
+      >
+        <Plus size={22} aria-hidden="true" />
+      </button>
+    </div>
+  );
   return (
     <div
-      className={`browser-widget ${widget.browser.fill ? "browser-fill" : ""} ${widget.browser.controlsHidden ? "browser-controls-hidden" : ""} ${status.fullscreen && !organizing ? "browser-immersive" : ""}`}
+      className={`browser-widget ${widget.browser.fill || expanded ? "browser-fill" : ""} ${expanded ? "browser-expanded" : ""} ${widget.browser.controlsHidden ? "browser-controls-hidden" : ""} ${status.fullscreen && !organizing ? "browser-immersive" : ""}`}
     >
       <button
         type="button"
@@ -292,7 +444,9 @@ export default function BrowserWidget({
         onSubmit={(e) => {
           e.preventDefault();
           try {
-            void act("navigate", browserUrl(address));
+            const target = browserUrl(address);
+            if (isStart) void tabAction("open", undefined, target);
+            else void act("navigate", target);
           } catch (e) {
             setError(String(e));
           }
@@ -302,12 +456,13 @@ export default function BrowserWidget({
           <Globe size={23} />
           <strong>Navegador</strong>
         </span>
+        {renderTabs("in-header")}
         <button
           type="button"
           className="icon-button"
           title="Voltar"
           aria-label="Voltar no navegador"
-          disabled={!desktop}
+          disabled={!desktop || isStart}
           onClick={() => void act("back")}
         >
           <ArrowLeft size={15} />
@@ -317,7 +472,7 @@ export default function BrowserWidget({
           className="icon-button browser-forward"
           title="Avançar"
           aria-label="Avançar no navegador"
-          disabled={!desktop}
+          disabled={!desktop || isStart}
           onClick={() => void act("forward")}
         >
           <ArrowRight size={15} />
@@ -327,7 +482,11 @@ export default function BrowserWidget({
           className="icon-button"
           title="Página inicial"
           aria-label="Abrir página inicial"
-          onClick={() => void act("home")}
+          onClick={() =>
+            isStart
+              ? void tabAction("open", undefined, widget.browser.homeUrl)
+              : void act("home")
+          }
         >
           <Home size={15} />
         </button>
@@ -336,12 +495,13 @@ export default function BrowserWidget({
           className="icon-button"
           title="Recarregar"
           aria-label="Recarregar página"
-          disabled={!desktop}
+          disabled={!desktop || isStart}
           onClick={() => void act("reload")}
         >
           <RotateCw size={15} />
         </button>
         <input
+          ref={addressInput}
           aria-label="Endereço do navegador"
           value={address}
           onFocus={() => (focused.current = true)}
@@ -367,6 +527,23 @@ export default function BrowserWidget({
         >
           <ExternalLink size={15} />
         </button>
+        {expand && (
+          <button
+            type="button"
+            className="icon-button browser-expand"
+            aria-label={
+              expanded
+                ? "Reduzir navegador ao tamanho do quadro"
+                : "Expandir navegador para o painel inteiro"
+            }
+            aria-pressed={expanded}
+            title={expanded ? "Reduzir" : "Tela cheia no painel"}
+            disabled={organizing}
+            onClick={() => expand(!expanded)}
+          >
+            {expanded ? <Minimize2 size={22} /> : <Maximize2 size={22} />}
+          </button>
+        )}
         <button
           type="button"
           className="icon-button"
@@ -381,7 +558,17 @@ export default function BrowserWidget({
           <Settings2 size={16} />
         </button>
       </form>
+      {renderTabs("below")}
       <div className="browser-stage">
+        {isStart && (
+          <BrowserStart
+            widgetId={widget.id}
+            pins={widget.browser.pins ?? []}
+            disabled={organizing}
+            onOpen={(url) => void tabAction("open", undefined, url)}
+            onPins={savePins}
+          />
+        )}
         <div
           ref={surface}
           className="browser-surface"
@@ -504,8 +691,8 @@ export default function BrowserWidget({
               O login feito aqui fica nesta sessão do Deck Studio. Abrir fora
               usa a sessão do navegador padrão e não transfere o login para o
               painel. Google e outros serviços podem bloquear o login
-              incorporado. Downloads e permissões de câmera/microfone ficam
-              disponíveis por lá.
+              incorporado. Microfone e câmera pedem sua permissão por site;
+              downloads ficam disponíveis em Abrir no navegador externo.
             </p>
             {error && (
               <p className="form-error" role="alert">

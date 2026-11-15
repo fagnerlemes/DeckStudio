@@ -1,4 +1,4 @@
-//! One verified patch checkpoint. Program replacement is last, after compatible data.
+﻿//! One verified patch checkpoint. Program replacement is last, after compatible data.
 use crate::storage::atomic_write;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -25,7 +25,17 @@ const BASE_123_FIRST: &str = "A8D01270F87C5C958DF522F4E54E7A7C5C81284D7FC6ECAD2B
 // 1.2.3 Revision 2 build (also the executable inside the complete 1.2.3 installer). The
 // Revision 3 patch keeps it as deck-studio.1.2.3-before-1.2.3-rev3.exe.
 const BASE_123_REV2: &str = "8D8AAE59F53A66F3DE1E263F5499454FABA3E1A5906D66C3DB8EE76DDBA95A91";
+// 1.2.3 Revision 3 build (14/11/2026). The 1.2.4 patch keeps it as
+// deck-studio.1.2.3-before-1.2.4.exe.
+const BASE_123_REV3: &str = "0D3A8A9E52666C233B02424F71E9C663BA7666C3AD0F0AC0A1B903FADF9F4160";
+// 1.2.4 build (14/11/2026). The 1.2.5 patch keeps it as deck-studio.1.2.4-before-1.2.5.exe.
+const BASE_124: &str = "B2BB5A8135A80DD404B92111C5D59BF1FDC68F0DD8737C5372731071C35F20CD";
+// 1.2.5 build (14/11/2026). The 1.2.6 patch keeps it as deck-studio.1.2.5-before-1.2.6.exe.
+const BASE_125: &str = "81F270B1A3B77D0CF16EECF94312AE6F48396D633FFBA83C137467D4BB5EDDEB";
 const BASES: &[(&str, &str)] = &[
+    ("1.2.5", BASE_125),
+    ("1.2.4", BASE_124),
+    ("1.2.3", BASE_123_REV3),
     ("1.2.3", BASE_123_REV2),
     ("1.2.3", BASE_123_FIRST),
     ("1.2.2", BASE_122_INSTALLER),
@@ -159,6 +169,9 @@ fn root(data: &Path, current: &str) -> PathBuf {
 }
 // Name suffix of the recovery copy a patch leaves next to the installed executable.
 fn backup_suffix<'a>(version: &str, previous: &str) -> &'a str {
+    if previous == BASE_125 { return "1.2.6"; }
+    if previous == BASE_124 { return "1.2.5"; }
+    if previous == BASE_123_REV3 { return "1.2.4"; }
     if previous == BASE_123_REV2 { return "1.2.3-rev3"; }
     if previous == BASE_123_FIRST { return "1.2.3-rev2"; }
     if previous == BASE_122_INSTALLER { return "1.2.3"; }
@@ -762,6 +775,17 @@ mod tests {
             .iter()
             .any(|(v, h)| *v == "1.2.3" && *h == BASE_123_REV2));
         assert_eq!(backup_suffix("1.2.3", BASE_123_REV2), "1.2.3-rev3");
+        // The 1.2.4 patch accepts the Revision 3 build, with its own recovery name.
+        assert!(BASES
+            .iter()
+            .any(|(v, h)| *v == "1.2.3" && *h == BASE_123_REV3));
+        assert_eq!(backup_suffix("1.2.3", BASE_123_REV3), "1.2.4");
+        // The 1.2.5 patch accepts the 1.2.4 build, with its own recovery name.
+        assert!(BASES.iter().any(|(v, h)| *v == "1.2.4" && *h == BASE_124));
+        assert_eq!(backup_suffix("1.2.4", BASE_124), "1.2.5");
+        // The 1.2.6 patch accepts the 1.2.5 build, with its own recovery name.
+        assert!(BASES.iter().any(|(v, h)| *v == "1.2.5" && *h == BASE_125));
+        assert_eq!(backup_suffix("1.2.5", BASE_125), "1.2.6");
         // The older 1.2.2 base and every other base keep their previous names.
         assert_eq!(
             backup_suffix(

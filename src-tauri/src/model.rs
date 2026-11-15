@@ -189,6 +189,15 @@ pub struct BrowserSettings {
     pub fill: bool,
     #[serde(default)]
     pub controls_hidden: bool,
+    // Sites pinned on the new-tab page (schema 20); frequent sites stay local to each PC.
+    #[serde(default)]
+    pub pins: Vec<BrowserPin>,
+}
+#[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BrowserPin {
+    pub url: String,
+    pub title: String,
 }
 impl Default for BrowserSettings {
     fn default() -> Self {
@@ -198,6 +207,7 @@ impl Default for BrowserSettings {
             zoom: 0.8,
             fill: false,
             controls_hidden: false,
+            pins: Vec::new(),
         }
     }
 }
@@ -434,8 +444,8 @@ pub fn upgrade(config: &mut Config) {
             }
         }
     }
-    if config.schema_version <= 19 {
-        config.schema_version = 19;
+    if config.schema_version <= 20 {
+        config.schema_version = 20;
     }
 }
 
@@ -534,7 +544,7 @@ fn validate_appearance(appearance: &Appearance) -> Result<(), String> {
 }
 pub fn validate(config: &Config) -> Result<(), String> {
     crate::shortcuts::parse(&config.dock_shortcut)?;
-    if config.schema_version != 19 {
+    if config.schema_version != 20 {
         return Err("Esta configuração pertence a outra versão. Atualize o Deck Studio; seus dados foram preservados.".into());
     }
     if config.profiles.is_empty() || config.profiles.len() > 30 {
@@ -664,6 +674,15 @@ pub fn validate(config: &Config) -> Result<(), String> {
                     if widget.placement != Placement::Bottom {
                         return Err("O navegador fica na faixa inferior.".into());
                     }
+                    if widget.browser.pins.len() > 24 {
+                        return Err("Use até 24 sites fixados no navegador.".into());
+                    }
+                    for pin in &widget.browser.pins {
+                        crate::browser::validate_url(&pin.url)?;
+                        if pin.title.chars().count() > 80 || pin.title.chars().any(char::is_control) {
+                            return Err("Nome de site fixado inválido.".into());
+                        }
+                    }
                 }
                 if widget.tasks.len() > 100 {
                     return Err("Limite de 100 tarefas por widget.".into());
@@ -782,7 +801,7 @@ pub fn validate(config: &Config) -> Result<(), String> {
 #[cfg(test)]
 pub fn sample() -> Config {
     Config {
-        schema_version: 19,
+        schema_version: 20,
         active_profile_id: "p".into(),
         profiles: vec![Profile {
             appearance: None,
@@ -907,6 +926,38 @@ mod tests {
         assert!(super::validate(&config).is_err());
     }
     #[test]
+    fn pinned_sites_roundtrip_and_validate() {
+        let mut value = serde_json::to_value(super::sample()).unwrap();
+        value["profiles"][0]["pages"][0]["widgets"] = serde_json::json!([{
+            "id":"browser", "kind":"browser", "placement":"bottom", "tasks":[],
+            "browser":{"homeUrl":"https://www.youtube.com/", "restoreLast":true, "zoom":0.8,
+            "pins":[{"url":"https://web.whatsapp.com/","title":"WhatsApp"}]}
+        }]);
+        let config: super::Config = serde_json::from_value(value.clone()).unwrap();
+        super::validate(&config).unwrap();
+        let again: super::Config =
+            serde_json::from_slice(&serde_json::to_vec(&config).unwrap()).unwrap();
+        assert_eq!(again.profiles[0].pages[0].widgets[0].browser.pins.len(), 1);
+        // An older panel without pins stays valid (the field is optional).
+        value["profiles"][0]["pages"][0]["widgets"][0]["browser"]
+            .as_object_mut()
+            .unwrap()
+            .remove("pins");
+        let old: super::Config = serde_json::from_value(value).unwrap();
+        super::validate(&old).unwrap();
+        // Unsafe addresses, long names and too many pins are refused.
+        let mut bad = again.clone();
+        bad.profiles[0].pages[0].widgets[0].browser.pins[0].url = "file:///C:/Windows/win.ini".into();
+        assert!(super::validate(&bad).is_err());
+        let mut long = again.clone();
+        long.profiles[0].pages[0].widgets[0].browser.pins[0].title = "x".repeat(81);
+        assert!(super::validate(&long).is_err());
+        let mut many = again;
+        let pin = many.profiles[0].pages[0].widgets[0].browser.pins[0].clone();
+        many.profiles[0].pages[0].widgets[0].browser.pins = vec![pin; 25];
+        assert!(super::validate(&many).is_err());
+    }
+    #[test]
     fn profile_theme_and_browser_chrome_roundtrip_and_validate() {
         let mut value = serde_json::to_value(super::sample()).unwrap();
         value["profiles"][0]["appearance"] = value["appearance"].clone();
@@ -994,7 +1045,7 @@ mod tests {
         let mut c = sample();
         c.schema_version = 99;
         assert!(validate(&c).is_err());
-        c.schema_version = 19;
+        c.schema_version = 20;
         c.active_profile_id = "missing".into();
         assert!(validate(&c).is_err());
     }

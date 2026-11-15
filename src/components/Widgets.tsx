@@ -931,6 +931,8 @@ export function WidgetCard({
   resize,
   change,
   busy,
+  expanded = false,
+  expand,
 }: {
   widget: Widget;
   gridWidth: number;
@@ -940,6 +942,8 @@ export function WidgetCard({
   resize: () => void;
   change: (w: Widget) => Promise<boolean>;
   busy: boolean;
+  expanded?: boolean;
+  expand?: (value: boolean) => void;
 }) {
   const { name, icon: WidgetIcon, color } = widgetCatalog[widget.kind];
   const [lightingOptions, setLightingOptions] = useState(false);
@@ -1040,6 +1044,8 @@ export function WidgetCard({
           organizing={organizing}
           resize={resize}
           change={change}
+          expanded={expanded}
+          expand={expand}
         />
       ) : widget.kind === "network" ? (
         <NetworkWidget state={state} />

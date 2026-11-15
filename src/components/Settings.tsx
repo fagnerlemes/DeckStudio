@@ -11,7 +11,9 @@ import {
   Archive,
   BookOpen,
   Info,
+  Globe,
 } from "lucide-react";
+import EdgeSettings, { EDGE_SEEN_KEY } from "./EdgeSettings";
 import { materialThemes } from "../appearance";
 import BackgroundSettings from "./BackgroundSettings";
 import { parseBackgroundCss } from "../backgrounds";
@@ -23,6 +25,13 @@ import About from "./About";
 import { restoreOriginalTheme } from "../profiles";
 import { api, desktop, type Backup } from "../api";
 import type { Config, Monitor as MonitorInfo } from "../model";
+function edgeSeen() {
+  try {
+    return localStorage.getItem(EDGE_SEEN_KEY) === "1";
+  } catch {
+    return true;
+  }
+}
 export default function Settings({
   config,
   dataDir,
@@ -136,6 +145,7 @@ export default function Settings({
               { id: "background", label: "Fundo", icon: Image },
               { id: "system", label: "Tela e inicialização", icon: Monitor },
               { id: "backup", label: "Backup e dados", icon: Archive },
+              { id: "edge", label: "Integração com o Edge", icon: Globe },
               { id: "updates", label: "Atualizações", icon: RefreshCw },
               { id: "about", label: "Sobre o programa", icon: Info },
             ].map(({ id, label, icon: Icon }) => (
@@ -148,6 +158,9 @@ export default function Settings({
               >
                 <Icon size={20} />
                 {label}
+                {id === "edge" && desktop && !edgeSeen() && (
+                  <span className="nav-new">Novo</span>
+                )}
               </button>
             ))}
             <button
@@ -164,6 +177,7 @@ export default function Settings({
             key={section}
           >
             {section === "about" && <About />}
+            {section === "edge" && <EdgeSettings />}
             {section === "updates" && (
               <Updates
                 refreshOnOpen={initialSection === "updates"}

@@ -105,6 +105,8 @@ export default function DeckCanvas({
     dragRef = useRef<Drag | null>(null);
   const [issues, setIssues] = useState<Record<string, string>>({});
   const [appearanceWidget, setAppearanceWidget] = useState<Widget | null>(null);
+  // A widget (the browser) can temporarily cover the whole page grid.
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [widgetMenuId, setWidgetMenu] = useState<string | null>(null);
   // Saving a removal updates the page before its async dialog callback finishes.
   // Only render options for an item that still exists in the current page.
@@ -678,12 +680,22 @@ export default function DeckCanvas({
     );
     if (next) void save({ ...page, layout: next });
   }
+  useEffect(() => {
+    setExpandedId(null);
+  }, [page.id, editing]);
   const style = (r: GridRect) => ({
     left: r.x * CELL + 6,
     top: r.y * CELL + 6,
     width: r.w * CELL - 12,
     height: r.h * CELL - 12,
   });
+  const expandedStyle = {
+    left: 6,
+    top: 6,
+    width: columns * CELL - 12,
+    height: rows * CELL - 12,
+    zIndex: 30,
+  };
   const matches = (b: DeckButton) =>
     b.name
       .toLocaleLowerCase("pt-BR")
@@ -832,7 +844,11 @@ export default function DeckCanvas({
                   data-grid-height={rect.h}
                   data-grid-width={rect.w}
                   className={`canvas-item widget-item ${resizing ? "is-resizing" : drag?.id === widget.id && drag.moved ? "is-dragged" : ""}`}
-                  style={style(rect)}
+                  style={
+                    expandedId === widget.id && !editing
+                      ? expandedStyle
+                      : style(rect)
+                  }
                   onPointerDownCapture={(e) => {
                     if (e.isPrimary && !hold.current)
                       suppressTouchClick.current = false;
@@ -882,6 +898,8 @@ export default function DeckCanvas({
                     resize={() => setWidgetMenu(widget.id)}
                     organizing={editing}
                     busy={busy}
+                    expanded={expandedId === widget.id && !editing}
+                    expand={(value) => setExpandedId(value ? widget.id : null)}
                     change={(w) =>
                       save({
                         ...page,

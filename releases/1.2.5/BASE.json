@@ -1,0 +1,13 @@
+﻿{
+    "version":  "1.2.5",
+    "revision":  0,
+    "baseVersions":  [
+                         "1.2.4"
+                     ],
+    "baseSha256":  "B2BB5A8135A80DD404B92111C5D59BF1FDC68F0DD8737C5372731071C35F20CD",
+    "candidateSha256":  "81F270B1A3B77D0CF16EECF94312AE6F48396D633FFBA83C137467D4BB5EDDEB",
+    "uninstallerSha256":  "7671C9E0DA236C3C662E3F7FDC132830A87E2C19493A92BE6EF260A3805F69E4",
+    "patchSha256":  "FBB77C5F027DEEBB6814BA0CFAC1C084A054D3DDADA616A7FE3C2DBBB30F2B1A",
+    "patchBytes":  1414194,
+    "build":  "C:\\Users\\Fagner Lemes\\Documents\\PROJETOS - CLAUDE\\Deck Studio\\test-results\\patch125-build-1794756188994"
+}
