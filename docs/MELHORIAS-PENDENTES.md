@@ -228,10 +228,12 @@ O usuário confirmou explicitamente que o aplicativo dentro de Espaço reservado
 
 Patch 1.2.2 gerado e validado nas oito bases suportadas. Escopo e limites em RELEASE-1.2.2.md e VALIDATION-1.2.2.md. Extensão auxiliar do Edge preparada para instalação manual; não instalada no perfil pessoal. Aplicativos dentro do Espaço reservado continuam somente anotados, sem protótipo.
 
-## Extensão do Edge — falha relatada no teste real
+## Extensão do Edge — RESOLVIDO: funciona (confirmado pelo usuário em 14/11/2026)
 
-- **Registro:** 10/11/2026, após entrega da 1.2.2 e orientação de instalação.
-- **Estado:** correção adiada por solicitação explícita do usuário. Não investigar nem alterar agora.
+- **Atualização 14/11/2026:** o usuário informou que a extensão **funcionou**. A falha relatada em 10/11 foi um teste feito de forma incorreta; depois de testar do jeito certo (instalação conforme `edge-extension/LEIA-ME.md`), a ativação da aba existente funciona no Edge real. **Não há falha pendente; não investigar nem alterar.** O texto abaixo é só o registro histórico do relato original.
+- **Ideias opcionais, sem urgência (não feitas):** normalizar o endereço na comparação (ignorar `#` e `/` final) e reconectar o auxiliar sozinho se a ligação cair.
+- **Registro original:** 10/11/2026, após entrega da 1.2.2 e orientação de instalação.
+- **Estado na época:** correção adiada por solicitação explícita do usuário.
 - **Relato:** o usuário testou a extensão e informou que não funcionou. Ainda não especificou se houve duplicação da aba, falha na conexão, instalação ou outro comportamento; não presumir a causa.
 - **Limite da validação anterior:** os testes com APIs e navegador simulados passaram, mas não comprovaram funcionamento no perfil real do Edge. A integração não está confirmada no ambiente do usuário.
 - **Retomada futura:** identificar o resultado exato observado, conferir registro do auxiliar e conexão da extensão, comparar o endereço do atalho com a aba existente e reproduzir a ativação sem duplicação. Preservar abas, perfis e dados pessoais.

@@ -49,7 +49,7 @@ Convenção: "Fix"/"Revisão" mantêm o mesmo número de versão; o rótulo apar
 - Arraste de widgets em meias células; troca de widget por grupo com prévia (nenhum tamanho é reduzido).
 - Armazenamento: uma unidade até 9 × 4; duas só com largura ≥ 9, altura ≥ 4 e área > 36.
 - Arquivos: toque curto abre; toque de 650 ms seleciona sem abrir; ícone Explorer e três pontos (menu nativo).
-- **Integração opcional com o Edge** (`edge-extension/`): ativa a aba pelo endereço completo antes de criar outra. Instalação manual da extensão; falha relatada pendente.
+- **Integração opcional com o Edge** (`edge-extension/`): ativa a aba pelo endereço completo antes de criar outra. Instalação manual da extensão. Confirmada pelo usuário em 14/11/2026: funciona (a "falha" de 10/11 foi teste feito de forma incorreta).
 - **Rev. 2:** barra de edição na ordem Desfazer, Refazer, Ajustar espaços, + Widget, + Botão, Cancelar edição, Concluir; menu Ferramentas removido na edição.
 
 ## 1.2.3 — 12/11/2026 (posterior a este resumo)
@@ -57,6 +57,6 @@ Convenção: "Fix"/"Revisão" mantêm o mesmo número de versão; o rótulo apar
 
 ## Pendências registradas
 - Aplicativos incorporados no Espaço reservado (Discord/WhatsApp): só anotados, sem protótipo.
-- Falha da extensão do Edge, para outra ocasião.
+- (Resolvido em 14/11/2026: a extensão do Edge funciona; não havia falha.)
 - Validação física pendente em itens como apagar telas, monitor portátil, toque/DPI reais (veja os `VALIDATION-*.md`).
 - Foco/toque durante jogos além do Modo jogo: pauta em `docs/PAUTA-TOQUE-JOGOS.md`.
