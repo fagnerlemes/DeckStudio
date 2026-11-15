@@ -85,26 +85,38 @@ export default function BrowserWidget({
       pending = false;
     let timer: ReturnType<typeof setTimeout>;
     let lastGeometry = "";
+    const overlapping = (selector: string) => {
+      const rect = surface.current?.getBoundingClientRect();
+      if (!rect) return [];
+      return [...document.querySelectorAll(selector)]
+        .map((notice) => notice.getBoundingClientRect())
+        .filter(
+          (box) =>
+            box.width > 0 &&
+            box.height > 0 &&
+            box.left < rect.right &&
+            box.right > rect.left &&
+            box.top < rect.bottom &&
+            box.bottom > rect.top,
+        );
+    };
+    // Large overlays still hide the native surface (the session stays alive).
     const overlayCoversSurface = () => {
       if (document.querySelector("dialog[open], .context-menu")) return true;
-      const rect = surface.current?.getBoundingClientRect();
-      if (!rect) return false;
-      return [
-        ...document.querySelectorAll(
-          ".toast, .sidebar-overlay, .sidebar-dismiss, .deck-select-popup",
-        ),
-      ].some((notice) => {
-        const box = notice.getBoundingClientRect();
-        return (
-          box.width > 0 &&
-          box.height > 0 &&
-          box.left < rect.right &&
-          box.right > rect.left &&
-          box.top < rect.bottom &&
-          box.bottom > rect.top
-        );
-      });
+      return (
+        overlapping(".sidebar-overlay, .sidebar-dismiss, .deck-select-popup")
+          .length > 0
+      );
     };
+    // A small notice (toast) must not stop the video: the surface keeps
+    // running and the notice's rectangle is clipped out of it instead.
+    const noticeCutouts = () =>
+      overlapping(".toast").map((box) => ({
+        x: Math.max(0, box.x - 6),
+        y: Math.max(0, box.y - 6),
+        width: box.width + 12,
+        height: box.height + 12,
+      }));
     const update = async () => {
       if (stopped || pending) return;
       pending = true;
@@ -133,6 +145,7 @@ export default function BrowserWidget({
             ((parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0) *
               r.width) /
             Math.max(1, el.offsetWidth),
+          cutouts: noticeCutouts(),
         };
         if (!ready && !obscured) {
           const next = await sequence(() =>

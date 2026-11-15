@@ -55,6 +55,17 @@ pub struct Bounds {
     height: f64,
     #[serde(default)]
     radius: f64,
+    // Areas (same coordinates as x/y) where an HTML notice must show through.
+    // The surface keeps running; only these rectangles are clipped away.
+    #[serde(default)]
+    cutouts: Vec<Cutout>,
+}
+#[derive(Clone, Deserialize)]
+pub struct Cutout {
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
 }
 impl Bounds {
     fn rect(&self) -> Result<tauri::Rect, String> {
@@ -82,7 +93,9 @@ fn clip_surface(
 ) -> Result<(), String> {
     use windows::Win32::{
         Foundation::{HWND, RECT},
-        Graphics::Gdi::{CreateRoundRectRgn, DeleteObject, SetWindowRgn},
+        Graphics::Gdi::{
+            CombineRgn, CreateRectRgn, CreateRoundRectRgn, DeleteObject, SetWindowRgn, RGN_DIFF,
+        },
         UI::WindowsAndMessaging::{GetClientRect, IsChild},
     };
     let main = app
@@ -111,6 +124,25 @@ fn clip_surface(
             .round()
             .clamp(0.0, f64::from(width.min(height))) as i32;
         let region = CreateRoundRectRgn(0, 0, width + 1, height + 1, diameter, diameter);
+        if !region.is_invalid() {
+            for cut in bounds.cutouts.iter().take(8) {
+                if ![cut.x, cut.y, cut.width, cut.height]
+                    .iter()
+                    .all(|v| v.is_finite() && v.abs() < 20000.0)
+                {
+                    continue;
+                }
+                let left = ((cut.x - bounds.x) * scale).round() as i32;
+                let top = ((cut.y - bounds.y) * scale).round() as i32;
+                let right = left + (cut.width * scale).round() as i32;
+                let bottom = top + (cut.height * scale).round() as i32;
+                let hole = CreateRectRgn(left, top, right, bottom);
+                if !hole.is_invalid() {
+                    let _ = CombineRgn(Some(region), Some(region), Some(hole), RGN_DIFF);
+                    let _ = DeleteObject(hole.into());
+                }
+            }
+        }
         if !region.is_invalid() && SetWindowRgn(child, Some(region), true) == 0 {
             let _ = DeleteObject(region.into());
         }
