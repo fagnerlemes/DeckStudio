@@ -287,3 +287,17 @@ Concluída a revisão local restrita aos três ajustes solicitados: Organizar an
 - Avaliar um conjunto de tamanhos compatíveis com uma mesma grade, em vez de liberdade de dimensões que produza combinações difíceis de acomodar. Ícones e widgets devem compartilhar regras coerentes de encaixe e espaçamento.
 - A liberdade desejada é reorganizar o painel com facilidade; não há exigência de redimensionamento arbitrário. Estudar quais tamanhos oferecer para cada widget conforme seu conteúdo, preservando legibilidade e aproveitamento da área útil.
 - Não fixar ainda medidas, quantidade de variações ou solução técnica. Conciliar com o esclarecimento anterior: tamanhos fracionários não são obrigatórios. Nenhuma alteração no painel atual nesta etapa.
+
+## Navegador: manter as abas ao trocar de perfil ou de página
+
+- **Registro:** 15/11/2026; somente anotação, sem implementar. Pedido do usuário.
+- **Problema:** ao trocar de perfil (ou de página do painel) e voltar, as abas do mini navegador "voltam ao estado original": o que estava aberto é perdido. Os sites recarregam, e o que não foi salvo (vídeo no ponto em que estava, texto digitado, conversa em andamento, rolagem) some.
+- **Causa:** o `BrowserWidget.tsx` chama `browser_close` quando o widget sai da tela (efeito de limpeza em `[widget.id, retry]`), e o backend (`browser.rs`) fecha **todas** as janelas nativas das abas (`close_all_tabs`). Só os endereços ficam em `browser-tabs.json`; com "Restaurar a última página" desmarcado, nem as abas voltam.
+- **Desejado pelo usuário:** manter tudo como estava, sem reset. Só ao **fechar o Deck** ou **desligar o computador** o navegador pode voltar ao normal (ou seja, a sessão vive só na memória do programa, não precisa ir para o disco).
+- **Direção sugerida:** ao sair da tela, **esconder** as janelas das abas em vez de fechá-las, e reaproveitá-las quando o widget voltar. O backend hoje tem **uma única sessão** (`BrowserState`/`Session` com um `widget_id` ativo); seria preciso guardar uma sessão por widget (mapa por `widget_id`) e ligar/desligar a visibilidade conforme a página ativa. O fechamento real fica para sair do Deck, apagar o widget ou "Reverter última atualização".
+- **Pontos a decidir:**
+  - Som/vídeo de abas escondidas: continuar tocando ao trocar de perfil ou pausar.
+  - Memória: até 8 abas por widget ficam abertas; avaliar um limite global ou fechar abas muito antigas.
+  - Fechar o Deck "para a bandeja" não encerra o programa, então as abas continuam (esperado).
+  - O que fazer quando o widget é apagado ou a página é excluída.
+- **Cuidado:** ao ocultar em vez de fechar, as janelas escondidas não podem aparecer por cima de outros widgets (usar o mesmo `apply_tabs`/ocultação de hoje) e o teste nativo `scripts/native-tabs.mjs` precisa ganhar um cenário de troca de página.
