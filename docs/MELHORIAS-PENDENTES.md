@@ -299,3 +299,19 @@ Concluída a revisão local restrita aos três ajustes solicitados: Organizar an
   - **Som e vídeo:** ao esconder as abas (troca de perfil ou de página), **pausar o que estiver rodando**. Ideia técnica: suspender a página escondida (`TrySuspend` do WebView2) e retomá-la ao voltar, o que também libera recursos; alternativa mais simples: pausar os elementos de vídeo e áudio por script.
   - **Memória:** pode limitar. Proposta: um teto global de abas escondidas (por exemplo 12 no total) e, ao passar dele, fechar primeiro as abas da sessão escondida mais antiga; opcionalmente fechar abas escondidas há muitas horas.
 - **Ainda a definir:** o que fazer quando o **quadro do navegador** é apagado do painel (ou a página ou o perfil que o contém é excluído): a sessão escondida desse quadro deve ser **fechada e liberada** na hora, para não ficar ocupando memória sem nenhum quadro para mostrá-la. Fechar o Deck "para a bandeja" não encerra o programa, então as abas continuam (esperado).- **Cuidado:** ao ocultar em vez de fechar, as janelas escondidas não podem aparecer por cima de outros widgets (usar o mesmo `apply_tabs`/ocultação de hoje) e o teste nativo `scripts/native-tabs.mjs` precisa ganhar um cenário de troca de página.
+## Navegador: configurações de privacidade (limpar logins, cache e histórico; senhas salvas)
+
+- **Registro:** 15/11/2026; somente anotação, sem implementar. Pedido do usuário.
+- **Situação hoje:** o navegador do Deck guarda a sessão no perfil `browser-data` (cookies e dados dos sites): quem entra no YouTube, por exemplo, continua logado. **Não existe nenhum lugar para apagar logins, cache ou histórico**, nem para gerir senhas.
+- **Requisitos do usuário:**
+  1. Uma forma de **apagar todos os logins** (reset da sessão do navegador).
+  2. **Limpar cache e histórico** de navegação.
+  3. Se um site oferecer **salvar senha/login**, a senha deve ficar guardada **em local seguro** e poder ser **apagada** pelo mesmo painel de limpeza.
+- **Direção técnica sugerida (a confirmar na implementação):** nova seção "Navegador" nas Configurações, com botões grandes para toque:
+  - **Limpar dados**, por tipo: logins e cookies, cache, histórico, dados dos sites, senhas salvas, preenchimento automático, permissões de microfone/câmera lembradas, "mais visitados" e ícones guardados; e **Apagar tudo** com confirmação. O WebView2 tem a chamada `ClearBrowsingData` (perfil, tipos de dado) para quase tudo isso; alternativa mais bruta: fechar o navegador e apagar a pasta `browser-data`.
+  - **Sair de um site só** (apagar os cookies de um domínio), pelo gerenciador de cookies do WebView2.
+  - **Salvar senhas:** chave "Oferecer salvar senhas neste navegador" (ligar `IsPasswordAutosaveEnabled`, hoje desligado). As senhas ficam no perfil `browser-data`, protegidas pela conta do Windows (o WebView2 as criptografa para o usuário atual). **Preenchimento de endereços e cartões continua desligado.**
+  - **Limitação provável:** o WebView2 **não oferece listar** as senhas salvas por site; apagar **todas** é possível. Confirmar antes de prometer a lista.
+  - Opcional: "Limpar ao fechar o Deck".
+- **Observação:** o backup do painel **não** inclui logins nem senhas (continua só a configuração). Isso é intencional por segurança.
+- Relacionado: "manter as abas ao trocar de perfil" (acima) e os pedidos de importar favoritos do Edge.
