@@ -179,7 +179,7 @@ export function initialConfig(): Config {
   ];
   profiles[0].pages[0] = starterPage(profiles[0].pages[0]);
   return {
-    schemaVersion: 20,
+    schemaVersion: 21,
     dockShortcut: "Ctrl+Alt+D",
     activeProfileId: profiles[0].id,
     profiles,
@@ -202,7 +202,7 @@ export function initialConfig(): Config {
 export function migrateConfig(config: Config): Config {
   if (
     ![
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21,
     ].includes(config.schemaVersion)
   )
     throw new Error(
@@ -210,7 +210,7 @@ export function migrateConfig(config: Config): Config {
     );
   const next: Config = {
     ...config,
-    schemaVersion: 20,
+    schemaVersion: 21,
     dockShortcut: config.dockShortcut ?? "Ctrl+Alt+D",
     appearance: { ...config.appearance, blur: config.appearance.blur ?? 32 },
     lifecycle: config.lifecycle || {
@@ -240,7 +240,16 @@ export function migrateConfig(config: Config): Config {
         widgets: (pg.widgets || []).map((w) => ({
           ...w,
           mediaMode: w.mediaMode || "native",
-          browser: w.browser || defaultBrowser(),
+          // Schema 21: every existing browser gets the default sites once; the pins it
+          // already had stay after them (same rule as `upgrade` in model.rs).
+          browser:
+            config.schemaVersion < 21 && w.kind === "browser"
+              ? {
+                  ...(w.browser || defaultBrowser()),
+                  pins: mergePins(w.browser?.pins),
+                  restoreLast: false,
+                }
+              : w.browser || defaultBrowser(),
         })),
       })),
     })),
@@ -294,10 +303,39 @@ export function addWidget(page: Page, widget: Widget): Page {
     throw new Error("Esse widget já foi adicionado nesta página.");
   return { ...page, widgets: [...page.widgets, widget] };
 }
+// Sites every new browser starts with on its new-tab page (Rust copy: DEFAULT_PINS).
+export const defaultPins = () => [
+  { title: "Google", url: "https://www.google.com/" },
+  { title: "YouTube", url: "https://www.youtube.com/" },
+  { title: "WhatsApp", url: "https://web.whatsapp.com/" },
+  { title: "Instagram", url: "https://www.instagram.com/" },
+  { title: "Facebook", url: "https://www.facebook.com/" },
+  { title: "Discord", url: "https://discord.com/app" },
+  { title: "GitHub", url: "https://github.com/" },
+  { title: "Gmail", url: "https://mail.google.com/" },
+  { title: "Google Drive", url: "https://drive.google.com/" },
+  { title: "Claude", url: "https://claude.ai/" },
+  { title: "ChatGPT", url: "https://chatgpt.com/" },
+  { title: "Spotify", url: "https://open.spotify.com/" },
+];
+const pinHost = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "").toLowerCase();
+  } catch {
+    return "";
+  }
+};
+export function mergePins(own: { url: string; title: string }[] = []) {
+  const pins = defaultPins();
+  for (const pin of own)
+    if (!pins.some((p) => pinHost(p.url) === pinHost(pin.url))) pins.push(pin);
+  return pins.slice(0, 24);
+}
 export const defaultBrowser = () => ({
   homeUrl: "https://www.youtube.com/",
   restoreLast: false,
   zoom: 0.8,
+  pins: defaultPins(),
 });
 export function browserUrl(text: string): string {
   const value = text.trim();

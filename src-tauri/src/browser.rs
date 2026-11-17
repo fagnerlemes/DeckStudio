@@ -14,6 +14,9 @@ use tauri::{
 
 // Every tab is its own native child WebView (same profile folder); only the active one is shown.
 const MAX_TABS: usize = 8;
+// Tabs of browsers that are not on screen (another page/profile) stay alive but paused.
+const MAX_PARKED_TABS: usize = 12;
+const PAUSE_JS: &str = "document.querySelectorAll('video,audio').forEach(m=>{try{m.pause()}catch(e){}})";
 const EXIT_LABEL: &str = "browser-video-exit";
 fn tab_label(id: u32) -> String {
     format!("browser-tab-{id}")
@@ -26,6 +29,7 @@ pub fn close_active(app: &tauri::AppHandle) {
         let _ = view.close();
     }
     close_all_tabs(app);
+    close_parked(app, None);
 }
 // Close every tab WebView and forget the live session (saved tab lists stay on disk).
 fn close_all_tabs(app: &tauri::AppHandle) {
@@ -219,6 +223,12 @@ pub fn browser_frequent_remove(app: tauri::AppHandle, url: String) -> Result<(),
     }
     save_frequent(&app)
 }
+// A browser that left the screen: its tab WebViews stay alive, hidden and suspended.
+struct Parked {
+    tabs: Vec<TabInfo>,
+    active: u32,
+    at: Instant,
+}
 #[derive(Default)]
 pub struct BrowserState(Mutex<Session>);
 #[derive(Default)]
@@ -230,6 +240,7 @@ struct Session {
     last_tabs: HashMap<String, SavedTabs>,
     frequent: HashMap<String, FrequentSite>,
     frequent_dirty: bool,
+    parked: HashMap<String, Parked>,
     last_urls: HashMap<String, String>,
     loaded: bool,
     bounds: Option<Bounds>,
@@ -774,6 +785,7 @@ fn build_tab(
         clip_surface(app, &webview, bounds)?;
         observe_fullscreen(app, &webview, widget_id, tab)?;
         video_messages(app, &webview, widget_id, false)?;
+        apply_privacy(&webview, read_save_passwords(app));
     }
     Ok(webview)
 }
@@ -817,6 +829,15 @@ pub async fn browser_attach(
     let config = settings(&app, &widget_id)?;
     let path = session_path(&app)?;
     let tabs_file = tabs_path(&app)?;
+    // A different browser still on screen (not expected) is parked first.
+    let other_live = {
+        let state = app.state::<BrowserState>();
+        let guard = state.0.lock().map_err(|e| e.to_string())?;
+        !guard.status.id.is_empty() && guard.status.id != widget_id
+    };
+    if other_live {
+        park_current(&app);
+    }
     let (urls, active_index) = {
         let state = app.state::<BrowserState>();
         let mut guard = state.0.lock().map_err(|e| e.to_string())?;
@@ -873,6 +894,20 @@ pub async fn browser_attach(
             }
             return browser_snapshot(app, widget_id);
         }
+        // Coming back to a browser that was parked: same tabs, same pages.
+        let viable = guard.parked.get(&widget_id).is_some_and(|p| {
+            p.tabs
+                .iter()
+                .any(|t| t.url.is_empty() || app.get_webview(&tab_label(t.id)).is_some())
+        });
+        if viable {
+            if let Some(parked) = guard.parked.remove(&widget_id) {
+                drop(guard);
+                return restore_parked(&app, widget_id, bounds, parked, config.zoom);
+            }
+        } else {
+            guard.parked.remove(&widget_id);
+        }
         if config.restore_last {
             if let Some(saved) = guard.last_tabs.get(&widget_id) {
                 let urls: Vec<String> = saved
@@ -889,16 +924,17 @@ pub async fn browser_attach(
                         .last_urls
                         .get(&widget_id)
                         .cloned()
-                        .unwrap_or(config.home_url.clone())],
+                        .unwrap_or_default()],
                     0,
                 )
             }
         } else {
-            (vec![config.home_url.clone()], 0)
+            // A fresh browser opens on the new-tab page (an empty address, no WebView yet).
+            (vec![String::new()], 0)
         }
     };
     let urls = if urls.is_empty() {
-        vec![config.home_url.clone()]
+        vec![String::new()]
     } else {
         urls
     };
@@ -912,7 +948,7 @@ pub async fn browser_attach(
             ..Default::default()
         };
         guard.tabs.clear();
-        guard.next_tab = 1;
+        guard.next_tab = guard.next_tab.max(1);
         guard.bounds = Some(bounds.clone());
         guard.visible = true;
     }
@@ -926,7 +962,7 @@ pub async fn browser_attach(
                 id,
                 url: url.clone(),
                 title: String::new(),
-                loading: true,
+                loading: !url.is_empty(),
             });
             if index == active_index {
                 guard.active = id;
@@ -934,6 +970,9 @@ pub async fn browser_attach(
             sync_status(&mut guard);
             id
         };
+        if url.is_empty() {
+            continue;
+        }
         if let Err(e) = build_tab(&app, &widget_id, id, url, &bounds, config.zoom) {
             if let Ok(mut guard) = app.state::<BrowserState>().0.lock() {
                 guard.tabs.retain(|t| t.id != id);
@@ -1266,7 +1305,12 @@ pub fn browser_action(
     .map_err(|e| e.to_string())
 }
 #[tauri::command]
-pub fn browser_close(app: tauri::AppHandle, widget_id: String) -> Result<(), String> {
+// discard: close the tabs for good (used by Tentar novamente). Otherwise the browser is parked.
+pub fn browser_close(
+    app: tauri::AppHandle,
+    widget_id: String,
+    discard: Option<bool>,
+) -> Result<(), String> {
     let is_current = app
         .state::<BrowserState>()
         .0
@@ -1275,6 +1319,10 @@ pub fn browser_close(app: tauri::AppHandle, widget_id: String) -> Result<(), Str
         .status
         .id
         == widget_id;
+    if is_current && !discard.unwrap_or(false) {
+        park_current(&app);
+        return Ok(());
+    }
     if is_current {
         let _ = remember_tabs(&app, &widget_id);
         if let Some(w) = active_view(&app) {
@@ -1288,7 +1336,422 @@ pub fn browser_close(app: tauri::AppHandle, widget_id: String) -> Result<(), Str
         close_all_tabs(&app);
     }
     Ok(())
-}#[cfg(test)]
+}
+// ---- Keeping tabs alive while another page/profile is shown ----
+fn close_tabs(app: &tauri::AppHandle, tabs: &[TabInfo]) {
+    for tab in tabs {
+        if let Some(view) = app.get_webview(&tab_label(tab.id)) {
+            let _ = view.close();
+        }
+    }
+}
+// Close parked sessions: all of them, or only the ones whose widget is not in `keep`.
+fn close_parked(app: &tauri::AppHandle, keep: Option<&std::collections::HashSet<String>>) {
+    let removed: Vec<Parked> = {
+        let state = app.state::<BrowserState>();
+        let Ok(mut guard) = state.0.lock() else {
+            return;
+        };
+        let doomed: Vec<String> = guard
+            .parked
+            .keys()
+            .filter(|id| keep.is_none_or(|ids| !ids.contains(*id)))
+            .cloned()
+            .collect();
+        doomed.iter().filter_map(|id| guard.parked.remove(id)).collect()
+    };
+    for parked in removed {
+        close_tabs(app, &parked.tabs);
+    }
+}
+// Called when the configuration changes: a deleted browser widget (or page/profile) takes
+// its tabs with it.
+pub fn prune(app: &tauri::AppHandle, valid: &std::collections::HashSet<String>) {
+    close_parked(app, Some(valid));
+    let gone = {
+        let state = app.state::<BrowserState>();
+        state
+            .0
+            .lock()
+            .map(|g| !g.status.id.is_empty() && !valid.contains(&g.status.id))
+            .unwrap_or(false)
+    };
+    if gone {
+        if let Some(view) = app.get_webview(EXIT_LABEL) {
+            let _ = view.close();
+        }
+        close_all_tabs(app);
+    }
+}
+#[cfg(windows)]
+fn suspend_view(view: &tauri::Webview) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_3;
+    use windows_core::Interface;
+    let _ = view.eval(PAUSE_JS);
+    let _ = view.hide();
+    let _ = view.with_webview(|platform| unsafe {
+        let Ok(core) = platform.controller().CoreWebView2() else {
+            return;
+        };
+        let Ok(core3) = core.cast::<ICoreWebView2_3>() else {
+            return;
+        };
+        let handler = webview2_com::TrySuspendCompletedHandler::create(Box::new(|_, _| Ok(())));
+        let _ = core3.TrySuspend(&handler);
+    });
+}
+#[cfg(windows)]
+fn resume_view(view: &tauri::Webview) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_3;
+    use windows_core::Interface;
+    let _ = view.with_webview(|platform| unsafe {
+        let Ok(core) = platform.controller().CoreWebView2() else {
+            return;
+        };
+        if let Ok(core3) = core.cast::<ICoreWebView2_3>() {
+            let _ = core3.Resume();
+        }
+    });
+}
+// The browser leaves the screen: remember its tabs, pause the pages and keep them in memory.
+fn park_current(app: &tauri::AppHandle) {
+    let widget = {
+        let state = app.state::<BrowserState>();
+        let Ok(guard) = state.0.lock() else {
+            return;
+        };
+        if guard.status.id.is_empty() || guard.tabs.is_empty() {
+            return;
+        }
+        guard.status.id.clone()
+    };
+    let _ = remember_tabs(app, &widget);
+    if let Some(overlay) = app.get_webview(EXIT_LABEL) {
+        let _ = overlay.close();
+    }
+    let (tabs, active) = {
+        let state = app.state::<BrowserState>();
+        let Ok(mut guard) = state.0.lock() else {
+            return;
+        };
+        let tabs = std::mem::take(&mut guard.tabs);
+        let active = guard.active;
+        guard.active = 0;
+        guard.status = Status::default();
+        (tabs, active)
+    };
+    #[cfg(windows)]
+    for tab in &tabs {
+        if let Some(view) = app.get_webview(&tab_label(tab.id)) {
+            suspend_view(&view);
+        }
+    }
+    let evicted: Vec<Parked> = {
+        let state = app.state::<BrowserState>();
+        let Ok(mut guard) = state.0.lock() else {
+            return;
+        };
+        guard.parked.insert(
+            widget,
+            Parked {
+                tabs,
+                active,
+                at: Instant::now(),
+            },
+        );
+        let mut evicted = Vec::new();
+        // Memory cap: the oldest parked browsers go first.
+        while guard.parked.values().map(|p| p.tabs.len()).sum::<usize>() > MAX_PARKED_TABS {
+            let Some(oldest) = guard
+                .parked
+                .iter()
+                .min_by_key(|(_, p)| p.at)
+                .map(|(id, _)| id.clone())
+            else {
+                break;
+            };
+            if let Some(p) = guard.parked.remove(&oldest) {
+                evicted.push(p);
+            }
+        }
+        evicted
+    };
+    for parked in evicted {
+        close_tabs(app, &parked.tabs);
+    }
+}
+// Bring a parked browser back exactly as it was.
+fn restore_parked(
+    app: &tauri::AppHandle,
+    widget_id: String,
+    bounds: Bounds,
+    parked: Parked,
+    zoom: f64,
+) -> Result<Status, String> {
+    let live: Vec<TabInfo> = parked
+        .tabs
+        .iter()
+        .filter(|t| t.url.is_empty() || app.get_webview(&tab_label(t.id)).is_some())
+        .cloned()
+        .collect();
+    if live.is_empty() {
+        close_tabs(app, &parked.tabs);
+        return Err("parked-empty".into());
+    }
+    {
+        let state = app.state::<BrowserState>();
+        let mut guard = state.0.lock().map_err(|e| e.to_string())?;
+        guard.status = Status {
+            id: widget_id.clone(),
+            ..Default::default()
+        };
+        guard.active = if live.iter().any(|t| t.id == parked.active) {
+            parked.active
+        } else {
+            live[0].id
+        };
+        guard.tabs = live.clone();
+        guard.bounds = Some(bounds);
+        guard.visible = true;
+        sync_status(&mut guard);
+    }
+    #[cfg(windows)]
+    for tab in &live {
+        if let Some(view) = app.get_webview(&tab_label(tab.id)) {
+            resume_view(&view);
+        }
+    }
+    apply_tabs(app)?;
+    #[cfg(windows)]
+    create_exit_overlay(app, &widget_id)?;
+    if let Some(view) = active_view(app) {
+        let _ = view.set_zoom(zoom);
+    }
+    browser_snapshot(app.clone(), widget_id)
+}
+// ---- Privacy: password saving and clearing browsing data ----
+fn privacy_file(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
+    session_path(app).map(|p| p.with_file_name("browser-privacy.json"))
+}
+// Saved passwords are off until the user turns them on (a preference of this PC, not part of
+// the panel backup).
+fn read_save_passwords(app: &tauri::AppHandle) -> bool {
+    privacy_file(app)
+        .ok()
+        .and_then(|p| std::fs::read(p).ok())
+        .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+        .and_then(|v| v["savePasswords"].as_bool())
+        .unwrap_or(false)
+}
+#[cfg(windows)]
+fn apply_privacy(view: &tauri::Webview, save_passwords: bool) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings4;
+    use windows_core::Interface;
+    let _ = view.with_webview(move |platform| unsafe {
+        let Ok(core) = platform.controller().CoreWebView2() else {
+            return;
+        };
+        let Ok(settings) = core.Settings() else {
+            return;
+        };
+        if let Ok(settings4) = settings.cast::<ICoreWebView2Settings4>() {
+            let _ = settings4.SetIsPasswordAutosaveEnabled(save_passwords);
+            // Addresses and cards are never offered for autofill.
+            let _ = settings4.SetIsGeneralAutofillEnabled(false);
+        }
+    });
+}
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PrivacyState {
+    save_passwords: bool,
+}
+#[tauri::command]
+pub fn browser_privacy_state(app: tauri::AppHandle) -> Result<PrivacyState, String> {
+    Ok(PrivacyState {
+        save_passwords: read_save_passwords(&app),
+    })
+}
+fn all_tab_ids(app: &tauri::AppHandle) -> Vec<u32> {
+    let state = app.state::<BrowserState>();
+    let Ok(guard) = state.0.lock() else {
+        return Vec::new();
+    };
+    guard
+        .tabs
+        .iter()
+        .map(|t| t.id)
+        .chain(guard.parked.values().flat_map(|p| p.tabs.iter().map(|t| t.id)))
+        .collect()
+}
+#[tauri::command]
+pub fn browser_privacy_set(
+    app: tauri::AppHandle,
+    save_passwords: bool,
+) -> Result<PrivacyState, String> {
+    crate::storage::atomic_write(
+        &privacy_file(&app)?,
+        &serde_json::to_vec(&serde_json::json!({ "savePasswords": save_passwords }))
+            .map_err(|e| e.to_string())?,
+    )?;
+    #[cfg(windows)]
+    for id in all_tab_ids(&app) {
+        if let Some(view) = app.get_webview(&tab_label(id)) {
+            apply_privacy(&view, save_passwords);
+        }
+    }
+    Ok(PrivacyState { save_passwords })
+}
+// A hidden WebView on the browser's profile, used only to reach it when no tab is open.
+fn temp_profile_view(app: &tauri::AppHandle) -> Result<tauri::Webview, String> {
+    if let Some(old) = app.get_webview("browser-clear") {
+        let _ = old.close();
+    }
+    let path = session_path(app)?;
+    let builder = WebviewBuilder::new(
+        "browser-clear",
+        tauri::WebviewUrl::External(url::Url::parse("about:blank").map_err(|e| e.to_string())?),
+    )
+    .data_directory(path.parent().unwrap().join("browser-data"))
+    .additional_browser_args(WEBVIEW_ARGUMENTS)
+    .on_permission_request(|_, _| PermissionResponse::Deny);
+    let view = app
+        .get_window("main")
+        .ok_or("Janela principal indisponível.")?
+        .add_child(
+            builder,
+            tauri::LogicalPosition::new(-200.0, -200.0),
+            tauri::LogicalSize::new(10.0, 10.0),
+        )
+        .map_err(|e| e.to_string())?;
+    let _ = view.hide();
+    Ok(view)
+}
+// kinds: logins (cookies and site data), cache, history, passwords, permissions, deck
+// (most visited and saved icons) and all.
+#[tauri::command]
+pub async fn browser_clear(app: tauri::AppHandle, kinds: Vec<String>) -> Result<(), String> {
+    #[cfg(not(windows))]
+    {
+        let _ = (app, kinds);
+        return Err("Disponível apenas no Windows.".into());
+    }
+    #[cfg(windows)]
+    {
+        use webview2_com::Microsoft::Web::WebView2::Win32::{
+            ICoreWebView2Profile2, ICoreWebView2_13, COREWEBVIEW2_BROWSING_DATA_KINDS,
+            COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_PROFILE, COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_SITE,
+            COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY,
+            COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE,
+            COREWEBVIEW2_BROWSING_DATA_KINDS_DOWNLOAD_HISTORY,
+            COREWEBVIEW2_BROWSING_DATA_KINDS_GENERAL_AUTOFILL,
+            COREWEBVIEW2_BROWSING_DATA_KINDS_PASSWORD_AUTOSAVE,
+            COREWEBVIEW2_BROWSING_DATA_KINDS_SETTINGS,
+        };
+        use windows_core::Interface;
+        let mut mask = 0i32;
+        let mut deck = false;
+        let mut reload = false;
+        for kind in &kinds {
+            match kind.as_str() {
+                "logins" => {
+                    mask |= COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_SITE.0;
+                    reload = true;
+                }
+                "cache" => mask |= COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE.0,
+                "history" => {
+                    mask |= COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY.0
+                        | COREWEBVIEW2_BROWSING_DATA_KINDS_DOWNLOAD_HISTORY.0
+                }
+                "passwords" => {
+                    mask |= COREWEBVIEW2_BROWSING_DATA_KINDS_PASSWORD_AUTOSAVE.0
+                        | COREWEBVIEW2_BROWSING_DATA_KINDS_GENERAL_AUTOFILL.0
+                }
+                "permissions" => mask |= COREWEBVIEW2_BROWSING_DATA_KINDS_SETTINGS.0,
+                "deck" => deck = true,
+                "all" => {
+                    mask |= COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_PROFILE.0;
+                    deck = true;
+                    reload = true;
+                }
+                _ => return Err("Tipo de dado inválido.".into()),
+            }
+        }
+        if mask == 0 && !deck {
+            return Err("Escolha o que limpar.".into());
+        }
+        if mask != 0 {
+            let (existing, temp) = match all_tab_ids(&app)
+                .into_iter()
+                .find_map(|id| app.get_webview(&tab_label(id)))
+            {
+                Some(view) => (view, false),
+                None => (temp_profile_view(&app)?, true),
+            };
+            let (tx, rx) = std::sync::mpsc::sync_channel::<Result<(), String>>(1);
+            let sender = tx.clone();
+            existing
+                .with_webview(move |platform| unsafe {
+                    let outcome = (|| -> windows::core::Result<()> {
+                        let core = platform.controller().CoreWebView2()?;
+                        let profile = core
+                            .cast::<ICoreWebView2_13>()?
+                            .Profile()?
+                            .cast::<ICoreWebView2Profile2>()?;
+                        let done = sender.clone();
+                        let handler = webview2_com::ClearBrowsingDataCompletedHandler::create(
+                            Box::new(move |result| {
+                                let _ = done.send(result.map_err(|e| e.to_string()));
+                                Ok(())
+                            }),
+                        );
+                        profile.ClearBrowsingData(COREWEBVIEW2_BROWSING_DATA_KINDS(mask), &handler)
+                    })();
+                    if let Err(e) = outcome {
+                        let _ = sender.send(Err(e.to_string()));
+                    }
+                })
+                .map_err(|e| e.to_string())?;
+            let result = tauri::async_runtime::spawn_blocking(move || {
+                rx.recv_timeout(Duration::from_secs(60))
+                    .map_err(|_| "A limpeza demorou demais.".to_string())?
+            })
+            .await
+            .map_err(|e| e.to_string())?;
+            if temp {
+                let _ = existing.close();
+            }
+            result?;
+        }
+        if deck {
+            {
+                let state = app.state::<BrowserState>();
+                let mut guard = state.0.lock().map_err(|e| e.to_string())?;
+                guard.frequent.clear();
+                guard.frequent_dirty = true;
+            }
+            let _ = save_frequent(&app);
+            if let Ok(dir) = app.path().app_local_data_dir() {
+                let _ = std::fs::remove_dir_all(dir.join("browser-icons"));
+            }
+        }
+        if reload {
+            // Open pages learn they were signed out.
+            let ids: Vec<u32> = {
+                let state = app.state::<BrowserState>();
+                let guard = state.0.lock().map_err(|e| e.to_string())?;
+                guard.tabs.iter().filter(|t| !t.url.is_empty()).map(|t| t.id).collect()
+            };
+            for id in ids {
+                if let Some(view) = app.get_webview(&tab_label(id)) {
+                    let _ = view.reload();
+                }
+            }
+        }
+        Ok(())
+    }
+}
+#[cfg(test)]
 mod tests {
     use super::*;
     #[test]

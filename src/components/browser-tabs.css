@@ -145,3 +145,19 @@
     height: 40px;
   }
 }
+
+/* The strip scrolls sideways by wheel, finger or mouse drag; the new-tab button stays in reach. */
+.browser-tabs {
+  touch-action: pan-x;
+  cursor: grab;
+  overscroll-behavior-x: contain;
+}
+.browser-tabs:active {
+  cursor: grabbing;
+}
+.browser-tab-new {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background: #10263b;
+}

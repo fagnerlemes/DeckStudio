@@ -60,7 +60,7 @@ export default function BrowserWidget({
   const surface = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<Status>({
     id: widget.id,
-    url: widget.browser.homeUrl,
+    url: "",
     title: "",
     loading: false,
     error: "",
@@ -79,13 +79,25 @@ export default function BrowserWidget({
     activeTab: desktop ? 0 : 1,
   });
   const addressInput = useRef<HTMLInputElement>(null);
-  const [address, setAddress] = useState(widget.browser.homeUrl);
+  // A fresh browser opens on the new-tab page, so the address starts empty.
+  const [address, setAddress] = useState("");
+  const root = useRef<HTMLDivElement>(null);
+  // Dragging the tab strip with a finger or the mouse scrolls it.
+  const stripDrag = useRef<{
+    x: number;
+    left: number;
+    moved: boolean;
+    scale: number;
+  } | null>(null);
+  const dragged = useRef(false);
   const focused = useRef(false);
   const [options, setOptions] = useState(false);
   const [draft, setDraft] = useState(widget.browser);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [retry, setRetry] = useState(0);
+  // true: the next cleanup closes the tabs for good instead of keeping them for later.
+  const discardTabs = useRef(false);
   const [suspended, setSuspended] = useState(false);
   const organizingRef = useRef(organizing);
   organizingRef.current = organizing;
@@ -253,8 +265,10 @@ export default function BrowserWidget({
       document
         .querySelector(".dashboard")
         ?.removeEventListener("scroll", schedule);
+      const discard = discardTabs.current;
+      discardTabs.current = false;
       void sequence(() =>
-        invoke("browser_close", { widgetId: widget.id }),
+        invoke("browser_close", { widgetId: widget.id, discard }),
       ).catch(() => {});
     };
   }, [widget.id, retry]);
@@ -343,11 +357,75 @@ export default function BrowserWidget({
   const isStart = !!activeTab && activeTab.url === "";
   const savePins = async (pins: { url: string; title: string }[]) =>
     change({ ...widget, browser: { ...widget.browser, pins } });
+  // Keep the active tab inside the visible part of the strip.
+  useEffect(() => {
+    const strip = [
+      ...(root.current?.querySelectorAll<HTMLElement>(".browser-tabs") ?? []),
+    ].find((s) => s.offsetParent !== null);
+    const tab = strip?.querySelector<HTMLElement>(".browser-tab.active");
+    if (!strip || !tab) return;
+    const s = strip.getBoundingClientRect();
+    const t = tab.getBoundingClientRect();
+    const scale = s.width / (strip.offsetWidth || 1) || 1;
+    if (t.left < s.left) strip.scrollLeft -= (s.left - t.left) / scale;
+    else if (t.right > s.right) strip.scrollLeft += (t.right - s.right) / scale;
+  }, [status.activeTab, status.tabs.length]);
   const renderTabs = (where: "in-header" | "below") => (
     <div
       className={`browser-tabs ${where}`}
       role="tablist"
       aria-label="Abas do navegador"
+      onWheel={(e) => {
+        // A mouse wheel over the strip scrolls it sideways.
+        if (e.deltaY) e.currentTarget.scrollLeft += e.deltaY;
+      }}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        const el = e.currentTarget;
+        const scale = el.getBoundingClientRect().width / (el.offsetWidth || 1);
+        stripDrag.current = {
+          x: e.clientX,
+          left: el.scrollLeft,
+          moved: false,
+          scale: scale || 1,
+        };
+      }}
+      onPointerMove={(e) => {
+        const drag = stripDrag.current;
+        if (!drag) return;
+        const dx = e.clientX - drag.x;
+        if (!drag.moved && Math.abs(dx) > 6) {
+          drag.moved = true;
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {
+            /* the drag still works without capture */
+          }
+        }
+        if (drag.moved)
+          e.currentTarget.scrollLeft = drag.left - dx / drag.scale;
+      }}
+      onPointerUp={(e) => {
+        const drag = stripDrag.current;
+        stripDrag.current = null;
+        if (drag?.moved) {
+          // The drag must not also click the tab under the pointer.
+          dragged.current = true;
+          setTimeout(() => (dragged.current = false), 0);
+          try {
+            e.currentTarget.releasePointerCapture(e.pointerId);
+          } catch {
+            /* already released */
+          }
+        }
+      }}
+      onPointerCancel={() => (stripDrag.current = null)}
+      onClickCapture={(e) => {
+        if (dragged.current) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
     >
       {status.tabs.map((tab) => {
         const active = tab.id === status.activeTab;
@@ -406,6 +484,7 @@ export default function BrowserWidget({
   );
   return (
     <div
+      ref={root}
       className={`browser-widget ${widget.browser.fill || expanded ? "browser-fill" : ""} ${expanded ? "browser-expanded" : ""} ${widget.browser.controlsHidden ? "browser-controls-hidden" : ""} ${status.fullscreen && !organizing ? "browser-immersive" : ""}`}
     >
       <button
@@ -597,6 +676,7 @@ export default function BrowserWidget({
           <button
             onClick={() => {
               setError("");
+              discardTabs.current = true;
               setRetry((n) => n + 1);
             }}
           >

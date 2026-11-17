@@ -315,3 +315,9 @@ Concluída a revisão local restrita aos três ajustes solicitados: Organizar an
   - Opcional: "Limpar ao fechar o Deck".
 - **Observação:** o backup do painel **não** inclui logins nem senhas (continua só a configuração). Isso é intencional por segurança.
 - Relacionado: "manter as abas ao trocar de perfil" (acima) e os pedidos de importar favoritos do Edge.
+## Atualização de 16/11/2026: o que das melhorias do navegador foi feito
+
+- **Manter as abas ao trocar de perfil/página:** feito na 1.2.7 (janelas escondidas e suspensas, teto de 12 abas escondidas, fechadas ao apagar o quadro). Testado pelo usuário na 1.2.8.
+- **Privacidade do navegador (logins, cache, histórico, senhas):** feito na 1.2.7 em Configurações > Navegador; sem lista de senhas, por escolha do usuário.
+- **Nova aba com sites padrão:** feito na 1.2.8 (12 sites, reset único dos navegadores existentes).
+- **Ainda aberto:** botão "Privacidade e dados do navegador" nas opções do quadro (atalho); importar favoritos do Edge; aviso de permissão de microfone/câmera próprio e maior para toque; rodar o teste nativo das abas (scripts/native-tabs.mjs) com o Deck fechado; ajustar os scripts nativos antigos ao navegador de várias abas.

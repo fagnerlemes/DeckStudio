@@ -138,6 +138,15 @@ fn save_config(
         .flat_map(|p| &p.widgets)
         .any(|w| w.kind == model::WidgetKind::Games);
     let hide_taskbar = config.lifecycle.hide_taskbar;
+    // Browser widgets that still exist after this save; the others lose their parked tabs.
+    let browser_ids: std::collections::HashSet<String> = config
+        .profiles
+        .iter()
+        .flat_map(|p| &p.pages)
+        .flat_map(|p| &p.widgets)
+        .filter(|w| w.kind == model::WidgetKind::Browser)
+        .map(|w| w.id.clone())
+        .collect();
     let taskbar_changed = store
         .config
         .as_ref()
@@ -168,6 +177,9 @@ fn save_config(
             })?;
         }
     }
+    // Release the configuration lock before touching the browser session (lock order).
+    drop(guard);
+    browser::prune(&app, &browser_ids);
     games::sync(&app, has_games);
     Ok(())
 }
@@ -478,6 +490,9 @@ pub fn run() {
                 browser::browser_tab,
                 browser::browser_frequent,
                 browser::browser_frequent_remove,
+                browser::browser_privacy_state,
+                browser::browser_privacy_set,
+                browser::browser_clear,
                 browser_icons::browser_favicon,
                 browser::browser_close
             ];

@@ -190,6 +190,7 @@ pub struct BrowserSettings {
     #[serde(default)]
     pub controls_hidden: bool,
     // Sites pinned on the new-tab page (schema 20); frequent sites stay local to each PC.
+    // Schema 21 gave every existing browser the default sites once (see upgrade).
     #[serde(default)]
     pub pins: Vec<BrowserPin>,
 }
@@ -199,6 +200,37 @@ pub struct BrowserPin {
     pub url: String,
     pub title: String,
 }
+// Sites every new browser starts with on its new-tab page (the TypeScript copy is
+// `defaultPins` in model.ts).
+pub const DEFAULT_PINS: [(&str, &str); 12] = [
+    ("Google", "https://www.google.com/"),
+    ("YouTube", "https://www.youtube.com/"),
+    ("WhatsApp", "https://web.whatsapp.com/"),
+    ("Instagram", "https://www.instagram.com/"),
+    ("Facebook", "https://www.facebook.com/"),
+    ("Discord", "https://discord.com/app"),
+    ("GitHub", "https://github.com/"),
+    ("Gmail", "https://mail.google.com/"),
+    ("Google Drive", "https://drive.google.com/"),
+    ("Claude", "https://claude.ai/"),
+    ("ChatGPT", "https://chatgpt.com/"),
+    ("Spotify", "https://open.spotify.com/"),
+];
+fn pin_host(url: &str) -> String {
+    url::Url::parse(url)
+        .ok()
+        .and_then(|u| u.host_str().map(|h| h.trim_start_matches("www.").to_ascii_lowercase()))
+        .unwrap_or_default()
+}
+pub fn default_pins() -> Vec<BrowserPin> {
+    DEFAULT_PINS
+        .iter()
+        .map(|(title, url)| BrowserPin {
+            url: (*url).into(),
+            title: (*title).into(),
+        })
+        .collect()
+}
 impl Default for BrowserSettings {
     fn default() -> Self {
         Self {
@@ -207,7 +239,7 @@ impl Default for BrowserSettings {
             zoom: 0.8,
             fill: false,
             controls_hidden: false,
-            pins: Vec::new(),
+            pins: default_pins(),
         }
     }
 }
@@ -444,8 +476,30 @@ pub fn upgrade(config: &mut Config) {
             }
         }
     }
-    if config.schema_version <= 20 {
-        config.schema_version = 20;
+    // One-time step (schema 21): every existing browser gets the default sites (the pins it
+    // already had are kept, after them) and opens on the new-tab page instead of restoring old
+    // tabs. Later saves keep whatever the user chooses.
+    if config.schema_version < 21 {
+        for profile in &mut config.profiles {
+            for page in &mut profile.pages {
+                for widget in &mut page.widgets {
+                    if widget.kind == WidgetKind::Browser {
+                        let mut pins = default_pins();
+                        for own in std::mem::take(&mut widget.browser.pins) {
+                            if !pins.iter().any(|p| pin_host(&p.url) == pin_host(&own.url)) {
+                                pins.push(own);
+                            }
+                        }
+                        pins.truncate(24);
+                        widget.browser.pins = pins;
+                        widget.browser.restore_last = false;
+                    }
+                }
+            }
+        }
+    }
+    if config.schema_version <= 21 {
+        config.schema_version = 21;
     }
 }
 
@@ -544,7 +598,7 @@ fn validate_appearance(appearance: &Appearance) -> Result<(), String> {
 }
 pub fn validate(config: &Config) -> Result<(), String> {
     crate::shortcuts::parse(&config.dock_shortcut)?;
-    if config.schema_version != 20 {
+    if config.schema_version != 21 {
         return Err("Esta configuração pertence a outra versão. Atualize o Deck Studio; seus dados foram preservados.".into());
     }
     if config.profiles.is_empty() || config.profiles.len() > 30 {
@@ -801,7 +855,7 @@ pub fn validate(config: &Config) -> Result<(), String> {
 #[cfg(test)]
 pub fn sample() -> Config {
     Config {
-        schema_version: 20,
+        schema_version: 21,
         active_profile_id: "p".into(),
         profiles: vec![Profile {
             appearance: None,
@@ -926,6 +980,42 @@ mod tests {
         assert!(super::validate(&config).is_err());
     }
     #[test]
+    fn schema_21_gives_every_browser_the_default_sites_only_once() {
+        let mut value = serde_json::to_value(super::sample()).unwrap();
+        value["schemaVersion"] = 20.into();
+        value["profiles"][0]["pages"][0]["widgets"] = serde_json::json!([
+            {"id":"empty", "kind":"browser", "placement":"bottom", "tasks":[],
+             "browser":{"homeUrl":"https://www.youtube.com/", "restoreLast":true, "zoom":0.8}},
+            {"id":"own", "kind":"browser", "placement":"bottom", "tasks":[],
+             "browser":{"homeUrl":"https://www.youtube.com/", "restoreLast":true, "zoom":0.8,
+             "pins":[{"url":"https://example.org/","title":"Meu site"}]}}
+        ]);
+        let mut config: super::Config = serde_json::from_value(value).unwrap();
+        super::upgrade(&mut config);
+        assert_eq!(config.schema_version, 21);
+        let widgets = &config.profiles[0].pages[0].widgets;
+        assert_eq!(widgets[0].browser.pins.len(), super::DEFAULT_PINS.len());
+        assert!(!widgets[0].browser.restore_last);
+        // Pins the user already had are kept, after the defaults.
+        assert_eq!(widgets[1].browser.pins.len(), super::DEFAULT_PINS.len() + 1);
+        assert_eq!(widgets[1].browser.pins.last().unwrap().title, "Meu site");
+        assert!(!widgets[1].browser.restore_last);
+        // Once migrated, removing every pin sticks (no second reset).
+        config.profiles[0].pages[0].widgets[0].browser.pins.clear();
+        super::upgrade(&mut config);
+        assert!(config.profiles[0].pages[0].widgets[0].browser.pins.is_empty());
+        // New browsers start with the default sites, all valid and distinct.
+        let fresh = super::BrowserSettings::default();
+        assert_eq!(fresh.pins.len(), super::DEFAULT_PINS.len());
+        for pin in &fresh.pins {
+            crate::browser::validate_url(&pin.url).unwrap();
+        }
+        let mut urls: Vec<_> = fresh.pins.iter().map(|p| p.url.clone()).collect();
+        urls.sort();
+        urls.dedup();
+        assert_eq!(urls.len(), fresh.pins.len());
+    }
+    #[test]
     fn pinned_sites_roundtrip_and_validate() {
         let mut value = serde_json::to_value(super::sample()).unwrap();
         value["profiles"][0]["pages"][0]["widgets"] = serde_json::json!([{
@@ -1045,7 +1135,7 @@ mod tests {
         let mut c = sample();
         c.schema_version = 99;
         assert!(validate(&c).is_err());
-        c.schema_version = 20;
+        c.schema_version = 21;
         c.active_profile_id = "missing".into();
         assert!(validate(&c).is_err());
     }

@@ -12,8 +12,10 @@ import {
   BookOpen,
   Info,
   Globe,
+  ShieldCheck,
 } from "lucide-react";
 import EdgeSettings, { EDGE_SEEN_KEY } from "./EdgeSettings";
+import BrowserPrivacy from "./BrowserPrivacy";
 import { materialThemes } from "../appearance";
 import BackgroundSettings from "./BackgroundSettings";
 import { parseBackgroundCss } from "../backgrounds";
@@ -145,6 +147,7 @@ export default function Settings({
               { id: "background", label: "Fundo", icon: Image },
               { id: "system", label: "Tela e inicialização", icon: Monitor },
               { id: "backup", label: "Backup e dados", icon: Archive },
+              { id: "privacy", label: "Navegador", icon: ShieldCheck },
               { id: "edge", label: "Integração com o Edge", icon: Globe },
               { id: "updates", label: "Atualizações", icon: RefreshCw },
               { id: "about", label: "Sobre o programa", icon: Info },
@@ -178,6 +181,7 @@ export default function Settings({
           >
             {section === "about" && <About />}
             {section === "edge" && <EdgeSettings />}
+            {section === "privacy" && <BrowserPrivacy />}
             {section === "updates" && (
               <Updates
                 refreshOnOpen={initialSection === "updates"}

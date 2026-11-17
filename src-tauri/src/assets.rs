@@ -202,7 +202,7 @@ fn validate_backup(bytes: &[u8]) -> Result<Backup, String> {
     let version = value["config"]["schemaVersion"]
         .as_u64()
         .ok_or("Backup sem versão.")?;
-    if !(1..=20).contains(&version) {
+    if !(1..=21).contains(&version) {
         return Err("Backup criado por uma versão incompatível.".into());
     }
     let mut backup: Backup =
@@ -332,7 +332,7 @@ mod tests {
             })
             .unwrap();
             let parsed = validate_backup(&bytes).unwrap();
-            assert_eq!(parsed.config.schema_version, 20);
+            assert_eq!(parsed.config.schema_version, 21);
             assert_eq!(serde_json::to_value(parsed.config.profiles).unwrap(), old);
         }
     }

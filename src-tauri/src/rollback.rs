@@ -32,7 +32,14 @@ const BASE_123_REV3: &str = "0D3A8A9E52666C233B02424F71E9C663BA7666C3AD0F0AC0A1B
 const BASE_124: &str = "B2BB5A8135A80DD404B92111C5D59BF1FDC68F0DD8737C5372731071C35F20CD";
 // 1.2.5 build (14/11/2026). The 1.2.6 patch keeps it as deck-studio.1.2.5-before-1.2.6.exe.
 const BASE_125: &str = "81F270B1A3B77D0CF16EECF94312AE6F48396D633FFBA83C137467D4BB5EDDEB";
+// 1.2.6 build (15/11/2026). The 1.2.7 patch keeps it as deck-studio.1.2.6-before-1.2.7.exe.
+const BASE_126: &str = "F132C759E475317B53C36C8547CD5F434992E6D3C3F2225EF03DC166F3606E62";
+// 1.2.7 build (15/11/2026). The 1.2.8 patch keeps it as deck-studio.1.2.7-before-1.2.8.exe. The same
+// patch also accepts the 1.2.6 build and keeps it under the existing 1.2.7 recovery name.
+const BASE_127: &str = "13D46C5F037FF27E4FD9C68D493BCE80AD0E81DA8EC31FF003FBBBE76AF888E9";
 const BASES: &[(&str, &str)] = &[
+    ("1.2.7", BASE_127),
+    ("1.2.6", BASE_126),
     ("1.2.5", BASE_125),
     ("1.2.4", BASE_124),
     ("1.2.3", BASE_123_REV3),
@@ -169,6 +176,8 @@ fn root(data: &Path, current: &str) -> PathBuf {
 }
 // Name suffix of the recovery copy a patch leaves next to the installed executable.
 fn backup_suffix<'a>(version: &str, previous: &str) -> &'a str {
+    if previous == BASE_127 { return "1.2.8"; }
+    if previous == BASE_126 { return "1.2.7"; }
     if previous == BASE_125 { return "1.2.6"; }
     if previous == BASE_124 { return "1.2.5"; }
     if previous == BASE_123_REV3 { return "1.2.4"; }
@@ -786,6 +795,12 @@ mod tests {
         // The 1.2.6 patch accepts the 1.2.5 build, with its own recovery name.
         assert!(BASES.iter().any(|(v, h)| *v == "1.2.5" && *h == BASE_125));
         assert_eq!(backup_suffix("1.2.5", BASE_125), "1.2.6");
+        // The 1.2.7 patch accepts the 1.2.6 build, with its own recovery name.
+        assert!(BASES.iter().any(|(v, h)| *v == "1.2.6" && *h == BASE_126));
+        assert_eq!(backup_suffix("1.2.6", BASE_126), "1.2.7");
+        // The 1.2.8 patch also accepts the 1.2.7 build, with its own recovery name.
+        assert!(BASES.iter().any(|(v, h)| *v == "1.2.7" && *h == BASE_127));
+        assert_eq!(backup_suffix("1.2.7", BASE_127), "1.2.8");
         // The older 1.2.2 base and every other base keep their previous names.
         assert_eq!(
             backup_suffix(
