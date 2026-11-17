@@ -321,3 +321,19 @@ Concluída a revisão local restrita aos três ajustes solicitados: Organizar an
 - **Privacidade do navegador (logins, cache, histórico, senhas):** feito na 1.2.7 em Configurações > Navegador; sem lista de senhas, por escolha do usuário.
 - **Nova aba com sites padrão:** feito na 1.2.8 (12 sites, reset único dos navegadores existentes).
 - **Ainda aberto:** botão "Privacidade e dados do navegador" nas opções do quadro (atalho); importar favoritos do Edge; aviso de permissão de microfone/câmera próprio e maior para toque; rodar o teste nativo das abas (scripts/native-tabs.mjs) com o Deck fechado; ajustar os scripts nativos antigos ao navegador de várias abas.
+
+## Onde ficam os dados do usuário (avaliação de 16/11/2026: manter como está por ora)
+
+- **Registro:** somente anotação, a pedido do usuário, para rever depois. Veio de uma dúvida sobre as pastas do Deck em `%LOCALAPPDATA%`.
+- **Estado atual das pastas** (`%LOCALAPPDATA%`):
+  - `com.fagnerlemes.deckstudio`: **dados do usuário** (painel `config.json` e cópias, perfis, abas e fixados do navegador, `browser-data` com logins, `update-recovery`, ícones). Apagar faz perder o painel.
+  - `Deck Studio`: o programa instalado (`deck-studio.exe`, desinstalador e os backups dos patches).
+  - `DeckStudioEdge`: a ponte da extensão do Edge, preparada pelo app (Configurações > Integração com o Edge).
+  - `com.fagnerlemes.deckstudio.test…`: sobras vazias de testes antigos (03 a 12/11); foram apagadas por outro chat.
+- **Pergunta:** vale levar os dados para junto da pasta do programa (ou para outro lugar)? **Conclusão: não compensa agora.** Motivos:
+  1. **Segurança dos dados:** o desinstalador e a reinstalação apagam a pasta do programa. Com os dados dentro dela, desinstalar ou reinstalar levaria o painel junto. Separados, eles sobrevivem (decisão original do projeto).
+  2. **"Reverter última atualização" e versões antigas** procuram os dados no lugar atual; mover exigiria migração e quebraria a volta para versões anteriores.
+  3. **Padrão do Windows:** dados por usuário ficam em `AppData`; a pasta do programa pode não aceitar gravação em outras instalações.
+  4. **Não muda desempenho nem segurança:** é o mesmo disco; o painel já tem backup manual completo, cópias automáticas (`config.backup.json` e `config.vN.backup.json`) e sincronização por pasta.
+- **Ideias que dariam ganho real (a avaliar):** (a) botão **"Abrir pasta de dados"** em Backup e dados (o caminho já aparece lá); (b) **backup automático** do painel para uma pasta escolhida (por exemplo no Drive), em vez de depender só do backup manual; (c) modo portátil opcional, só se o usuário quiser levar o Deck em pen drive.
+- **Observação sobre o alerta do outro chat** ("Git parou na 1.1.4 Fix 2, 382 alterações sem commit, cópia de fontes no Drive na 1.2.0"): **não se aplica à pasta de trabalho atual** (`Documents\PROJETOS - CLAUDE\Deck Studio`): o git local está commitado até a 1.2.8 e o zip do Drive (`Código-fonte atual`) é da 1.2.8. O alerta descreve a pasta antiga do Codex (`Documents\ChatGPT\Eng Reverse\DeckStudio`), que é só backup e guarda a chave de assinatura: **não apagar**.
