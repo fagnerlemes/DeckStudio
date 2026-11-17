@@ -343,3 +343,12 @@ Concluída a revisão local restrita aos três ajustes solicitados: Organizar an
 - **Referência:** captura enviada pelo usuário nesta conversa. O diálogo mostra o adaptador ligado e o botão Desligar, mas não identifica os dispositivos conectados.
 - **Comportamento solicitado:** ao clicar no Bluetooth, mostrar qual dispositivo está conectado no momento (ou quais, se houver mais de um) e abrir uma lista de dispositivos para selecionar/conectar outro, seguindo a referência da lista de seleção de saída de áudio do Deck.
 - **Estado:** pendente para uma entrega futura; não implementado nem testado.
+## Navegador: largura incorreta ao adicionar o widget em perfil novo
+
+- **Registro:** 17/11/2026; correção pendente relatada pelo usuário, sem implementação nesta anotação.
+- **Como ocorreu:** criar um perfil/painel novo e adicionar o widget Navegador.
+- **Problema observado:** no primeiro print, a área do site fica mais estreita que a área disponível do widget, deixando faixas laterais grandes; o conteúdo não acompanha corretamente as dimensões do quadro.
+- **Comparação:** no segundo print, do painel já existente, a área do site ocupa corretamente a largura interna do navegador.
+- **Resultado esperado:** o navegador recém-adicionado deve acompanhar as dimensões úteis do widget, como no painel existente, sem sobras laterais indevidas.
+- **Evidência:** duas capturas enviadas pelo usuário nesta conversa (perfil novo com problema e painel existente correto). Causa ainda não investigada; não atribuir a DPI, proporção fixa ou cálculo de geometria sem reprodução.
+- **Validação futura:** reproduzir a criação de perfil e inclusão do navegador em dados isolados, comparar com um perfil existente e solicitar confirmação do usuário no cenário real. Nenhum teste executado nesta anotação.
