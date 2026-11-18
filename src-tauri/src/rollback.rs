@@ -43,7 +43,11 @@ const BASE_128: &str = "B116BB8077BEAA3795B3032369831DA702654B08F236B2880B3FDD9D
 // First 1.2.9 build (17/11/2026, patch tested by the user). The 1.2.9 Revision 2 patch keeps it
 // as deck-studio.1.2.9-before-1.2.9-rev2.exe.
 const BASE_129: &str = "9466FA45DD22AB77C4E07364B0F8DE5C951F281F49E858E645150C5141307803";
+// 1.2.9 Revision 2 build (18/11/2026, applied by the user). The Revision 3 correction patch keeps it
+// as deck-studio.1.2.9-before-1.2.9-rev3.exe.
+const BASE_129_REV2: &str = "6B8EEF83B0F9358653F04A35AD39BADE16CD7E9DB011C2909F4DABD32F2EBDE4";
 const BASES: &[(&str, &str)] = &[
+    ("1.2.9", BASE_129_REV2),
     ("1.2.9", BASE_129),
     ("1.2.8", BASE_128),
     ("1.2.7", BASE_127),
@@ -184,6 +188,7 @@ fn root(data: &Path, current: &str) -> PathBuf {
 }
 // Name suffix of the recovery copy a patch leaves next to the installed executable.
 fn backup_suffix<'a>(version: &str, previous: &str) -> &'a str {
+    if previous == BASE_129_REV2 { return "1.2.9-rev3"; }
     if previous == BASE_129 { return "1.2.9-rev2"; }
     if previous == BASE_128 { return "1.2.9"; }
     if previous == BASE_127 { return "1.2.8"; }
@@ -817,6 +822,9 @@ mod tests {
         // The 1.2.9 Revision 2 patch accepts the first 1.2.9 build.
         assert!(BASES.iter().any(|(v, h)| *v == "1.2.9" && *h == BASE_129));
         assert_eq!(backup_suffix("1.2.9", BASE_129), "1.2.9-rev2");
+        // The Revision 3 correction patch accepts the Revision 2 build.
+        assert!(BASES.iter().any(|(v, h)| *v == "1.2.9" && *h == BASE_129_REV2));
+        assert_eq!(backup_suffix("1.2.9", BASE_129_REV2), "1.2.9-rev3");
         // The older 1.2.2 base and every other base keep their previous names.
         assert_eq!(
             backup_suffix(

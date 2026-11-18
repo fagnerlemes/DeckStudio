@@ -1,15 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import {
-  Download,
-  MoreHorizontal,
-  Pin,
-  PinOff,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { MoreHorizontal, Pin, PinOff, Plus, Trash2 } from "lucide-react";
 import Dialog from "./Dialog";
-import EdgeImport from "./EdgeImport";
 import { desktop } from "../api";
 import { browserUrl } from "../model";
 import "./browser-start.css";
@@ -85,7 +77,6 @@ export default function BrowserStart({
   const [frequent, setFrequent] = useState<Site[]>([]);
   const [menu, setMenu] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const [importing, setImporting] = useState(false);
   const [form, setForm] = useState({ address: "", name: "" });
   const [error, setError] = useState("");
   const load = useCallback(() => {
@@ -209,19 +200,6 @@ export default function BrowserStart({
             </span>
             <span className="start-label">Adicionar</span>
           </button>
-          {desktop && (
-            <button
-              type="button"
-              className="start-add start-import"
-              disabled={disabled || full}
-              onClick={() => setImporting(true)}
-            >
-              <span className="start-icon" aria-hidden="true">
-                <Download size={24} />
-              </span>
-              <span className="start-label">Importar do Edge</span>
-            </button>
-          )}
         </div>
       </section>
       {frequent.length > 0 && (
@@ -277,19 +255,6 @@ export default function BrowserStart({
                 maxLength={80}
               />
             </label>
-            {desktop && (
-              <button
-                type="button"
-                className="secondary edge-import-open"
-                onClick={() => {
-                  setAdding(false);
-                  setImporting(true);
-                }}
-              >
-                <Download size={18} aria-hidden="true" />
-                Importar favoritos do Edge
-              </button>
-            )}
             {error && (
               <p className="form-error" role="alert">
                 {error}
@@ -307,14 +272,6 @@ export default function BrowserStart({
             </footer>
           </form>
         </Dialog>
-      )}
-      {importing && (
-        <EdgeImport
-          pins={pins}
-          max={MAX_PINS}
-          save={onPins}
-          close={() => setImporting(false)}
-        />
       )}
     </div>
   );

@@ -1,6 +1,5 @@
 mod actions;
 mod browser_icons;
-mod edge_bookmarks;
 mod edge_setup;
 mod edge_tabs;
 mod applications;
@@ -528,7 +527,6 @@ pub fn run() {
                 lighting::lighting_control,
                 browser::browser_attach,
                 browser::browser_permission_answer,
-                edge_bookmarks::edge_bookmarks,
                 browser::browser_bounds,
                 browser::browser_snapshot,
                 browser::browser_action,
