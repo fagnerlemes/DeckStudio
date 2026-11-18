@@ -1,6 +1,6 @@
 # Deck Studio — contexto para o Claude
 
-Painel/dock para Windows. Stack: **Tauri 2 (Rust, `src-tauri/`) + React 19 + TypeScript + Vite 7**. Versão publicada no GitHub: **1.2.3** (13/11/2026, release `v1.2.3`, Latest). Em uso local, sem publicação: **1.2.8** (patches 1.2.4 a 1.2.8; esquema de dados 21). O código está commitado só no git local (branch `claude/1.2.2`, commit "Deck Studio 1.2.3: grade em meias celulas..."). **Nunca publique essa branch**: o `origin` deste repositório aponta para o repositório público de distribuição.
+Painel/dock para Windows. Stack: **Tauri 2 (Rust, `src-tauri/`) + React 19 + TypeScript + Vite 7**. Versão publicada no GitHub: **1.2.9** (18/11/2026, release `v1.2.9`, Latest; exe = 1.2.9 Revisão 3). Em uso local: 1.2.9 Revisão 2, com o patch de correção Revisão 3 entregue (esquema de dados 21). O código está commitado só no git local (branch `claude/1.2.2`, commit "Deck Studio 1.2.3: grade em meias celulas..."). **Nunca publique essa branch**: o `origin` deste repositório aponta para o repositório público de distribuição.
 
 ## Revezamento com o Codex
 Esta pasta também é usada pelo Codex (GPT), **nunca ao mesmo tempo**. Ao começar, rode `git status`/`git log -3` para ver o que ele deixou. Regras comuns e estado atual: `CONTEXTO.md`. Textos prontos para o Codex: `docs/PROMPT-CODEX.md`.
@@ -46,7 +46,7 @@ Copiadas de `G:\Meu Drive\GPT - CODEX\SKILLS` (a origem continua lá; atualize a
 
 ## Publicar uma release (procedimento que funcionou em 13/11/2026)
 - Monte `output/<versão>-release-assets/` só com os 5 arquivos da release (instalador, `.sig`, `latest.json`, `TERCEIROS.zip` e um `SHA256SUMS.txt` que liste só eles, sem o patch).
-- O conector do GitHub **não** cria release. Use o Chrome já logado do usuário (ferramentas `claude-in-chrome`): abra `https://github.com/fagnerlemes/DeckStudio/releases/new?tag=v<versão>`, preencha título e notas e anexe os arquivos pequenos com `file_upload`. **O limite é 10 MB por chamada**, então o instalador (15 MB) o usuário arrasta sozinho (use `reveal_path` para abrir a pasta). Só publique depois de ver os 5 arquivos listados e com a autorização do usuário.
+- O conector do GitHub **não** cria release. Use o **Microsoft Edge** do usuário (ferramentas `claude-in-chrome`, conectadas ao Edge; o usuário pediu "Edge sempre" em 18/11/2026; se o GitHub estiver sem login, peça que ele entre na aba aberta): abra `https://github.com/fagnerlemes/DeckStudio/releases/new?tag=v<versão>`, preencha título e notas e anexe os arquivos pequenos com `file_upload`. **O limite é 10 MB por chamada**, então o instalador (15 MB) o usuário arrasta sozinho (use `reveal_path` para abrir a pasta). Só publique depois de ver os 5 arquivos listados e com a autorização do usuário.
 - Depois confira de fora, sem login: `api.github.com/repos/fagnerlemes/DeckStudio/releases/latest` (campo `digest` de cada anexo contra os hashes locais), `releases/latest/download/latest.json` e o link do instalador.
 - README e CHANGELOG da `main`: o repositório guarda CRLF, então não escreva pelo conector (mudaria todas as linhas). Faça o commit na cópia `DeckStudio-publico` e o usuário envia com **Push origin** no GitHub Desktop. Publique a release **antes** de enviar o README, porque ele aponta para o instalador.
 
