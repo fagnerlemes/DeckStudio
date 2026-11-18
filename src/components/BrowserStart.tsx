@@ -209,6 +209,19 @@ export default function BrowserStart({
             </span>
             <span className="start-label">Adicionar</span>
           </button>
+          {desktop && (
+            <button
+              type="button"
+              className="start-add start-import"
+              disabled={disabled || full}
+              onClick={() => setImporting(true)}
+            >
+              <span className="start-icon" aria-hidden="true">
+                <Download size={24} />
+              </span>
+              <span className="start-label">Importar do Edge</span>
+            </button>
+          )}
         </div>
       </section>
       {frequent.length > 0 && (

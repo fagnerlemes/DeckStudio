@@ -143,8 +143,10 @@ try {
   // G) Import Edge favorites into the new-tab pins. Reads the real Edge favorites
   //    (read-only); the report keeps only counts, never titles or addresses.
   const before = saved.browser.pins.length;
-  await page.locator(".start-add").first().evaluate((b) => b.click());
-  await page.locator(".edge-import-open").evaluate((b) => b.click());
+  // The import has its own tile on the new-tab page (next to "Adicionar").
+  await page.locator(".start-import").screenshot({ path: path.join(dir, "g-bloco-importar.png") }).catch(() => {});
+  await page.locator(".browser-start").screenshot({ path: path.join(dir, "g-nova-aba.png") }).catch(() => {});
+  await page.locator(".start-import").evaluate((b) => b.click());
   const importer = page.locator(".edge-import");
   await importer.waitFor();
   await waitFor(() => importer.evaluate((d) => !d.innerText.includes("Lendo os favoritos")), 10000);
