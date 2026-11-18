@@ -295,7 +295,9 @@ export function newWidget(kind: WidgetKind): Widget {
     // Only brand-new browser frames fill their box; defaultBrowser() also
     // normalizes saved widgets, which must keep their own fill choice.
     browser:
-      kind === "browser" ? { ...defaultBrowser(), fill: true } : defaultBrowser(),
+      kind === "browser"
+        ? { ...defaultBrowser(), fill: true }
+        : defaultBrowser(),
   };
 }
 export function addWidget(page: Page, widget: Widget): Page {

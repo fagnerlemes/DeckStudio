@@ -709,6 +709,20 @@ export default function App() {
       executionLock.current = false;
     }
   }
+  async function closeApplication(button: DeckButton) {
+    setMenu(null);
+    if (executionLock.current || busy) return;
+    executionLock.current = true;
+    setExecuting(button.id);
+    try {
+      notify((await api.closeApplication(button.id)).message);
+    } catch (e) {
+      notify(String(e), true);
+    } finally {
+      setExecuting(null);
+      executionLock.current = false;
+    }
+  }
   function context(
     e: React.MouseEvent,
     button?: DeckButton,
@@ -1466,6 +1480,40 @@ export default function App() {
                     <Edit3 size={16} />
                     Editar botão
                   </button>
+                  {(menuButton.kind === "application" ||
+                    menuButton.kind === "folder") &&
+                    (() => {
+                      const state = applicationStates[menuButton.id];
+                      const open =
+                        !!state &&
+                        ["running", "active", "minimized"].includes(
+                          state.state,
+                        );
+                      const folder = menuButton.kind === "folder";
+                      const reason = !state
+                        ? "Estado do aplicativo ainda não identificado"
+                        : state.state === "background"
+                          ? "Está só na bandeja: feche pelo ícone dele na bandeja do Windows"
+                          : state.state === "ambiguous"
+                            ? "Vincule a janela nas opções do botão antes de fechar"
+                            : open
+                              ? "Fecha como o X da janela; o aplicativo pode pedir para salvar"
+                              : "Nada aberto para fechar";
+                      return (
+                        <button
+                          role="menuitem"
+                          disabled={busy || !open}
+                          title={reason}
+                          onClick={() => void closeApplication(menuButton)}
+                        >
+                          <X size={16} />
+                          {folder ? "Fechar pasta" : "Fechar aplicativo"}
+                          {open && state.count > 1
+                            ? ` (${state.count} janelas)`
+                            : ""}
+                        </button>
+                      );
+                    })()}
                   <button
                     role="menuitem"
                     disabled={busy || page.locked?.includes(menuButton.id)}

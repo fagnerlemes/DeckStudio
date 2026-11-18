@@ -118,6 +118,14 @@ export const api = {
       windowToken: windowToken ?? null,
     });
   },
+  /** Normal close request (same as the window's X); never terminates a process. */
+  closeApplication: async (
+    buttonId: string,
+  ): Promise<{ message: string; windows: AppWindow[] }> => {
+    if (!desktop)
+      throw new Error("Abra o aplicativo Windows para fechar aplicativos.");
+    return invoke("close_application", { buttonId });
+  },
   pick: (kind: string): Promise<string | null> =>
     desktop
       ? invoke("pick_target", { kind })

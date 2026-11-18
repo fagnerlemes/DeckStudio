@@ -359,6 +359,15 @@ Concluída a revisão local restrita aos três ajustes solicitados: Organizar an
 
 ## Atalhos: fechar aplicativo e tornar o estado mais visível
 
+- **Atualização 17/11/2026: fechamento implementado no código (ainda sem patch).** Novo item **"Fechar aplicativo"** (ou **"Fechar pasta"**) no menu do atalho, logo abaixo de "Editar botão", separado de abrir/restaurar. Comando nativo `close_application` → `applications::close`:
+  - Envia só `WM_SYSCOMMAND/SC_CLOSE` (o mesmo X da janela) a cada janela visível e com título ligada ao atalho (mesma identificação de `matches`), revalidando o token da janela antes de enviar. **Nunca encerra processo.** Diálogos de salvar continuam com o aplicativo.
+  - Várias janelas: fecha todas as do atalho e o menu mostra "(N janelas)".
+  - Bandeja: se a janela some mas o processo continua, avisa "Janela fechada. O aplicativo continua em execução (por exemplo, na bandeja)". Aplicativo só na bandeja, sem janela: ação desativada (dica: fechar pelo ícone da bandeja).
+  - Navegador compartilhado (Edge/Chrome/Brave/Firefox) sem identidade salva: recusa, para não fechar a janela de um app web. Com identidade (PWA vinculado), fecha só as janelas dela.
+  - Atalho de `explorer.exe`: só janelas `CabinetWClass`. Classes do shell (`Progman`, `WorkerW`, barras de tarefas) nunca recebem o pedido.
+  - Pasta: fecha a janela do Explorador que mostra só essa pasta. Se a pasta for uma aba numa janela com outras pastas (Windows 11), não fecha e orienta a fechar a aba no Explorador.
+  - Sites (`url`) e arquivos: a ação não aparece. Sem estado identificado, fechado ou ambíguo: desativada, com dica.
+  - **Testes:** unidade (alvos só do aplicativo e com título, janela da bandeja ignorada, navegador compartilhado recusado e PWA aceito, `url` recusado) e nativo isolado com a fixture WPF de bandeja (`native_close_sends_a_normal_close_and_reports_a_tray_application`: a janela recebe o pedido normal e se esconde, o processo não é encerrado e a segunda tentativa informa a bandeja). Prévia web: item presente e desativado para aplicativo, ausente para site. **Falta:** confirmação física do usuário com aplicativos reais (um com diálogo de salvar, um de bandeja como Steam/Discord, uma pasta e um app web do Edge).
 - **Registro:** 17/11/2026; ideias solicitadas pelo usuário, sem implementação.
 - **Fechamento:** avaliar uma ação para fechar o aplicativo aberto associado ao atalho. Proposta ainda não aprovada: ação explícita no menu do atalho, separada de abrir/restaurar; fechamento normal da janela, preservando eventuais diálogos de salvar. Investigar associação correta, múltiplas janelas e aplicativos que recolhem para a bandeja; não presumir que fechar janela encerra o processo.
 - **Estado atual relatado:** bolinha verde para aberto, azul para minimizado e cinza para fechado.

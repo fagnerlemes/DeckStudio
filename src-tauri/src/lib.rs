@@ -210,6 +210,31 @@ async fn execute_action(
         .map_err(|e| e.to_string())?
 }
 #[tauri::command]
+async fn close_application(
+    state: State<'_, AppState>,
+    button_id: String,
+) -> Result<applications::Outcome, String> {
+    let button = {
+        let guard = state.0.lock().map_err(|e| e.to_string())?;
+        let store = guard.as_ref().map_err(Clone::clone)?;
+        store
+            .config
+            .as_ref()
+            .and_then(|c| {
+                c.profiles
+                    .iter()
+                    .flat_map(|p| &p.pages)
+                    .flat_map(|p| &p.buttons)
+                    .find(|b| b.id == button_id)
+            })
+            .cloned()
+            .ok_or("Botão não encontrado. Salve antes de fechar.")?
+    };
+    tauri::async_runtime::spawn_blocking(move || applications::close(&button))
+        .await
+        .map_err(|e| e.to_string())?
+}
+#[tauri::command]
 async fn pick_target(app: tauri::AppHandle, kind: String) -> Result<Option<String>, String> {
     if !["application", "file", "folder"].contains(&kind.as_str()) {
         return Err("Tipo inválido.".into());
@@ -430,6 +455,7 @@ pub fn run() {
                 shortcuts::shortcut_status,
                 shortcuts::shortcut_capture,
                 execute_action,
+                close_application,
                 applications::applications_snapshot,
                 applications::application_windows,
                 pick_target,

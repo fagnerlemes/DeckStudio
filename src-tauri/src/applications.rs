@@ -401,6 +401,13 @@ fn folder_key(path: &str) -> String {
     path_key(path).trim_end_matches('\\').to_string()
 }
 fn open_folders() -> Vec<(String, bool)> {
+    folder_windows()
+        .into_iter()
+        .map(|(path, minimized, _)| (path, minimized))
+        .collect()
+}
+/// One entry per Explorer view (a tab on Windows 11): folder key, minimized, frame HWND.
+fn folder_windows() -> Vec<(String, bool, usize)> {
     use windows::{
         core::Interface,
         Win32::{
@@ -432,10 +439,9 @@ fn open_folders() -> Vec<(String, bool)> {
                 let Ok(path) = url.to_file_path() else {
                     continue;
                 };
-                let minimized = browser
-                    .HWND()
-                    .is_ok_and(|h| IsIconic(HWND(h.0 as _)).as_bool());
-                folders.push((folder_key(&path.to_string_lossy()), minimized));
+                let hwnd = browser.HWND().map(|h| h.0 as usize).unwrap_or(0);
+                let minimized = hwnd != 0 && IsIconic(HWND(hwnd as _)).as_bool();
+                folders.push((folder_key(&path.to_string_lossy()), minimized, hwnd));
             }
             Some(folders)
         })()
@@ -499,7 +505,7 @@ pub async fn application_windows() -> Result<Vec<AppWindow>, String> {
         .await
         .map_err(|e| e.to_string())
 }
-#[derive(Serialize)]
+#[derive(Debug, Serialize)]
 pub struct Outcome {
     pub message: String,
     pub windows: Vec<AppWindow>,
@@ -692,9 +698,266 @@ pub fn execute(button: &DeckButton, selected: Option<String>) -> Result<Outcome,
     }
 }
 
+// ---------------------------------------------------------------------------
+// Closing. Only a normal close request (WM_SYSCOMMAND/SC_CLOSE, the same as the
+// title bar X) is ever sent, so the application keeps its own save prompts and
+// may decline or minimise to the tray. Processes are never terminated.
+// ---------------------------------------------------------------------------
+const SHELL_CLASSES: [&str; 4] = ["Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"];
+unsafe fn class_name(hwnd: HWND) -> String {
+    let mut buffer = [0u16; 256];
+    let length = GetClassNameW(hwnd, &mut buffer).max(0) as usize;
+    String::from_utf16_lossy(&buffer[..length])
+}
+fn explorer_target(button: &DeckButton) -> bool {
+    std::path::Path::new(&path_key(&button.target))
+        .file_name()
+        .is_some_and(|n| n == "explorer.exe")
+}
+/// Visible, titled top-level windows that a close request may target. A shared
+/// browser without a saved identity is refused: it could hit a web app's window.
+fn closable_windows(button: &DeckButton, data: &Catalogue) -> Result<Vec<AppWindow>, String> {
+    let windows: Vec<_> = data
+        .windows
+        .iter()
+        .filter(|w| w.restorable && matches(button, w))
+        .cloned()
+        .collect();
+    if identity_needed(button, &windows) {
+        return Err("Há mais de um aplicativo usando este navegador. Identifique a janela no editor do botão (Compatibilidade e identificação) antes de fechar.".into());
+    }
+    Ok(windows)
+}
+/// Posts SC_CLOSE after revalidating the window identity; false if it changed.
+unsafe fn request_close(hwnd: HWND, expected: Option<&str>, explorer_only: bool) -> bool {
+    if !IsWindow(Some(hwnd)).as_bool() {
+        return false;
+    }
+    let class = class_name(hwnd);
+    if SHELL_CLASSES.contains(&class.as_str()) || (explorer_only && class != "CabinetWClass") {
+        return false;
+    }
+    if let Some(token) = expected {
+        let com = CoInitializeEx(None, COINIT_MULTITHREADED).is_ok();
+        let current = inspect_window(hwnd, true);
+        if com {
+            CoUninitialize();
+        }
+        if current.is_none_or(|w| w.token != token) {
+            return false;
+        }
+    }
+    PostMessageW(Some(hwnd), WM_SYSCOMMAND, WPARAM(SC_CLOSE as usize), LPARAM(0)).is_ok()
+}
+/// Waits briefly for the targeted windows to disappear or hide; returns how many remain visible.
+fn wait_closed(hwnds: &[usize]) -> usize {
+    let visible = || {
+        hwnds
+            .iter()
+            .filter(|h| unsafe {
+                let hwnd = HWND(**h as _);
+                IsWindow(Some(hwnd)).as_bool() && IsWindowVisible(hwnd).as_bool()
+            })
+            .count()
+    };
+    let until = Instant::now() + Duration::from_millis(1500);
+    while visible() > 0 && Instant::now() < until {
+        std::thread::sleep(Duration::from_millis(30));
+    }
+    visible()
+}
+fn close_application(button: &DeckButton) -> Result<Outcome, String> {
+    let data = catalogue(true);
+    let windows = closable_windows(button, &data)?;
+    if windows.is_empty() {
+        let tray = data.hidden_windows.iter().any(|w| matches(button, w))
+            || data.processes.contains(&path_key(&button.target));
+        return Err(if tray {
+            "O aplicativo está só na bandeja ou em segundo plano, sem janela para fechar. Para encerrá-lo, use o ícone dele na bandeja do Windows."
+        } else {
+            "O aplicativo já está fechado."
+        }
+        .into());
+    }
+    let explorer_only = explorer_target(button);
+    let sent: Vec<usize> = windows
+        .iter()
+        .filter(|w| unsafe { request_close(HWND(w.hwnd as _), Some(&w.token), explorer_only) })
+        .map(|w| w.hwnd)
+        .collect();
+    if sent.is_empty() {
+        return Err("A janela mudou ou não pode ser fechada pelo Deck. Clique novamente no botão.".into());
+    }
+    let remaining = wait_closed(&sent);
+    *runtime().cached.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    if remaining > 0 {
+        return Ok(outcome(
+            "Pedido de fechamento enviado. Se o aplicativo perguntar se deseja salvar, responda na janela dele.",
+        ));
+    }
+    let after = catalogue(true);
+    let still_running = after.windows.iter().any(|w| matches(button, w))
+        || after.hidden_windows.iter().any(|w| matches(button, w))
+        || after.processes.contains(&path_key(&button.target));
+    Ok(outcome(if still_running {
+        "Janela fechada. O aplicativo continua em execução (por exemplo, na bandeja)."
+    } else {
+        "Aplicativo fechado"
+    }))
+}
+fn close_folder(button: &DeckButton) -> Result<Outcome, String> {
+    let key = folder_key(&button.target);
+    let views = folder_windows();
+    let frames: Vec<usize> = views
+        .iter()
+        .filter(|(path, _, hwnd)| *path == key && *hwnd != 0)
+        .map(|(_, _, hwnd)| *hwnd)
+        .collect();
+    if frames.is_empty() {
+        return Err("A pasta não está aberta no Explorador.".into());
+    }
+    // A Windows 11 Explorer frame can hold tabs of other folders: closing the
+    // frame would close them too, so only frames showing just this folder are closed.
+    let (mut only, shared): (Vec<usize>, Vec<usize>) = frames
+        .into_iter()
+        .partition(|frame| views.iter().all(|(path, _, hwnd)| hwnd != frame || *path == key));
+    only.sort_unstable();
+    only.dedup();
+    let sent: Vec<usize> = only
+        .into_iter()
+        .filter(|hwnd| unsafe { request_close(HWND(*hwnd as _), None, true) })
+        .collect();
+    if sent.is_empty() {
+        return Err(if shared.is_empty() {
+            "A janela da pasta mudou. Clique novamente no botão."
+        } else {
+            "A pasta está numa janela do Explorador com outras abas. Feche a aba dela no próprio Explorador."
+        }
+        .into());
+    }
+    let remaining = wait_closed(&sent);
+    Ok(outcome(if !shared.is_empty() {
+        "Janela da pasta fechada. Uma aba dela em janela com outras pastas continua aberta."
+    } else if remaining > 0 {
+        "Pedido de fechamento enviado ao Explorador."
+    } else {
+        "Pasta fechada"
+    }))
+}
+pub fn close(button: &DeckButton) -> Result<Outcome, String> {
+    let _operation = runtime()
+        .operation
+        .try_lock()
+        .map_err(|_| "Aguarde a ação atual terminar.")?;
+    let canonical = canonical_button(button);
+    match canonical.kind {
+        ActionKind::Application => close_application(&canonical),
+        ActionKind::Folder => close_folder(&canonical),
+        _ => Err("Este atalho não está ligado a um programa que o Deck possa fechar.".into()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn close_targets_only_titled_windows_of_this_application() {
+        let b = button();
+        let mut data = Catalogue::default();
+        assert!(closable_windows(&b, &data).unwrap().is_empty());
+        let mut helper = view();
+        helper.token = "11:20:30".into();
+        helper.restorable = false;
+        let mut other = view();
+        other.token = "12:21:30".into();
+        other.path = "D:\\Other\\app.exe".into();
+        data.windows = vec![view(), helper, other];
+        let targets = closable_windows(&b, &data).unwrap();
+        assert_eq!(targets.len(), 1);
+        assert_eq!(targets[0].token, "10:20:30");
+        // Tray-only windows are never posted a close request.
+        data.windows.clear();
+        data.hidden_windows.push(view());
+        assert!(closable_windows(&b, &data).unwrap().is_empty());
+    }
+    #[test]
+    fn close_refuses_a_shared_browser_without_identity_but_accepts_a_bound_web_app() {
+        let mut b = button();
+        b.target = "C:\\Browser\\msedge.exe".into();
+        let mut plain = view();
+        plain.path = b.target.clone();
+        let mut pwa = plain.clone();
+        pwa.token = "11:20:30".into();
+        pwa.app_id = Some("MSEdge._crx_whatsapp".into());
+        let data = Catalogue {
+            windows: vec![plain, pwa.clone()],
+            ..Default::default()
+        };
+        assert!(closable_windows(&b, &data).is_err());
+        b.application.app_id = pwa.app_id.clone();
+        let targets = closable_windows(&b, &data).unwrap();
+        assert_eq!(targets.len(), 1);
+        assert_eq!(targets[0].token, pwa.token);
+    }
+    #[test]
+    fn close_never_targets_urls_or_files() {
+        let mut b = button();
+        b.kind = ActionKind::Url;
+        b.target = "https://example.org/".into();
+        assert!(close(&b).is_err());
+    }
+    #[test]
+    #[ignore = "Build scripts/build-wpf-tray-fixture.ps1 first; closes only an isolated WPF fixture"]
+    fn native_close_sends_a_normal_close_and_reports_a_tray_application() {
+        let dir = tempfile::tempdir().unwrap();
+        let exe = dir.path().join("wpf-tray-fixture.exe");
+        std::fs::copy(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../test-results/fixtures/wpf-tray-fixture.exe"),
+            &exe,
+        )
+        .unwrap();
+        let ready = dir.path().join("ready.txt");
+        let mut b = button();
+        b.target = exe.to_string_lossy().into_owned();
+        b.application.mode = ApplicationMode::Toggle;
+        b.application.arguments = Some(format!("\"{}\"", ready.display()));
+        assert_eq!(close(&b).unwrap_err(), "O aplicativo já está fechado.");
+        execute(&b, None).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(8);
+        while !ready.exists() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(40));
+        }
+        let data = std::fs::read_to_string(&ready).unwrap();
+        let hwnd = HWND(data.split(':').next().unwrap().parse::<usize>().unwrap() as _);
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while !unsafe { IsWindowVisible(hwnd).as_bool() } && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let closed = close(&b);
+        let still_window = unsafe { IsWindow(Some(hwnd)).as_bool() };
+        let visible = unsafe { IsWindowVisible(hwnd).as_bool() };
+        let second = close(&b);
+        unsafe {
+            let _ = PostMessageW(Some(hwnd), WM_APP + 1, WPARAM(0), LPARAM(0));
+        }
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while unsafe { IsWindow(Some(hwnd)).as_bool() } && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let closed = closed.unwrap();
+        assert!(still_window, "the fixture handles the close itself (tray), not killed");
+        assert!(!visible, "the normal close request must reach the window");
+        assert!(
+            closed.message.contains("continua em execução"),
+            "tray app must be reported as still running: {}",
+            closed.message
+        );
+        assert!(
+            second.unwrap_err().contains("bandeja"),
+            "a tray-only app has no window to close"
+        );
+    }
     #[test]
     #[ignore = "Uses only the isolated application_fixture executable; build that example first"]
     fn native_bound_application_reopens_and_restores_from_tray() {
