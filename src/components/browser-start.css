@@ -154,3 +154,77 @@
 .deck-canvas .browser-immersive .browser-start {
   display: none;
 }
+
+/* Edge favorites import: a long, searchable, touch-sized checklist. */
+.edge-import-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 4px 0 12px;
+}
+.edge-import {
+  width: min(620px, calc(100vw - 32px));
+}
+.edge-import-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #abcaff30;
+  border-radius: 12px;
+  margin: 8px 0 4px;
+}
+.edge-import-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+.edge-import-list {
+  display: grid;
+  gap: 4px;
+  max-height: min(52vh, 460px);
+  overflow-y: auto;
+  margin: 8px 0;
+  padding-right: 4px;
+}
+.edge-import-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.edge-import-row:hover {
+  background: #ffffff0d;
+}
+.edge-import-row[data-disabled="true"] {
+  opacity: 0.55;
+  cursor: default;
+}
+.edge-import-row input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.edge-import-row span {
+  display: grid;
+  min-width: 0;
+}
+.edge-import-row strong,
+.edge-import-row small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.edge-import-row small {
+  color: #9eafcc;
+  font-size: 12px;
+}

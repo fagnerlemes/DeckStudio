@@ -330,7 +330,8 @@ Concluída a revisão local restrita aos três ajustes solicitados: Organizar an
 - **Feito — saídas de áudio em ordem alfabética** (pedido extra): a saída em uso fica no próprio lugar, marcada, sem subir para o topo (`audio_outputs.rs`).
 - **Correção — lista Bluetooth lenta:** a consulta WinRT de endpoints de associação levava ~30 s (tempo-limite do Windows). Trocada pela API Win32 `BluetoothFindFirstDevice` sem varredura: ~40 ms. Associação com o filtro de áudio pelo endereço Bluetooth. **Limitação:** aparelhos só Bluetooth LE não aparecem. Saíram `Devices_Enumeration` e a dependência direta `windows-collections`; entrou `Win32_Devices_Bluetooth`.
 - **Descartado pelo usuário:** backup automático do painel (a sincronização por pasta já atende; um histórico de cópias não compensa).
-- **Pendentes desta rodada:** importar favoritos do Edge; teste nativo das abas (`native-tabs.mjs`, exige o Deck fechado) e testes antigos.
+- **Feito — importar favoritos do Edge:** em Nova aba > Adicionar > **Importar favoritos do Edge**. Comando edge_bookmarks (edge_bookmarks.rs) só lê Local State e o Bookmarks de cada perfil do Edge (somente http/https, até 2000 por perfil, pastas de perfil validadas). Diálogo com perfil, busca, caixas de seleção de 48 px, contador até o limite de 24 fixados, e sites já fixados aparecem marcados e travados. Teste nativo: 292 favoritos listados, 1 fixado (12 → 13), sem alterar o Edge.
+- **Pendentes desta rodada:** teste nativo das abas (`native-tabs.mjs`, exige o Deck fechado) e testes antigos.
 - **Depois desta rodada (pedido do usuário):** avaliar o explorador de arquivos em colunas do mod do Windhawk / projeto NOVA (prévia de imagem, favoritos, busca, ordenação) e o que levar ao widget Arquivos.
 
 ## Onde ficam os dados do usuário (avaliação de 16/11/2026: manter como está por ora)

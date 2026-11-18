@@ -140,6 +140,29 @@ try {
   const saved = (await invoke("load_config")).config.profiles[0].pages[0].widgets.find((w) => w.kind === "browser");
   check("A: fill persisted on the new frame", saved?.browser?.fill === true);
 
+  // G) Import Edge favorites into the new-tab pins. Reads the real Edge favorites
+  //    (read-only); the report keeps only counts, never titles or addresses.
+  const before = saved.browser.pins.length;
+  await page.locator(".start-add").first().evaluate((b) => b.click());
+  await page.locator(".edge-import-open").evaluate((b) => b.click());
+  const importer = page.locator(".edge-import");
+  await importer.waitFor();
+  await waitFor(() => importer.evaluate((d) => !d.innerText.includes("Lendo os favoritos")), 10000);
+  const rows = await importer.locator(".edge-import-row input:not(:disabled)").count();
+  report.edgeImport = { selectable: rows };
+  if (rows) {
+    await importer.locator(".edge-import-row input:not(:disabled)").first().check();
+    await importer.getByRole("button", { name: /^Fixar/ }).evaluate((b) => b.click());
+    const after = await waitFor(async () => {
+      const w = (await invoke("load_config")).config.profiles[0].pages[0].widgets.find((x) => x.kind === "browser");
+      return w.browser.pins.length > before && w.browser.pins.length;
+    }, 6000);
+    check("G: chosen Edge favorite pinned", after === before + 1, { before, after });
+  } else {
+    check("G: Edge import dialog explains why nothing is listed", await importer.locator(".device-empty").isVisible());
+    await page.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
+  }
+
   // B + C) Open the fixture from its shortcut; the light appears on the border.
   await page.getByRole("button", { name: "Fixture", exact: true }).evaluate((b) => b.click());
   check("fixture launched", await waitFor(() => fs.stat(ready).then(() => true), 10000));
