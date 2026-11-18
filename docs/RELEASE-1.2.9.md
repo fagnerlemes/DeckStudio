@@ -1,3 +1,21 @@
+# Deck Studio 1.2.9 Revisão 2 — patch (18/11/2026)
+
+O usuário testou o primeiro patch 1.2.9 ("tudo funcional") e, antes de publicar, pediu as melhorias pendentes. Mesma versão 1.2.9 (não publicada até então), esquema de dados 21.
+
+## O que muda em relação à primeira 1.2.9
+- **Aviso próprio de microfone e câmera** para sites do navegador do painel (grande, para toque; Bloquear/Permitir; "Lembrar para este site").
+- **Importar favoritos do Edge** na nova aba (Adicionar > Importar favoritos do Edge), sem alterar o Edge.
+- **Privacidade e dados do navegador** nas opções do navegador (abre Configurações > Navegador) e **Abrir pasta de dados** em Backup e dados.
+- **Saídas de áudio em ordem alfabética**; a selecionada não sobe para o topo.
+- **Lista Bluetooth rápida** (API Win32, ~40 ms em vez de ~30 s); aparelhos só LE não aparecem.
+- **Botões novos de aplicativo nascem em Alternar** (decisão do usuário); os existentes mantêm o modo.
+- Testes nativos das abas e do navegador ajustados ao navegador de abas (rodam com o Deck do usuário aberto).
+
+## Pacote
+- `output/1.2.9-rev2-patch/DeckStudio-1.2.9-Patch-Rev2-x64.exe`; base única: o primeiro exe da 1.2.9 (`9466FA45…`, o instalado pelo usuário). Backup: `deck-studio.1.2.9-before-1.2.9-rev2.exe`; `rollback.rs` registra `BASE_129` (sufixo `1.2.9-rev2`).
+- Candidata `releases/1.2.9-rev2/deck-studio.exe`, idêntica ao exe do instalador completo 1.2.9 recompilado. **É esta candidata que vai na release pública v1.2.9.**
+- Scripts: `scripts/build-patch-1.2.9-rev2.ps1`, `scripts/test-patch-1.2.9-rev2.ps1`, `packaging/patch-1.2.9-rev2.nsi`.
+
 # Deck Studio 1.2.9 — patch (17/11/2026)
 
 Patch gerado a pedido do usuário para testar direto na instalação dele. Ele mesmo aplica; se algo der errado, usa Configurações > Atualizações > Reverter última atualização. Não publicado no GitHub.

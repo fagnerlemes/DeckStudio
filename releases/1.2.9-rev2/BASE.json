@@ -1,0 +1,13 @@
+﻿{
+    "version":  "1.2.9",
+    "revision":  2,
+    "baseVersions":  [
+                         "1.2.9 (primeiro build, testado pelo usuario)"
+                     ],
+    "baseSha256":  "9466FA45DD22AB77C4E07364B0F8DE5C951F281F49E858E645150C5141307803",
+    "candidateSha256":  "6B8EEF83B0F9358653F04A35AD39BADE16CD7E9DB011C2909F4DABD32F2EBDE4",
+    "uninstallerSha256":  "7671C9E0DA236C3C662E3F7FDC132830A87E2C19493A92BE6EF260A3805F69E4",
+    "patchSha256":  "0E0070FDF1C5835F5356F59A1AB4BE7A6A638C2236E7A1030E5618CCC4A99099",
+    "patchBytes":  1503520,
+    "build":  "C:\\Users\\Fagner Lemes\\Documents\\PROJETOS - CLAUDE\\Deck Studio\\test-results\\patch129rev2-build-1795004331112"
+}
