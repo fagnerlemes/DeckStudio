@@ -641,33 +641,98 @@
     0 0 8px color-mix(in srgb, var(--tile-color) 55%, white);
   z-index: 4;
 }
+/* Application state drawn on the shortcut's own border, in its own colour.
+   Open: a short light with a soft tail travels the outline (transform only).
+   Minimised/background: a still segment at the centre of the base.
+   Closed, ambiguous, unavailable: nothing, the original border. */
+/* A sibling of the tile (the tile clips its overflow), covering it exactly. */
 .deck-canvas .application-indicator {
+  --app-light: color-mix(in srgb, var(--tile-color) 40%, white);
+  --app-radius: var(--surface-radius, 22px);
+  --app-ring: 3px;
+  --app-halo: 5px;
   position: absolute;
-  left: 16px;
-  bottom: 13px;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: #8893a8;
-  box-shadow: 0 0 0 2px #071222b0;
+  inset: 0;
+  border-radius: var(--app-radius);
+  pointer-events: none;
+  z-index: 3;
 }
-.deck-canvas .application-indicator.app-running {
-  background: #42da94;
+.deck-canvas
+  .application-indicator:is(.app-minimized, .app-background)
+  > * {
+  display: none;
 }
-.deck-canvas .application-indicator.app-active {
-  background: #78f6bc;
+/* Each layer is a ring (mask) with a conic light rotating inside it. */
+.deck-canvas .app-light {
+  position: absolute;
+  overflow: hidden;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+.deck-canvas .app-ring {
+  inset: 0;
+  padding: var(--app-ring);
+  border-radius: var(--app-radius);
+}
+/* Soft halo: a copy of the ring blurred after masking, so it fades outwards. */
+.deck-canvas .app-glow {
+  position: absolute;
+  inset: 0;
+  filter: blur(var(--app-halo));
+  opacity: 0.9;
+}
+.deck-canvas .app-glow .app-ring {
+  padding: calc(var(--app-ring) * 1.8);
+}
+.deck-canvas .app-light::before {
+  content: "";
+  position: absolute;
+  /* Larger than the diagonal so the rotating light always covers the ring. */
+  inset: -25%;
+  background: conic-gradient(
+    transparent 0deg 275deg,
+    color-mix(in srgb, var(--tile-color) 40%, transparent) 318deg,
+    color-mix(in srgb, var(--tile-color) 70%, white) 345deg,
+    var(--app-light) 357deg,
+    transparent 360deg
+  );
+  /* Resting angle: with reduced or disabled motion the light stays still on the top-right corner. */
+  transform: rotate(45deg);
+  animation: application-light 7s linear infinite;
+}
+@keyframes application-light {
+  from {
+    transform: rotate(45deg);
+  }
+  to {
+    transform: rotate(405deg);
+  }
+}
+.deck-canvas .application-indicator:is(.app-minimized, .app-background)::before {
+  content: "";
+  position: absolute;
+  left: 32%;
+  right: 32%;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--tile-color) 22%,
+    var(--app-light) 50%,
+    var(--tile-color) 78%,
+    transparent
+  );
   box-shadow:
-    0 0 0 2px #071222,
-    0 0 9px #48db9c90;
+    0 0 6px color-mix(in srgb, var(--tile-color) 80%, transparent),
+    0 0 14px color-mix(in srgb, var(--tile-color) 45%, transparent);
 }
-.deck-canvas .application-indicator.app-minimized {
-  background: #6abaff;
-}
-.deck-canvas .application-indicator.app-background {
-  background: #6abaff;
-}
-.deck-canvas .application-indicator.app-ambiguous {
-  background: #eac875;
+/* While organising, the outline belongs to the editor: keep the light still. */
+.deck-canvas.is-editing .app-light::before {
+  animation-play-state: paused;
 }
 .application-window-list {
   display: grid;

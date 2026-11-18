@@ -45,6 +45,14 @@ import { applicationLabels } from "../applications";
 import { fitCanvasViewport } from "../canvasViewport";
 import type { ApplicationState } from "../api";
 
+/** States drawn on the shortcut border (approved 17/11/2026); the rest keep the original border. */
+const litStates = new Set<ApplicationState["state"] | undefined>([
+  "running",
+  "active",
+  "minimized",
+  "background",
+]);
+
 type Drag = {
   pointerId: number;
   id: string;
@@ -1057,17 +1065,6 @@ export default function DeckCanvas({
                       aria-hidden="true"
                     />
                   )}
-                  {(button.kind === "application" ||
-                    button.kind === "folder") &&
-                    applicationStates[button.id] && (
-                      <span
-                        className={`application-indicator app-${applicationStates[button.id].state}`}
-                        aria-hidden="true"
-                        title={
-                          applicationLabels[applicationStates[button.id].state]
-                        }
-                      />
-                    )}
                   {issues[button.id] && (
                     <span className="repair-target">
                       <Wrench size={18} />
@@ -1101,6 +1098,27 @@ export default function DeckCanvas({
                   aria-hidden="true"
                   style={{ "--tile-color": button.color } as CSSProperties}
                 />
+                {/* Outside the button: the tile clips its overflow, and the halo
+                    must reach past the border. */}
+                {(button.kind === "application" ||
+                  button.kind === "folder") &&
+                  litStates.has(applicationStates[button.id]?.state) && (
+                    <span
+                      className={`application-indicator app-${applicationStates[button.id].state}`}
+                      aria-hidden="true"
+                      style={
+                        {
+                          ...surfaceStyle(button.surface),
+                          "--tile-color": button.color,
+                        } as CSSProperties
+                      }
+                    >
+                      <span className="app-glow">
+                        <span className="app-light app-ring" />
+                      </span>
+                      <span className="app-light app-ring" />
+                    </span>
+                  )}
                 {editing && (
                   <button
                     type="button"
