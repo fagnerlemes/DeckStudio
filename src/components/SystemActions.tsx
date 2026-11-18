@@ -9,6 +9,7 @@ import {
   LogOut,
 } from "lucide-react";
 import Dialog from "./Dialog";
+import { BluetoothDevices } from "./BluetoothDevices";
 import { desktop } from "../api";
 import { devices, type DeviceState } from "../devices";
 import type { Config } from "../model";
@@ -101,9 +102,10 @@ export function SystemActions({
           close={() => !busy && setBluetoothOpen(false)}
         >
           <p className="widget-intro">
-            Controle os adaptadores deste computador. Desligar o Bluetooth
-            desconecta os dispositivos sem fio vinculados.
+            Veja os dispositivos pareados e conecte fones e caixas de som.
+            Desligar o Bluetooth desconecta todos os dispositivos sem fio.
           </p>
+          <BluetoothDevices radioOn={enabled} />
           {!desktop ? (
             <p className="device-empty">Disponível no aplicativo Windows.</p>
           ) : !state.radios.length ? (

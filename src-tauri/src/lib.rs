@@ -6,6 +6,7 @@ mod applications;
 mod assets;
 mod audio_mixer;
 mod audio_outputs;
+mod bluetooth;
 mod browser;
 mod display;
 mod display_power;
@@ -498,6 +499,8 @@ pub fn run() {
                 system::audio_control,
                 system::bluetooth_snapshot,
                 system::bluetooth_set,
+                bluetooth::bluetooth_devices,
+                bluetooth::bluetooth_connect,
                 system::open_system_settings,
                 system::open_computer,
                 system::open_storage_drive,

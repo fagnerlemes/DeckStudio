@@ -531,6 +531,23 @@ body {
 :is(.bluetooth-dialog, .audio-output-dialog) .dialog-footer > button > svg {
   flex: none;
 }
+.bluetooth-devices {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.bluetooth-devices h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.bluetooth-devices .field-hint {
+  margin: 0;
+}
+.bluetooth-devices .radio-list {
+  max-height: 300px;
+  overflow-y: auto;
+}
+.bluetooth-dialog .bluetooth-device[data-connected="true"],
 .audio-output-dialog .radio-row[data-selected] {
   border-color: #66d3a45e;
   background: #66d3a409;

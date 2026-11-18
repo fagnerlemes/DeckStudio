@@ -35,6 +35,15 @@ export type Radio = {
   name: string;
   state: "on" | "off" | "disabled" | "unknown";
 };
+export type BluetoothDevice = {
+  /** Device container GUID. */
+  id: string;
+  name: string;
+  kind: "audio" | "input" | "phone" | "computer" | "other";
+  connected: boolean;
+  /** Only Bluetooth audio devices can be connected or disconnected from the Deck. */
+  canConnect: boolean;
+};
 export type MediaSession = {
   artwork?: string | null;
   id: string;
@@ -88,6 +97,9 @@ export const devices = {
   bluetooth: () => native<Radio[]>("bluetooth_snapshot"),
   setBluetooth: (name: string, enabled: boolean) =>
     native<void>("bluetooth_set", { name, enabled }),
+  bluetoothDevices: () => native<BluetoothDevice[]>("bluetooth_devices"),
+  connectBluetooth: (id: string, connect: boolean) =>
+    native<void>("bluetooth_connect", { id, connect }),
   media: () => native<MediaState>("media_snapshot"),
   mediaControl: (
     source: string,
