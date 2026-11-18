@@ -8,6 +8,22 @@ import {
   mergeTemperatureWidgets,
   type DeckButton,
 } from "./model";
+describe("new browser frames", () => {
+  it("fill their box from creation without changing saved browsers", () => {
+    expect(newWidget("browser").browser?.fill).toBe(true);
+    expect(newWidget("media").browser?.fill).toBeUndefined();
+    const config = initialConfig();
+    const page = config.profiles[0].pages[0];
+    const saved = page.widgets.find((w) => w.kind === "browser")!;
+    saved.browser = { ...saved.browser!, fill: false };
+    const legacy = { ...newWidget("browser"), id: "legacy" };
+    delete (legacy as { browser?: unknown }).browser;
+    page.widgets.push(legacy);
+    const migrated = migrateConfig(config).profiles[0].pages[0].widgets;
+    expect(migrated.find((w) => w.id === saved.id)!.browser?.fill).toBe(false);
+    expect(migrated.find((w) => w.id === "legacy")!.browser?.fill).toBeFalsy();
+  });
+});
 describe("profiles and ordering", () => {
   it("merges temperatures without moving neighbors and converts orphan sensors", () => {
     const config = initialConfig();
