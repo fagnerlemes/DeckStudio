@@ -647,7 +647,8 @@
    Closed, ambiguous, unavailable: nothing, the original border. */
 /* A sibling of the tile (the tile clips its overflow), covering it exactly. */
 .deck-canvas .application-indicator {
-  --app-light: color-mix(in srgb, var(--tile-color) 40%, white);
+  /* The head is lighter than the border so it reads even when both share the colour. */
+  --app-light: color-mix(in srgb, var(--tile-color) 30%, white);
   --app-radius: var(--surface-radius, 22px);
   --app-ring: 3px;
   --app-halo: 5px;
@@ -716,19 +717,19 @@
   left: 32%;
   right: 32%;
   bottom: -1px;
-  height: 3px;
-  border-radius: 3px;
+  height: 4px;
+  border-radius: 4px;
   background: linear-gradient(
     90deg,
     transparent,
-    var(--tile-color) 22%,
+    color-mix(in srgb, var(--tile-color) 70%, white) 20%,
     var(--app-light) 50%,
-    var(--tile-color) 78%,
+    color-mix(in srgb, var(--tile-color) 70%, white) 80%,
     transparent
   );
   box-shadow:
-    0 0 6px color-mix(in srgb, var(--tile-color) 80%, transparent),
-    0 0 14px color-mix(in srgb, var(--tile-color) 45%, transparent);
+    0 0 8px color-mix(in srgb, var(--tile-color) 85%, transparent),
+    0 0 18px color-mix(in srgb, var(--tile-color) 50%, transparent);
 }
 /* While organising, the outline belongs to the editor: keep the light still. */
 .deck-canvas.is-editing .app-light::before {
