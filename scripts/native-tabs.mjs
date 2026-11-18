@@ -1,8 +1,9 @@
-// Smoke test of the tabbed mini browser (tabs, new-tab page, frequent sites) on the RELEASE
-// executable, in an isolated data
-// folder (DECK_STUDIO_TEST_DATA_DIR). It never touches the real installation, does not move
-// the physical pointer and does not drag anything. Needs `npm run package` first and the
-// real Deck closed (the app allows a single instance).
+// Smoke test of the tabbed mini browser (tabs, new-tab page, frequent sites, tabs kept when
+// switching pages, restore after restart) on the DEBUG executable: only debug builds honour
+// DECK_STUDIO_TEST_DATA_DIR, which isolates the data AND the single-instance identifier, so the
+// user's Deck may stay open. (The release exe ignores it and would open the real data.)
+// Needs `cargo build` (src-tauri) and Vite on 127.0.0.1:1420. Does not move the physical
+// pointer and does not drag anything.
 import {chromium, expect} from '@playwright/test';
 import {spawn} from 'node:child_process';
 import fs from 'node:fs/promises';
@@ -11,12 +12,14 @@ const root = process.cwd();
 const dir = path.join(root, 'test-results', `native-tabs-125-${Date.now()}`);
 const data = path.join(dir, 'data');
 await fs.mkdir(data, {recursive: true});
+const started = Date.now() - 1000;
+await fetch('http://127.0.0.1:1420/').catch(() => { throw Error('Start Vite on 127.0.0.1:1420 first (npm run dev -- --port 1420).'); });
 let child, browser, page, isolated = false;
 const report = {dir, passed: false, checks: []};
 const invoke = (cmd, args = {}) => page.evaluate(({cmd, args}) => window.__TAURI_INTERNALS__.invoke(cmd, args), {cmd, args});
 async function launch() {
   page = null; browser = null; isolated = false;
-  child = spawn(path.join(root, 'src-tauri/target/release/deck-studio.exe'), [], {
+  child = spawn(path.join(root, 'src-tauri/target/debug/deck-studio.exe'), [], {
     windowsHide: true, stdio: 'ignore',
     env: {...process.env, DECK_STUDIO_TEST_DATA_DIR: data, DECK_STUDIO_TEST_BACKUP_PATH: path.join(dir, 'panel-backup.json'),
       WEBVIEW2_USER_DATA_FOLDER: path.join(dir, 'webview'), WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9496'},
@@ -86,6 +89,21 @@ try {
   report.checks.push('Address opened from the new-tab page; frequent site counted, listed and removable.');
   s = await invoke('browser_tab', {widgetId: 'web', action: 'new', tab: null, url: 'https://example.org/'});
   const wanted = s.tabs.map(t => t.url.replace(/\/$/, ''));
+  // Switching to another page and back keeps the same tabs (parked, not reloaded) — 1.2.7.
+  const keep = s.tabs.map(t => t.id);
+  config = (await invoke('load_config')).config;
+  const profile = config.profiles[0];
+  profile.pages.push({id: 'other', name: 'Outra', buttons: [], widgets: [], layout: {}});
+  profile.activePageId = 'other';
+  await invoke('save_config', {config});
+  await page.reload();
+  await page.waitForTimeout(1500);
+  config = (await invoke('load_config')).config;
+  config.profiles[0].activePageId = config.profiles[0].pages[0].id;
+  await invoke('save_config', {config});
+  await page.reload();
+  await expect.poll(async () => (await status().catch(() => ({tabs: []}))).tabs.map(t => t.id).join(','), {timeout: 30000}).toBe(keep.join(','));
+  report.checks.push('Tabs kept (same tab ids) after switching to another page and back.');
   // Persistence: tabs come back after leaving the page and after a restart.
   await page.waitForTimeout(1500);
   await status();
@@ -98,6 +116,14 @@ try {
   report.passed = true;
 } finally {
   await quit().catch(() => {});
+  // The isolated identifier leaves a folder in %LOCALAPPDATA%: remove only the ones created now.
+  await new Promise(r => setTimeout(r, 800));
+  for (const name of await fs.readdir(process.env.LOCALAPPDATA).catch(() => [])) {
+    if (!/^com\.fagnerlemes\.deckstudio\.test[0-9a-f]+$/.test(name)) continue;
+    const full = path.join(process.env.LOCALAPPDATA, name);
+    const info = await fs.stat(full).catch(() => null);
+    if (info && info.birthtimeMs >= started) await fs.rm(full, {recursive: true, force: true}).catch(() => {});
+  }
   await fs.writeFile(path.join(dir, 'report.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report, null, 2));
 }

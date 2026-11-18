@@ -1,6 +1,7 @@
 import { selectValue } from "./select-helper";
 import { test, expect } from "./fixtures";
 import { settledCanvas } from "./layoutChecks";
+import { panelAction } from "./panel-tools";
 test("browser preferences and navigation remain editable while 12 shortcuts fit", async ({
   page,
 }) => {
@@ -124,15 +125,15 @@ test("browser preferences and navigation remain editable while 12 shortcuts fit"
     await expect(
       page.getByRole("slider", { name: "Volume do sistema" }),
     ).toBeVisible();
-    const before = await page.locator(".canvas-item").evaluateAll((els) =>
+    const before = await page.locator(".shortcut-item, .widget-item").evaluateAll((els) =>
       els.map((el) => {
         const r = el.getBoundingClientRect();
         return [r.x, r.y, r.width, r.height];
       }),
     );
-    await page.getByRole("button", { name: "Organizar", exact: true }).click();
+    await panelAction(page, "Organizar");
     expect(
-      await page.locator(".canvas-item").evaluateAll((els) =>
+      await page.locator(".shortcut-item, .widget-item").evaluateAll((els) =>
         els.map((el) => {
           const r = el.getBoundingClientRect();
           return [r.x, r.y, r.width, r.height];

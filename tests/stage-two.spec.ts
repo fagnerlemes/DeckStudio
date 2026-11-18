@@ -1,5 +1,6 @@
 import { selectValue } from "./select-helper";
 import { test, expect } from "@playwright/test";
+import { panelAction } from "./panel-tools";
 
 test("click glow fades independently, restarts, respects reduced motion and stays off in editing", async ({
   page,
@@ -34,7 +35,7 @@ test("click glow fades independently, restarts, respects reduced motion and stay
   await expect
     .poll(() => glow.evaluate((el) => el.getAnimations().length))
     .toBe(0);
-  await page.getByRole("button", { name: "Organizar", exact: true }).click();
+  await panelAction(page, "Organizar");
   await tile.click();
   expect(await glow.evaluate((el) => el.getAnimations().length)).toBe(0);
   await expect(page.locator(".application-indicator")).toHaveCount(0); // Websites never get fake running dots.
@@ -59,9 +60,7 @@ test("combined CPU/GPU cards expose sensor details, hide obsolete widgets and ke
   await page
     .getByRole("button", { name: "Fechar janela", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Adicionar widget", exact: true })
-    .click();
+  await panelAction(page, "Adicionar widget");
   await expect(
     page.locator(".widget-option").filter({ hasText: "Temp. CPU" }),
   ).toHaveCount(0);
@@ -73,7 +72,7 @@ test("combined CPU/GPU cards expose sensor details, hide obsolete widgets and ke
     .click();
   for (const width of [1280, 1672, 1920, 2560, 3840]) {
     await page.setViewportSize({ width, height: Math.round((width * 9) / 16) });
-    await expect(page.locator(".monitor-status")).toBeVisible();
+    await expect(page.locator(".monitor-status").first()).toBeVisible();
     const search = await page.locator(".search").boundingBox(),
       actions = await page.locator(".topbar-actions").boundingBox();
     expect(search!.x + search!.width).toBeLessThanOrEqual(actions!.x + 1);
@@ -92,9 +91,7 @@ test("new application buttons recommend toggle while existing shortcuts preserve
   page,
 }) => {
   await page.goto("/");
-  await page
-    .getByRole("button", { name: "Adicionar botão", exact: true })
-    .click();
+  await panelAction(page, "Adicionar botão");
   await expect(page.getByLabel("Comportamento do aplicativo")).toHaveAttribute(
     "data-value",
     "toggle",
@@ -118,7 +115,7 @@ test("new application buttons recommend toggle while existing shortcuts preserve
   const config = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("deck-studio-preview")!),
   );
-  expect(config.schemaVersion).toBe(13);
+  expect(config.schemaVersion).toBe(21);
   expect(
     config.profiles[0].pages[0].buttons.find(
       (b: { name: string }) => b.name === "Editor de teste",
