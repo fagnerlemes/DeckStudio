@@ -40,7 +40,7 @@ export default function ButtonEditor({
           icon: "app",
           color: "#4285ff",
           image: null,
-          application: { mode: "activate", appId: null },
+          application: { mode: "toggle", appId: null },
         },
   );
   const [error, setError] = useState("");
@@ -68,7 +68,7 @@ export default function ButtonEditor({
       change.target !== b.target &&
       !change.application
         ? {
-            application: { mode: b.application?.mode || "activate", appId: null },
+            application: { mode: b.application?.mode || "toggle", appId: null },
           }
         : {}),
     }));
@@ -315,7 +315,7 @@ export default function ButtonEditor({
                                 name: button.name || w.title.slice(0, 60),
                                 application: {
                                   ...button.application,
-                                  mode: button.application?.mode || "activate",
+                                  mode: button.application?.mode || "toggle",
                                   appId: w.appId,
                                   windowPath: w.path,
                                 },

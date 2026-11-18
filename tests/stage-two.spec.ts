@@ -109,6 +109,10 @@ test("new application buttons recommend toggle while existing shortcuts preserve
   await page
     .getByRole("menuitem", { name: "Editar botão", exact: true })
     .click();
+  // Legacy modes live in the collapsed "Compatibilidade e identificação" section.
+  await page
+    .locator("summary", { hasText: "Compatibilidade e identificação" })
+    .click();
   await selectValue(page.getByLabel("Comportamento do aplicativo"), "activate");
   await page.getByRole("button", { name: "Salvar botão", exact: true }).click();
   await page.reload();

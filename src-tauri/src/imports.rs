@@ -183,7 +183,8 @@ fn import(path: &str) -> Result<DeckButton, String> {
         image: None,
         icon_source: None,
         application: crate::model::ApplicationOptions {
-            mode: ApplicationMode::Activate,
+            // New shortcuts toggle (open, bring forward or minimise); saved ones keep their mode.
+            mode: ApplicationMode::Toggle,
             arguments,
             working_directory,
             ..Default::default()
@@ -291,7 +292,7 @@ mod tests {
         }
         let b = import(file.to_str().unwrap()).unwrap();
         assert_eq!(b.kind, ActionKind::Application);
-        assert_eq!(b.application.mode, ApplicationMode::Activate);
+        assert_eq!(b.application.mode, ApplicationMode::Toggle);
         assert!(b.application.app_id.is_none());
         assert_eq!(
             b.application.arguments.as_deref(),
