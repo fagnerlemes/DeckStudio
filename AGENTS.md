@@ -5,7 +5,7 @@ Este aplicativo tem repositório próprio nesta pasta. As instruções do diret�
 ## LEIA PRIMEIRO (vale para Codex, Claude e qualquer IA)
 
 - **Esta pasta é a pasta de trabalho única** do Deck Studio (`Documents\PROJETOS - CLAUDE\Deck Studio`). A pasta `Documents\ChatGPT\Eng Reverse\DeckStudio` é só backup antigo: não editar lá.
-- **Abra primeiro o `CONTEXTO.md`**: resumo do projeto, estado atual (**1.2.3 publicada**, **1.2.8 em uso local**, esquema de dados 21), mapa do código, comandos e regras. O `CLAUDE.md` tem detalhes extras de ambiente e do procedimento de release.
+- **Abra primeiro o `CONTEXTO.md`**: resumo do projeto, estado atual (**1.2.9 publicada** em 18/11/2026, esquema de dados 21), mapa do código, comandos e regras. O `CLAUDE.md` tem detalhes extras de ambiente e do procedimento de release.
 - **Revezamento:** Codex e Claude usam a mesma pasta e o mesmo git, **nunca ao mesmo tempo**. Antes de começar, rode `git status` e `git log -3` para ver o que o outro deixou. Ao terminar, faça commit na branch local `claude/1.2.2` (se algo ficou pela metade, diga isso na mensagem do commit), atualize a seção "Estado atual" do `CONTEXTO.md` e rode `scripts\backup-drive.ps1`.
 - **Nunca publicar o código-fonte.** O `origin` é o repositório público de distribuição (`fagnerlemes/DeckStudio`): só README, CHANGELOG e `docs/images` na `main`, instaladores como anexos de release. Nada de push da branch local nem force push. Publicar release, instalar sobre o app real ou gerar instalador só com pedido explícito do usuário.
 - **Chave de assinatura:** fica em `Documents\ChatGPT\Eng Reverse\DeckStudio\maintenance\private\signing\`. Nunca copiar, apagar nem mover essa pasta. O mesmo vale para `tools` (SDK dotnet) e os `releases` de base dessa pasta antiga.
