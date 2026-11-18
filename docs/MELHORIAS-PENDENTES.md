@@ -351,5 +351,16 @@ Concluída a revisão local restrita aos três ajustes solicitados: Organizar an
 - **Comparação:** no segundo print, do painel já existente, a área do site ocupa corretamente a largura interna do navegador.
 - **Resultado esperado:** o navegador recém-adicionado deve acompanhar as dimensões úteis do widget, como no painel existente, sem sobras laterais indevidas.
 - **Evidência:** duas capturas enviadas pelo usuário nesta conversa (perfil novo com problema e painel existente correto). Causa ainda não investigada; não atribuir a DPI, proporção fixa ou cálculo de geometria sem reprodução.
-- **Validação futura:** reproduzir a criação de perfil e inclusão do navegador em dados isolados, comparar com um perfil existente e solicitar confirmação do usuário no cenário real. Nenhum teste executado nesta anotação.- **Complemento do usuário (17/11/2026):** abrir Opções do navegador > Ajustar tamanho do quadro e concluir o ajuste faz o site preencher as laterais corretamente. É uma solução manual observada pelo usuário, não uma correção do defeito.
+- **Validação futura:** reproduzir a criação de perfil e inclusão do navegador em dados isolados, comparar com um perfil existente e solicitar confirmação do usuário no cenário real. Nenhum teste executado nesta anotação.
+- **Complemento do usuário (17/11/2026):** abrir Opções do navegador > Ajustar tamanho do quadro e concluir o ajuste faz o site preencher as laterais corretamente. É uma solução manual observada pelo usuário, não uma correção do defeito.
 - **Critério de correção:** preencher corretamente a área interna desde a criação do widget no perfil novo, sem exigir abrir as opções ou ajustar o quadro. Comparar o estado inicial com o estado após esse ajuste na investigação; a causa permanece não confirmada.
+
+## Atalhos: fechar aplicativo e tornar o estado mais visível
+
+- **Registro:** 17/11/2026; ideias solicitadas pelo usuário, sem implementação.
+- **Fechamento:** avaliar uma ação para fechar o aplicativo aberto associado ao atalho. Proposta ainda não aprovada: ação explícita no menu do atalho, separada de abrir/restaurar; fechamento normal da janela, preservando eventuais diálogos de salvar. Investigar associação correta, múltiplas janelas e aplicativos que recolhem para a bandeja; não presumir que fechar janela encerra o processo.
+- **Estado atual relatado:** bolinha verde para aberto, azul para minimizado e cinza para fechado.
+- **Pedido visual:** melhorar a percepção do estado, possivelmente modificando o botão inteiro.
+- **Conceito para avaliação:** manter ícone, identidade e material do botão, com tonalidade suave verde quando aberto, azul quando minimizado e neutra quando fechado, acompanhada de texto/símbolo de estado para não depender só da cor. Conciliar com as cores personalizadas e os atalhos compactos na futura implementação.
+- **Prévia:** imagem conceitual solicitada para comparação nesta conversa; não representa interface implementada nem design aprovado.
+- **Validação:** nenhuma alteração de código ou teste funcional; viabilidade e compatibilidade de fechamento ainda precisam de investigação.
