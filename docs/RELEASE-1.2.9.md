@@ -1,3 +1,10 @@
+# Deck Studio 1.2.9 Revisão 3 — patch de correção e versão pública (18/11/2026)
+
+- **Correção pedida pelo usuário:** a importação de favoritos do Edge foi removida ("não ficou legal e não faz sentido fixar todos os favoritos"). Saíram `EdgeImport.tsx`, `edge_bookmarks.rs` e o bloco da nova aba.
+- **Patch de correção para o usuário:** `output/1.2.9-rev3-patch/DeckStudio-1.2.9-Patch-Rev3-x64.exe` (`743B8EEB…`, 1.414.871 bytes), base única = exe da Revisão 2 (`6B8EEF83…`); backup `deck-studio.1.2.9-before-1.2.9-rev3.exe`; `rollback.rs` registra `BASE_129_REV2` (sufixo `1.2.9-rev3`). Teste isolado: passou, sem bloqueio do Defender. Entregue na Área de Trabalho e no Drive (`Patch - DeckStudio-1.2.9-Rev3`).
+- **Versão pública v1.2.9 = Revisão 3:** candidata `releases/1.2.9-rev3/deck-studio.exe` (`D07499CB…`), idêntica ao exe do instalador completo `DeckStudio-1.2.9-x64-setup.exe` (`4C4B0B0E…`), assinatura do atualizador conferida. Pacote em `output/1.2.9-full` e `output/1.2.9-release-assets`; Drive `Candidata - DeckStudio-1.2.9` substituída pela versão final.
+- Publicada a pedido do usuário antes do teste físico da Revisão 3 (que só remove a importação).
+
 # Deck Studio 1.2.9 Revisão 2 — patch (18/11/2026)
 
 O usuário testou o primeiro patch 1.2.9 ("tudo funcional") e, antes de publicar, pediu as melhorias pendentes. Mesma versão 1.2.9 (não publicada até então), esquema de dados 21.
