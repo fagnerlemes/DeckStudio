@@ -637,6 +637,130 @@ fn create_exit_overlay(app: &tauri::AppHandle, widget_id: &str) -> Result<(), St
     video_messages(app, &view, widget_id, true)
 }
 // Observe the real child state without giving remote pages any native IPC capability.
+// ---------------------------------------------------------------------------
+// Microphone and camera: the Deck shows its own large prompt instead of the small
+// WebView2 bubble. The request waits (deferral) on the UI thread until the user
+// answers; a decision already saved in the browser profile is left untouched.
+// ---------------------------------------------------------------------------
+#[cfg(windows)]
+mod permission_prompt {
+    use std::{
+        cell::RefCell,
+        collections::HashMap,
+        sync::atomic::{AtomicU32, Ordering},
+    };
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        ICoreWebView2Deferral, ICoreWebView2PermissionRequestedEventArgs,
+        ICoreWebView2PermissionRequestedEventArgs2, ICoreWebView2PermissionRequestedEventArgs3,
+        COREWEBVIEW2_PERMISSION_KIND, COREWEBVIEW2_PERMISSION_KIND_CAMERA,
+        COREWEBVIEW2_PERMISSION_KIND_MICROPHONE, COREWEBVIEW2_PERMISSION_STATE,
+        COREWEBVIEW2_PERMISSION_STATE_ALLOW, COREWEBVIEW2_PERMISSION_STATE_DEFAULT,
+        COREWEBVIEW2_PERMISSION_STATE_DENY,
+    };
+    use windows::core::Interface;
+    static NEXT: AtomicU32 = AtomicU32::new(1);
+    thread_local! {
+        // COM objects of pending requests; only touched on the UI thread.
+        static PENDING: RefCell<HashMap<u32, (ICoreWebView2PermissionRequestedEventArgs, ICoreWebView2Deferral)>> =
+            RefCell::new(HashMap::new());
+    }
+    /// "https://site.com" from a full address; the prompt never shows paths or queries.
+    pub fn origin(uri: &str) -> String {
+        url::Url::parse(uri)
+            .ok()
+            .and_then(|u| u.host_str().map(|h| format!("{}://{h}", u.scheme())))
+            .unwrap_or_default()
+    }
+    pub fn observe(app: &tauri::AppHandle, view: &tauri::Webview, widget_id: &str) -> Result<(), String> {
+        use tauri::Emitter;
+        let app = app.clone();
+        let widget = widget_id.to_owned();
+        view.with_webview(move |platform| {
+            let _ = (|| -> windows::core::Result<()> {
+                let core = unsafe { platform.controller().CoreWebView2()? };
+                let handler = webview2_com::PermissionRequestedEventHandler::create(Box::new(move |_, args| {
+                    let Some(args) = args else { return Ok(()) };
+                    let mut kind = COREWEBVIEW2_PERMISSION_KIND::default();
+                    let mut state = COREWEBVIEW2_PERMISSION_STATE::default();
+                    unsafe {
+                        args.PermissionKind(&mut kind)?;
+                        args.State(&mut state)?;
+                    }
+                    let kind = match kind {
+                        COREWEBVIEW2_PERMISSION_KIND_MICROPHONE => "microphone",
+                        COREWEBVIEW2_PERMISSION_KIND_CAMERA => "camera",
+                        _ => return Ok(()),
+                    };
+                    // Already decided (saved in the profile or set by another handler).
+                    if state != COREWEBVIEW2_PERMISSION_STATE_DEFAULT {
+                        return Ok(());
+                    }
+                    let mut raw = windows::core::PWSTR::null();
+                    unsafe { args.Uri(&mut raw)? };
+                    let uri = webview2_com::CoTaskMemPWSTR::from(raw).to_string();
+                    let origin = origin(&uri);
+                    if origin.is_empty() {
+                        unsafe { args.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY)? };
+                        return Ok(());
+                    }
+                    let deferral = unsafe { args.GetDeferral()? };
+                    if let Ok(args2) = args.cast::<ICoreWebView2PermissionRequestedEventArgs2>() {
+                        unsafe { args2.SetHandled(true)? };
+                    }
+                    let id = NEXT.fetch_add(1, Ordering::Relaxed);
+                    PENDING.with(|p| p.borrow_mut().insert(id, (args, deferral)));
+                    let _ = app.emit_to(
+                        "main",
+                        "browser-permission",
+                        serde_json::json!({ "id": id, "origin": origin, "kind": kind, "widgetId": widget }),
+                    );
+                    Ok(())
+                }));
+                let mut token = 0;
+                unsafe { core.add_PermissionRequested(&handler, &mut token)? };
+                Ok(())
+            })();
+        })
+        .map_err(|e| e.to_string())
+    }
+    /// Completes pending requests. Must run on the UI thread (see `answer`).
+    pub fn complete(ids: &[u32], allow: bool, remember: bool) {
+        PENDING.with(|p| {
+            let mut pending = p.borrow_mut();
+            for id in ids {
+                let Some((args, deferral)) = pending.remove(id) else { continue };
+                unsafe {
+                    if let Ok(args3) = args.cast::<ICoreWebView2PermissionRequestedEventArgs3>() {
+                        let _ = args3.SetSavesInProfile(remember);
+                    }
+                    let _ = args.SetState(if allow {
+                        COREWEBVIEW2_PERMISSION_STATE_ALLOW
+                    } else {
+                        COREWEBVIEW2_PERMISSION_STATE_DENY
+                    });
+                    let _ = deferral.Complete();
+                }
+            }
+        });
+    }
+}
+#[tauri::command]
+pub fn browser_permission_answer(
+    app: tauri::AppHandle,
+    ids: Vec<u32>,
+    allow: bool,
+    remember: bool,
+) -> Result<(), String> {
+    if ids.is_empty() || ids.len() > 16 {
+        return Err("Pedido de permissão inválido.".into());
+    }
+    #[cfg(windows)]
+    app.run_on_main_thread(move || permission_prompt::complete(&ids, allow, remember))
+        .map_err(|e| e.to_string())?;
+    #[cfg(not(windows))]
+    let _ = (app, allow, remember);
+    Ok(())
+}
 #[cfg(windows)]
 fn observe_fullscreen(
     app: &tauri::AppHandle,
@@ -744,8 +868,8 @@ fn build_tab(
         }
         NewWindowResponse::Deny
     })
-    // Microphone and camera show WebView2's own per-site prompt (the answer is remembered
-    // in the browser profile); every other permission stays denied.
+    // Microphone and camera are left undecided here: `permission_prompt` shows the
+    // Deck's own prompt (answer optionally saved in the profile); everything else is denied.
     .on_permission_request(|_, kind| match kind {
         PermissionKind::Microphone | PermissionKind::Camera => PermissionResponse::Default,
         _ => PermissionResponse::Deny,
@@ -784,6 +908,7 @@ fn build_tab(
     {
         clip_surface(app, &webview, bounds)?;
         observe_fullscreen(app, &webview, widget_id, tab)?;
+        permission_prompt::observe(app, &webview, widget_id)?;
         video_messages(app, &webview, widget_id, false)?;
         apply_privacy(&webview, read_save_passwords(app));
     }

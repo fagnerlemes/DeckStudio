@@ -191,6 +191,30 @@ try {
   check("D: Bluetooth device section rendered", list);
   report.bluetooth = list;
   await page.locator(".bluetooth-dialog").screenshot({ path: path.join(dir, "d-bluetooth.png") });
+  await page.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
+
+  // E) Microphone request from a site shows the Deck's own prompt. Answered with
+  //    "Bloquear" and without remembering: the real microphone is never opened.
+  const browserId = (await invoke("load_config")).config.profiles[0].pages[0].widgets.find((w) => w.kind === "browser").id;
+  // The browser starts on the Deck's own new-tab page: "open" creates the native tab.
+  await invoke("browser_tab", { widgetId: browserId, action: "open", tab: null, url: "http://localhost:1420/tests/fixtures/permission.html" });
+  const prompt = page.locator(".permission-prompt");
+  check("E: Deck permission prompt appears", await waitFor(() => prompt.isVisible(), 10000));
+  const promptText = await prompt.innerText();
+  check("E: prompt names the site and the microphone", /localhost/.test(promptText) && /microfone/.test(promptText), promptText);
+  await prompt.screenshot({ path: path.join(dir, "e-permissao.png") });
+  await prompt.locator("input[type=checkbox]").uncheck();
+  await prompt.getByRole("button", { name: "Bloquear" }).evaluate((b) => b.click());
+  const denied = await waitFor(async () => {
+    const s = await invoke("browser_snapshot", { widgetId: browserId });
+    return s.tabs.find((t) => t.title.startsWith("negado"))?.title;
+  }, 8000);
+  check("E: site receives the refusal", denied === "negado:NotAllowedError", denied);
+  check("E: prompt closed after answering", !(await prompt.isVisible()));
+
+  // F) Audio outputs listed alphabetically (read-only).
+  const names = (await invoke("audio_outputs")).map((o) => o.name);
+  check("F: audio outputs in alphabetical order", names.every((n, i) => i === 0 || names[i - 1].toLowerCase() <= n.toLowerCase()), names);
 } catch (e) {
   report.error = String(e.stack || e);
   report.page = await page

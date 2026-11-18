@@ -1,19 +1,26 @@
 //! Paired Bluetooth devices: read-only listing with connection state, and
 //! connect/disconnect for AUDIO devices only.
 //!
+//! Listing uses the Win32 Bluetooth API without an inquiry (`fIssueInquiry = false`): it
+//! reads the paired (remembered) Classic devices from the Bluetooth stack in
+//! milliseconds. The WinRT association-endpoint query was dropped because it took
+//! ~30 s on this machine (an enumeration timeout), far too slow for a dialog.
+//! Limitation: Bluetooth LE-only devices are not listed.
+//!
 //! Windows has no public API to connect or disconnect an arbitrary paired device.
 //! For audio (headsets, earbuds, speakers) the Bluetooth audio driver exposes the
 //! one-shot reconnect/disconnect property (KSPROPSETID_BtAudio) on its kernel
 //! streaming filter; this is the same request the Windows Settings "Connect"
-//! button makes. Mice, keyboards, phones and others connect on their own and are
-//! sent to Settings > Bluetooth. No pairing, unpairing, registry or driver changes.
+//! button makes. Other devices are sent to Settings > Bluetooth. No pairing,
+//! unpairing, registry or driver changes.
 use serde::Serialize;
 use windows::{
-    core::{Interface, GUID, HSTRING, PWSTR},
-    Devices::Enumeration::{DeviceInformation, DeviceInformationKind},
-    Foundation::{IPropertyValue, PropertyType},
+    core::{Interface, HSTRING, PWSTR},
     Win32::{
-        Foundation::PROPERTYKEY,
+        Devices::Bluetooth::{
+            BluetoothFindDeviceClose, BluetoothFindFirstDevice, BluetoothFindNextDevice,
+            BLUETOOTH_DEVICE_INFO, BLUETOOTH_DEVICE_SEARCH_PARAMS,
+        },
         Media::{
             Audio::{
                 eAll, IConnector, IDeviceTopology, IMMDevice, IMMDeviceEnumerator, IPart,
@@ -25,92 +32,56 @@ use windows::{
                 KSPROPERTY_TYPE_GET, KSPROPSETID_BtAudio,
             },
         },
-        System::Com::{
-            CoCreateInstance, CoTaskMemFree,
-            StructuredStorage::{PropVariantClear, PropVariantToGUID},
-            CLSCTX_ALL, STGM_READ,
-        },
+        System::Com::{CoCreateInstance, CoTaskMemFree, CLSCTX_ALL},
     },
-};
-
-const CLASSIC: &str = "{e0cbf06c-cd8b-4647-bb8a-263b43f0f974}";
-const LOW_ENERGY: &str = "{bb7bb05e-5972-42b5-94fc-76eaa7084d49}";
-const IS_CONNECTED: &str = "System.Devices.Aep.IsConnected";
-const CONTAINER: &str = "System.Devices.Aep.ContainerId";
-const MAJOR_CLASS: &str = "System.Devices.Aep.Bluetooth.Cod.Major";
-const DEVICE_CONTAINER: PROPERTYKEY = PROPERTYKEY {
-    fmtid: GUID::from_u128(0x8c7ed206_3f8a_4827_b3ab_ae9e1faefc6c),
-    pid: 2,
 };
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct BluetoothDevice {
-    /// Device container id (a GUID): stable across the Classic and LE entries.
+    /// Bluetooth address, 12 lowercase hex digits.
     id: String,
     name: String,
     /// "audio", "input", "phone", "computer" or "other".
     kind: String,
     connected: bool,
-    /// Connect/disconnect is offered only when a Bluetooth audio endpoint was found.
+    /// Connect/disconnect is offered only when a Bluetooth audio filter was found.
     can_connect: bool,
 }
 
-fn property(info: &DeviceInformation, key: &str) -> Option<IPropertyValue> {
-    info.Properties()
-        .ok()?
-        .Lookup(&HSTRING::from(key))
-        .ok()?
-        .cast::<IPropertyValue>()
-        .ok()
-}
-fn number(value: &IPropertyValue) -> Option<u32> {
-    match value.Type().ok()? {
-        PropertyType::UInt8 => value.GetUInt8().ok().map(u32::from),
-        PropertyType::UInt16 => value.GetUInt16().ok().map(u32::from),
-        PropertyType::UInt32 => value.GetUInt32().ok(),
-        PropertyType::Int32 => value.GetInt32().ok().map(|v| v as u32),
-        _ => None,
-    }
-}
-/// "{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}", lowercase, whatever GUID's Debug prints.
-fn guid_key(guid: GUID) -> String {
-    format!("{{{}}}", format!("{guid:?}").trim_matches(['{', '}']).to_lowercase())
-}
 /// Bluetooth Class of Device major class → a coarse kind for the icon.
-fn kind_from_major(major: Option<u32>) -> &'static str {
+fn kind_from_major(major: u32) -> &'static str {
     match major {
-        Some(1) => "computer",
-        Some(2) => "phone",
-        Some(4) => "audio",
-        Some(5) => "input",
+        1 => "computer",
+        2 => "phone",
+        4 => "audio",
+        5 => "input",
         _ => "other",
     }
 }
-/// Merges the Classic and LE entries of the same device (same container).
-fn merge(entries: Vec<BluetoothDevice>) -> Vec<BluetoothDevice> {
-    let mut result: Vec<BluetoothDevice> = Vec::new();
-    for entry in entries {
-        match result.iter_mut().find(|d| d.id == entry.id) {
-            Some(existing) => {
-                existing.connected |= entry.connected;
-                existing.can_connect |= entry.can_connect;
-                if existing.kind == "other" {
-                    existing.kind = entry.kind;
-                }
-                if existing.name.trim().is_empty() {
-                    existing.name = entry.name;
-                }
-            }
-            None => result.push(entry),
-        }
-    }
-    result.sort_by(|a, b| {
+fn address_key(address: u64) -> String {
+    format!("{:012x}", address & 0xFFFF_FFFF_FFFF)
+}
+fn valid_address(id: &str) -> bool {
+    id.len() == 12 && id.bytes().all(|b| b.is_ascii_hexdigit())
+}
+/// Bluetooth address inside a kernel streaming filter path such as
+/// `...bthhfenum#{...}_vid&...#8&2c5ad6c7&0&e0aa9605b3f8_c00000000#{...}\...`.
+fn address_in_filter(filter_id: &str) -> Option<String> {
+    let lower = filter_id.to_lowercase();
+    lower.match_indices("_c0").find_map(|(i, _)| {
+        let start = i.checked_sub(12)?;
+        let candidate = &lower[start..i];
+        valid_address(candidate).then(|| candidate.to_owned())
+    })
+}
+fn sort(mut list: Vec<BluetoothDevice>) -> Vec<BluetoothDevice> {
+    list.sort_by(|a, b| {
         b.connected
             .cmp(&a.connected)
             .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
     });
-    result
+    list
 }
 
 unsafe fn take(value: PWSTR) -> Option<String> {
@@ -118,15 +89,11 @@ unsafe fn take(value: PWSTR) -> Option<String> {
     CoTaskMemFree(Some(value.0.cast()));
     text
 }
-unsafe fn container_of(device: &IMMDevice) -> Option<String> {
-    let store = device.OpenPropertyStore(STGM_READ).ok()?;
-    let mut value = store.GetValue(&DEVICE_CONTAINER).ok()?;
-    let guid = PropVariantToGUID(&value).ok();
-    let _ = PropVariantClear(&mut value);
-    guid.map(guid_key)
-}
 /// The kernel streaming filter of an endpoint, when that filter is a Bluetooth audio one.
-unsafe fn bluetooth_filter(devices: &IMMDeviceEnumerator, endpoint: &IMMDevice) -> Option<(String, IKsControl)> {
+unsafe fn bluetooth_filter(
+    devices: &IMMDeviceEnumerator,
+    endpoint: &IMMDevice,
+) -> Option<(String, IKsControl)> {
     let topology: IDeviceTopology = endpoint.Activate(CLSCTX_ALL, None).ok()?;
     let connector: IConnector = topology.GetConnector(0).ok()?;
     let part: IPart = connector.GetConnectedTo().ok()?.cast().ok()?;
@@ -139,99 +106,116 @@ unsafe fn bluetooth_filter(devices: &IMMDeviceEnumerator, endpoint: &IMMDevice) 
     let control: IKsControl = filter.Activate(CLSCTX_ALL, None).ok()?;
     Some((filter_id, control))
 }
-/// Bluetooth audio filters grouped by device container.
+/// Bluetooth audio filters with the device address each belongs to.
 fn audio_filters() -> Vec<(String, String, IKsControl)> {
     unsafe {
-        let Ok(devices) = CoCreateInstance::<_, IMMDeviceEnumerator>(&MMDeviceEnumerator, None, CLSCTX_ALL) else {
+        let Ok(devices) =
+            CoCreateInstance::<_, IMMDeviceEnumerator>(&MMDeviceEnumerator, None, CLSCTX_ALL)
+        else {
             return vec![];
         };
-        let Ok(collection) = devices.EnumAudioEndpoints(eAll, DEVICE_STATE(DEVICE_STATEMASK_ALL)) else {
+        let Ok(collection) = devices.EnumAudioEndpoints(eAll, DEVICE_STATE(DEVICE_STATEMASK_ALL))
+        else {
             return vec![];
         };
         let mut result: Vec<(String, String, IKsControl)> = Vec::new();
         for i in 0..collection.GetCount().unwrap_or(0).min(256) {
             let Ok(endpoint) = collection.Item(i) else { continue };
-            let Some(container) = container_of(&endpoint) else { continue };
             let Some((filter, control)) = bluetooth_filter(&devices, &endpoint) else { continue };
+            let Some(address) = address_in_filter(&filter) else { continue };
             if !result.iter().any(|(_, f, _)| *f == filter) {
-                result.push((container, filter, control));
+                result.push((address, filter, control));
             }
         }
         result
     }
 }
-
-fn enumerate() -> windows::core::Result<Vec<BluetoothDevice>> {
-    let aqs = format!(
-        "(System.Devices.Aep.ProtocolId:=\"{CLASSIC}\" OR System.Devices.Aep.ProtocolId:=\"{LOW_ENERGY}\") AND System.Devices.Aep.IsPaired:=System.StructuredQueryType.Boolean#True"
-    );
-    let properties: Vec<HSTRING> = [IS_CONNECTED, CONTAINER, MAJOR_CLASS]
-        .into_iter()
-        .map(HSTRING::from)
-        .collect();
-    let found = DeviceInformation::FindAllAsyncWithKindAqsFilterAndAdditionalProperties(
-        &HSTRING::from(aqs),
-        &windows_collections::IIterable::<HSTRING>::from(properties),
-        DeviceInformationKind::AssociationEndpoint,
-    )?
-    .join()?;
-    let audio: Vec<String> = audio_filters().into_iter().map(|(c, _, _)| c).collect();
-    let mut entries = Vec::new();
-    for info in found {
-        let Some(container) = property(&info, CONTAINER)
-            .and_then(|v| v.GetGuid().ok())
-            .map(guid_key)
-        else {
-            continue;
+/// Paired Classic devices from the Bluetooth stack, without any radio inquiry.
+fn paired() -> Vec<(String, String, u32, bool)> {
+    let params = BLUETOOTH_DEVICE_SEARCH_PARAMS {
+        dwSize: std::mem::size_of::<BLUETOOTH_DEVICE_SEARCH_PARAMS>() as u32,
+        fReturnAuthenticated: true.into(),
+        fReturnRemembered: true.into(),
+        fReturnUnknown: false.into(),
+        fReturnConnected: true.into(),
+        fIssueInquiry: false.into(),
+        cTimeoutMultiplier: 0,
+        hRadio: Default::default(),
+    };
+    let mut info = BLUETOOTH_DEVICE_INFO {
+        dwSize: std::mem::size_of::<BLUETOOTH_DEVICE_INFO>() as u32,
+        ..Default::default()
+    };
+    let mut result = Vec::new();
+    unsafe {
+        // No radio or no paired device: an error here simply means an empty list.
+        let Ok(find) = BluetoothFindFirstDevice(&params, &mut info) else {
+            return result;
         };
-        let can_connect = audio.contains(&container);
-        let major = property(&info, MAJOR_CLASS).and_then(|v| number(&v));
-        entries.push(BluetoothDevice {
-            name: info.Name().map(|n| n.to_string()).unwrap_or_default(),
+        loop {
+            if info.fRemembered.as_bool() || info.fAuthenticated.as_bool() {
+                let len = info.szName.iter().position(|c| *c == 0).unwrap_or(info.szName.len());
+                result.push((
+                    address_key(info.Address.Anonymous.ullLong),
+                    String::from_utf16_lossy(&info.szName[..len]),
+                    (info.ulClassofDevice >> 8) & 0x1F,
+                    info.fConnected.as_bool(),
+                ));
+            }
+            info = BLUETOOTH_DEVICE_INFO {
+                dwSize: std::mem::size_of::<BLUETOOTH_DEVICE_INFO>() as u32,
+                ..Default::default()
+            };
+            if BluetoothFindNextDevice(find, &mut info).is_err() || result.len() >= 64 {
+                break;
+            }
+        }
+        let _ = BluetoothFindDeviceClose(find);
+    }
+    result
+}
+fn enumerate() -> Vec<BluetoothDevice> {
+    let audio: Vec<String> = audio_filters().into_iter().map(|(a, _, _)| a).collect();
+    let mut list: Vec<BluetoothDevice> = Vec::new();
+    for (id, name, major, connected) in paired() {
+        if list.iter().any(|d| d.id == id) {
+            continue;
+        }
+        let can_connect = audio.contains(&id);
+        list.push(BluetoothDevice {
             kind: if can_connect { "audio" } else { kind_from_major(major) }.into(),
-            connected: property(&info, IS_CONNECTED)
-                .and_then(|v| v.GetBoolean().ok())
-                .unwrap_or(false),
+            name,
+            connected,
             can_connect,
-            id: container,
+            id,
         });
     }
-    Ok(merge(entries))
+    sort(list)
 }
 
 #[tauri::command]
 pub async fn bluetooth_devices() -> Result<Vec<BluetoothDevice>, String> {
-    tauri::async_runtime::spawn_blocking(|| {
+    tauri::async_runtime::spawn_blocking(|| -> windows::core::Result<Vec<BluetoothDevice>> {
         let _apartment = crate::media::Apartment::new()?;
-        enumerate()
+        Ok(enumerate())
     })
     .await
     .map_err(|e| e.to_string())?
     .map_err(|e| format!("Não foi possível listar os dispositivos Bluetooth: {e}"))
 }
 
-fn valid_container(id: &str) -> bool {
-    id.len() == 38
-        && id.starts_with('{')
-        && id.ends_with('}')
-        && id[1..37]
-            .chars()
-            .enumerate()
-            .all(|(i, c)| if [8, 13, 18, 23].contains(&i) { c == '-' } else { c.is_ascii_hexdigit() })
-}
-
 /// Connects (or disconnects) a paired Bluetooth AUDIO device; others are refused.
 #[tauri::command]
 pub async fn bluetooth_connect(id: String, connect: bool) -> Result<(), String> {
     let id = id.to_lowercase();
-    if !valid_container(&id) {
+    if !valid_address(&id) {
         return Err("Dispositivo Bluetooth inválido.".into());
     }
     tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
         let _apartment = crate::media::Apartment::new().map_err(|e| e.to_string())?;
         let filters: Vec<_> = audio_filters()
             .into_iter()
-            .filter(|(container, _, _)| *container == id)
+            .filter(|(address, _, _)| *address == id)
             .collect();
         if filters.is_empty() {
             return Err("Este dispositivo não é de áudio ou não está disponível. Conecte-o pelas configurações do Windows.".into());
@@ -278,74 +262,62 @@ pub async fn bluetooth_connect(id: String, connect: bool) -> Result<(), String> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn device(id: &str, name: &str, kind: &str, connected: bool) -> BluetoothDevice {
+    fn device(id: &str, name: &str, connected: bool) -> BluetoothDevice {
         BluetoothDevice {
             id: id.into(),
             name: name.into(),
-            kind: kind.into(),
+            kind: "other".into(),
             connected,
             can_connect: false,
         }
     }
     #[test]
-    fn classic_and_le_entries_of_one_device_merge_and_connected_come_first() {
-        let list = merge(vec![
-            device("{a}", "Teclado", "other", false),
-            device("{b}", "Fone", "audio", false),
-            device("{a}", "", "input", true),
+    fn connected_devices_come_first_then_by_name() {
+        let list = sort(vec![
+            device("000000000003", "Teclado", false),
+            device("000000000002", "fone", false),
+            device("000000000001", "Controle", true),
         ]);
-        assert_eq!(list.len(), 2);
-        assert_eq!(list[0], device("{a}", "Teclado", "input", true));
-        assert_eq!(list[1].name, "Fone");
+        let names: Vec<_> = list.iter().map(|d| d.name.as_str()).collect();
+        assert_eq!(names, ["Controle", "fone", "Teclado"]);
     }
     #[test]
     fn class_of_device_maps_to_coarse_kinds() {
-        assert_eq!(kind_from_major(Some(4)), "audio");
-        assert_eq!(kind_from_major(Some(5)), "input");
-        assert_eq!(kind_from_major(None), "other");
+        assert_eq!(kind_from_major(4), "audio");
+        assert_eq!(kind_from_major(5), "input");
+        assert_eq!(kind_from_major(31), "other");
     }
     #[test]
-    fn only_container_guids_are_accepted_as_targets() {
-        assert!(valid_container("{8c7ed206-3f8a-4827-b3ab-ae9e1faefc6c}"));
-        // Ids produced by the listing must pass the command's own validation.
-        assert!(valid_container(&guid_key(DEVICE_CONTAINER.fmtid)));
-        for bad in ["", "{}", "8c7ed206-3f8a-4827-b3ab-ae9e1faefc6c", "{8c7ed206-3f8a-4827-b3ab-ae9e1faefc6g}", "{8c7ed206x3f8a-4827-b3ab-ae9e1faefc6c}"] {
-            assert!(!valid_container(bad), "{bad}");
+    fn addresses_are_the_only_accepted_targets_and_match_audio_filters() {
+        assert_eq!(address_key(0xE0AA_9605_B3F8), "e0aa9605b3f8");
+        assert!(valid_address(&address_key(0x0000_0000_0001)));
+        for bad in ["", "e0aa9605b3f", "e0aa9605b3f8a", "e0aa9605b3fg", "{e0aa9605b3f8}"] {
+            assert!(!valid_address(bad), "{bad}");
         }
+        let filter = r"{2}.\\?\bthhfenum#{0000111e-0000-1000-8000-00805f9b34fb}_vid&0002000a_pid&0001#8&2c5ad6c7&0&E0AA9605B3F8_C00000000#{6994ad04-93ef-11d0-a3cc-00a0c9223196}\waveout";
+        assert_eq!(address_in_filter(filter).as_deref(), Some("e0aa9605b3f8"));
+        assert_eq!(address_in_filter(r"{2}.\\?\hdaudio#func_01&ven_10de#5&1&0&0001#{x}\topo00"), None);
     }
     #[test]
     #[ignore = "Diagnostic, read-only: prints audio endpoints and their topology"]
-    fn native_audio_endpoint_diagnostic() {
+    fn native_audio_filters_diagnostic() {
         let _apartment = crate::media::Apartment::new().unwrap();
-        unsafe {
-            let devices: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).unwrap();
-            let collection = devices.EnumAudioEndpoints(eAll, DEVICE_STATE(DEVICE_STATEMASK_ALL)).unwrap();
-            for i in 0..collection.GetCount().unwrap() {
-                let endpoint = collection.Item(i).unwrap();
-                let state = endpoint.GetState().map(|s| s.0).unwrap_or(0);
-                let container = container_of(&endpoint);
-                let id = take(endpoint.GetId().unwrap()).unwrap_or_default();
-                let topology: windows::core::Result<IDeviceTopology> = endpoint.Activate(CLSCTX_ALL, None);
-                let filter = topology.as_ref().ok().and_then(|t| {
-                    let c = t.GetConnector(0).map_err(|e| format!("conn {e}")).ok()?;
-                    let to = c.GetConnectedTo().map_err(|e| println!("   connectedTo: {e}")).ok()?;
-                    let part: IPart = to.cast().ok()?;
-                    take(part.GetTopologyObject().ok()?.GetDeviceId().ok()?)
-                });
-                if id.to_lowercase().contains("bth") || filter.as_deref().unwrap_or("").to_lowercase().contains("bth") || state != 1 {
-                    println!("estado={state} container={container:?} topologia={} filtro={filter:?}", topology.is_ok());
-                }
-            }
+        for (address, filter, _) in audio_filters() {
+            println!("{address} | {filter}");
         }
     }
     #[test]
     #[ignore = "Reads this computer's paired Bluetooth devices (read-only); run manually"]
     fn native_lists_paired_devices_read_only() {
         let _apartment = crate::media::Apartment::new().unwrap();
-        let list = enumerate().unwrap();
+        let start = std::time::Instant::now();
+        let list = enumerate();
+        let elapsed = start.elapsed();
         for d in &list {
-            assert!(valid_container(&d.id), "{}", d.id);
+            assert!(valid_address(&d.id), "{}", d.id);
             println!("{} | {} | conectado={} | áudio={}", d.name, d.kind, d.connected, d.can_connect);
         }
+        println!("listagem em {elapsed:?}");
+        assert!(elapsed < std::time::Duration::from_secs(3), "listing must be fast");
     }
 }

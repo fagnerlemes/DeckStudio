@@ -322,6 +322,17 @@ Concluída a revisão local restrita aos três ajustes solicitados: Organizar an
 - **Nova aba com sites padrão:** feito na 1.2.8 (12 sites, reset único dos navegadores existentes).
 - **Ainda aberto:** botão "Privacidade e dados do navegador" nas opções do quadro (atalho); importar favoritos do Edge; aviso de permissão de microfone/câmera próprio e maior para toque; rodar o teste nativo das abas (scripts/native-tabs.mjs) com o Deck fechado; ajustar os scripts nativos antigos ao navegador de várias abas.
 
+## Rodada de 18/11/2026 (antes de publicar a v1.2.9), a pedido do usuário
+
+- **Feito — botão "Privacidade e dados do navegador"** nas Opções do navegador: abre Configurações > Navegador (evento `deck:open-settings` em `src/settingsEvents.ts`, tratado no `App.tsx`).
+- **Feito — "Abrir pasta de dados"** em Configurações > Backup e dados: comando `open_data_folder`, que abre só a pasta de dados do próprio app (não recebe caminho da interface).
+- **Feito — aviso próprio de microfone e câmera** (`PermissionPrompt.tsx` + `permission_prompt` em `browser.rs`): o pedido do site fica em espera (deferral do `PermissionRequested` do WebView2) e o Deck mostra um diálogo grande, para toque (Bloquear/Permitir, "Lembrar para este site" marcado por padrão). Lembrar = decisão salva no perfil do navegador (apagada por Configurações > Navegador > Permissões). Fechar o aviso = bloquear sem lembrar. Pedidos do mesmo site (microfone e câmera) são respondidos juntos. Decisões já salvas não perguntam de novo. Teste nativo: o site recebe `NotAllowedError` ao bloquear, sem abrir o microfone real.
+- **Feito — saídas de áudio em ordem alfabética** (pedido extra): a saída em uso fica no próprio lugar, marcada, sem subir para o topo (`audio_outputs.rs`).
+- **Correção — lista Bluetooth lenta:** a consulta WinRT de endpoints de associação levava ~30 s (tempo-limite do Windows). Trocada pela API Win32 `BluetoothFindFirstDevice` sem varredura: ~40 ms. Associação com o filtro de áudio pelo endereço Bluetooth. **Limitação:** aparelhos só Bluetooth LE não aparecem. Saíram `Devices_Enumeration` e a dependência direta `windows-collections`; entrou `Win32_Devices_Bluetooth`.
+- **Descartado pelo usuário:** backup automático do painel (a sincronização por pasta já atende; um histórico de cópias não compensa).
+- **Pendentes desta rodada:** importar favoritos do Edge; teste nativo das abas (`native-tabs.mjs`, exige o Deck fechado) e testes antigos.
+- **Depois desta rodada (pedido do usuário):** avaliar o explorador de arquivos em colunas do mod do Windhawk / projeto NOVA (prévia de imagem, favoritos, busca, ordenação) e o que levar ao widget Arquivos.
+
 ## Onde ficam os dados do usuário (avaliação de 16/11/2026: manter como está por ora)
 
 - **Registro:** somente anotação, a pedido do usuário, para rever depois. Veio de uma dúvida sobre as pastas do Deck em `%LOCALAPPDATA%`.

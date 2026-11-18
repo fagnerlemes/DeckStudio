@@ -33,6 +33,8 @@ import {
 import { listen } from "@tauri-apps/api/event";
 import { api, desktop, type AppWindow } from "./api";
 import { useApplications } from "./applications";
+import { OPEN_SETTINGS, type SettingsSection } from "./settingsEvents";
+import PermissionPrompt from "./components/PermissionPrompt";
 import { APP_VERSION, APP_VERSION_LABEL } from "./version";
 import {
   id,
@@ -88,7 +90,7 @@ import {
 
 type Modal =
   | { type: "button"; button?: DeckButton; slot?: GridRect }
-  | { type: "settings"; section?: "updates" }
+  | { type: "settings"; section?: SettingsSection }
   | { type: "widgets" }
   | { type: "fit" }
   | { type: "copy"; itemId: string }
@@ -535,6 +537,16 @@ export default function App() {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   });
+  // Widgets ask for a Settings section without threading callbacks through the canvas.
+  useEffect(() => {
+    const open = (e: Event) => {
+      const section = (e as CustomEvent<SettingsSection>).detail;
+      if (section === "privacy" || section === "updates")
+        openModal({ type: "settings", section });
+    };
+    window.addEventListener(OPEN_SETTINGS, open);
+    return () => window.removeEventListener(OPEN_SETTINGS, open);
+  }, []);
   async function commit(
     next: Config,
     message?: string,
@@ -2008,6 +2020,7 @@ export default function App() {
               </footer>
             </Dialog>
           )}
+          <PermissionPrompt />
           {closing && !editMode && (
             <ClosePrompt
               config={config}

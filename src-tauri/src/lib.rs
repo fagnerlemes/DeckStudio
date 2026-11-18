@@ -210,6 +210,18 @@ async fn execute_action(
         .await
         .map_err(|e| e.to_string())?
 }
+/// Opens the Deck's own data folder in Explorer. Takes no path from the UI.
+#[tauri::command]
+fn open_data_folder(state: State<AppState>) -> Result<(), String> {
+    let dir = {
+        let guard = state.0.lock().map_err(|e| e.to_string())?;
+        guard.as_ref().map_err(Clone::clone)?.dir.clone()
+    };
+    if !dir.is_dir() {
+        return Err("A pasta de dados não foi encontrada.".into());
+    }
+    actions::shell_open(&dir.to_string_lossy())
+}
 #[tauri::command]
 async fn close_application(
     state: State<'_, AppState>,
@@ -457,6 +469,7 @@ pub fn run() {
                 shortcuts::shortcut_capture,
                 execute_action,
                 close_application,
+                open_data_folder,
                 applications::applications_snapshot,
                 applications::application_windows,
                 pick_target,
@@ -513,6 +526,7 @@ pub fn run() {
                 lighting::lighting_effects,
                 lighting::lighting_control,
                 browser::browser_attach,
+                browser::browser_permission_answer,
                 browser::browser_bounds,
                 browser::browser_snapshot,
                 browser::browser_action,

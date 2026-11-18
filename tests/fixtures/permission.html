@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>pedindo</title>
+  </head>
+  <body>
+    <!-- Native QA fixture: asks for the microphone; the result goes to the title. -->
+    <p id="out">Pedindo microfone…</p>
+    <script>
+      navigator.mediaDevices
+        .getUserMedia({ audio: true })
+        .then((stream) => {
+          stream.getTracks().forEach((t) => t.stop());
+          document.title = "permitido";
+        })
+        .catch((e) => {
+          document.title = "negado:" + e.name;
+        });
+    </script>
+  </body>
+</html>

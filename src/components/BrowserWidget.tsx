@@ -16,9 +16,11 @@ import {
   Maximize2,
   Minimize2,
   Plus,
+  ShieldCheck,
   X,
 } from "lucide-react";
 import { desktop } from "../api";
+import { openSettings } from "../settingsEvents";
 import { browserUrl, type Widget } from "../model";
 import Dialog from "./Dialog";
 import BrowserStart from "./BrowserStart";
@@ -752,6 +754,18 @@ export default function BrowserWidget({
               }}
             >
               Ajustar tamanho do quadro
+            </button>
+            <button
+              type="button"
+              className="secondary resize-browser"
+              disabled={saving}
+              onClick={() => {
+                setOptions(false);
+                openSettings("privacy");
+              }}
+            >
+              <ShieldCheck size={16} aria-hidden="true" />
+              Privacidade e dados do navegador
             </button>
             <label className="browser-field">
               Zoom da página

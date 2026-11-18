@@ -88,10 +88,12 @@ unsafe fn list(devices: &IMMDeviceEnumerator) -> windows::core::Result<Vec<Outpu
             name,
         });
     }
+    // Alphabetical only: choosing an output must not move it to the top of the list.
     result.sort_by(|a, b| {
-        b.is_default
-            .cmp(&a.is_default)
-            .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+        a.name
+            .to_lowercase()
+            .cmp(&b.name.to_lowercase())
+            .then_with(|| a.id.cmp(&b.id))
     });
     Ok(result)
 }

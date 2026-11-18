@@ -126,6 +126,11 @@ export const api = {
       throw new Error("Abra o aplicativo Windows para fechar aplicativos.");
     return invoke("close_application", { buttonId });
   },
+  openDataFolder: async (): Promise<void> => {
+    if (!desktop)
+      throw new Error("A pasta de dados abre no aplicativo Windows.");
+    await invoke("open_data_folder");
+  },
   pick: (kind: string): Promise<string | null> =>
     desktop
       ? invoke("pick_target", { kind })

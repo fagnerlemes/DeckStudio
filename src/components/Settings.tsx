@@ -13,6 +13,7 @@ import {
   Info,
   Globe,
   ShieldCheck,
+  FolderOpen,
 } from "lucide-react";
 import EdgeSettings, { EDGE_SEEN_KEY } from "./EdgeSettings";
 import BrowserPrivacy from "./BrowserPrivacy";
@@ -27,6 +28,7 @@ import About from "./About";
 import { restoreOriginalTheme } from "../profiles";
 import { api, desktop, type Backup } from "../api";
 import type { Config, Monitor as MonitorInfo } from "../model";
+import type { SettingsSection } from "../settingsEvents";
 function edgeSeen() {
   try {
     return localStorage.getItem(EDGE_SEEN_KEY) === "1";
@@ -55,7 +57,7 @@ export default function Settings({
   restored: (config: Config) => void;
   preview: (value: Config["appearance"] | null) => void;
   openGuide: () => void;
-  initialSection?: "appearance" | "updates";
+  initialSection?: "appearance" | SettingsSection;
 }) {
   const [draft, setDraft] = useState(config);
   const backgroundError = parseBackgroundCss(
@@ -560,6 +562,17 @@ export default function Settings({
                   automaticamente.
                 </p>
                 <code>{dataDir}</code>
+                <button
+                  type="button"
+                  className="secondary data-folder"
+                  disabled={!desktop}
+                  onClick={() =>
+                    void api.openDataFolder().catch((e) => setError(String(e)))
+                  }
+                >
+                  <FolderOpen size={16} aria-hidden="true" />
+                  Abrir pasta de dados
+                </button>
                 <span>Deck Studio {APP_VERSION} · By Fagner Lemes</span>
               </section>
             </div>

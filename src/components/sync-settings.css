@@ -68,6 +68,13 @@
   margin-top: 24px;
   overflow-wrap: anywhere;
 }
+.data-note .data-folder {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 12px;
+}
 
 .desktop-root .backup-body .backup-settings {
   border-bottom: 0;
