@@ -349,6 +349,13 @@ Concluída a revisão local restrita aos três ajustes solicitados: Organizar an
   4. **Não muda desempenho nem segurança:** é o mesmo disco; o painel já tem backup manual completo, cópias automáticas (`config.backup.json` e `config.vN.backup.json`) e sincronização por pasta.
 - **Ideias que dariam ganho real (a avaliar):** (a) botão **"Abrir pasta de dados"** em Backup e dados (o caminho já aparece lá); (b) **backup automático** do painel para uma pasta escolhida (por exemplo no Drive), em vez de depender só do backup manual; (c) modo portátil opcional, só se o usuário quiser levar o Deck em pen drive.
 - **Observação sobre o alerta do outro chat** ("Git parou na 1.1.4 Fix 2, 382 alterações sem commit, cópia de fontes no Drive na 1.2.0"): **não se aplica à pasta de trabalho atual** (`Documents\PROJETOS - CLAUDE\Deck Studio`): o git local está commitado até a 1.2.8 e o zip do Drive (`Código-fonte atual`) é da 1.2.8. O alerta descreve a pasta antiga do Codex (`Documents\ChatGPT\Eng Reverse\DeckStudio`), que é só backup e guarda a chave de assinatura: **não apagar**.
+
+## Ideia (20/11/2026, NÃO implementar por ora): interruptor das luzes do SignalRGB no Google Home
+- **Pedido do usuário:** só um botão de **ligar/apagar** as luzes do PC no app Google Home do celular, ao lado dos dispositivos que ele já usa (tomada "Computador", "Setup", ar-condicionado, TV). Nada além disso (sem cores, efeitos ou perfis). Decisão: **registrar como ideia, sem colocar em prática de momento**.
+- **Descartados:** controle remoto web do próprio SignalRGB (o usuário testou e achou ruim); página/app próprio no celular (o foco é o Google Home); **Matter** (o usuário só tem um Chromecast 2, que não é hub Matter); integração própria com o Google (Smart Home Action com servidor e OAuth: trabalho demais para um botão).
+- **Caminho sugerido:** **Sinric Pro** como ponte na nuvem. O usuário cria ali um dispositivo "interruptor" e vincula a conta ao Google Home; o Deck mantém uma conexão de saída com o Sinric e, ao receber ligar/desligar, usa a mesma função de energia do widget Iluminação (REST local 16038). Também funciona por voz e em rotinas, fora de casa, sem hub nem portas abertas.
+- **Pontos a conferir antes:** condições atuais do plano gratuito do Sinric; chave guardada só no PC (fora do backup e da sincronização), com opção para ligar/desligar a integração nas Configurações; com o PC desligado o botão aparece off-line (aceitável: as luzes já estão apagadas).
+
 ## Bluetooth: dispositivos conectados e seleção em lista
 
 - **Registro:** 17/11/2026, a pedido do usuário; somente anotação, sem implementação.
