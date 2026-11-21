@@ -1,5 +1,7 @@
 import { id, type Config, type Page } from "./model";
-import { firstFree, resolveLayout } from "./layout";
+import { PageCapacityError, firstFree, resolveLayout } from "./layout";
+
+import { pageArea } from "./widgetPlacement";
 
 export type EditSession = {
   base: Config;
@@ -117,6 +119,7 @@ export function copyItem(
   source: Page,
   key: string,
   destination: string,
+  area?: { columns: number; rows: number },
 ): Config {
   const target = config.profiles
     .flatMap((p) => p.pages)
@@ -126,7 +129,7 @@ export function copyItem(
   if (!target || (!button && !widget))
     throw Error("O elemento ou a página não está mais disponível.");
   if (button && target.buttons.length >= 120)
-    throw Error("A página de destino já tem 120 atalhos.");
+    throw new PageCapacityError("A página de destino já tem 120 atalhos.");
   if (
     widget &&
     (target.widgets.length >= 24 ||
@@ -136,9 +139,11 @@ export function copyItem(
       "Esse widget já existe na página de destino ou o limite foi atingido.",
     );
   const newId = id(),
-    layout = resolveLayout(target),
+    layout = resolveLayout(target, area?.columns),
     original = resolveLayout(source)[key];
-  const rect = firstFree(layout, { w: original.w, h: original.h });
+  const rect = firstFree(layout, { w: original.w, h: original.h }, 0, area?.columns);
+  if (area && rect.y + rect.h > area.rows)
+    throw new PageCapacityError("Não há espaço visível na página de destino.");
   const next: Page = {
     ...target,
     layout: { ...layout, [newId]: rect },
@@ -163,4 +168,36 @@ export function copyItem(
       pages: p.pages.map((pg) => (pg.id === destination ? next : pg)),
     })),
   };
+}
+
+export function copyButtons(
+  config: Config,
+  source: Page,
+  ids: string[],
+  destination: string,
+) {
+  const target = config.profiles
+    .flatMap((p) => p.pages)
+    .find((p) => p.id === destination);
+  if (!target || target.id === source.id)
+    throw Error("Página de destino inválida.");
+  const area = pageArea(target, !!config.sidebarCollapsed);
+  const layout = resolveLayout(source);
+  const buttons = source.buttons
+    .filter((b) => ids.includes(b.id))
+    .sort(
+      (a, b) =>
+        layout[a.id].y - layout[b.id].y || layout[a.id].x - layout[b.id].x,
+    );
+  let next = config;
+  const copied: string[] = [];
+  for (const button of buttons) {
+    try {
+      next = copyItem(next, source, button.id, destination, area);
+      copied.push(button.id);
+    } catch (error) {
+      if (!(error instanceof PageCapacityError)) throw error;
+    }
+  }
+  return { next, copied };
 }

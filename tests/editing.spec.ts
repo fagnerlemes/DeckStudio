@@ -258,3 +258,93 @@ test("a pointer gesture has one history entry; Escape and secondary pointers nev
   ).toBeEnabled();
   expect((await stored(page)).profiles[0].pages[0].layout.button.x).toBe(0);
 });
+
+test("seleção de atalhos copia entre perfis em um único passo do rascunho", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const tile = page.locator(".shortcut-item").first();
+  await expect(tile).toBeVisible();
+  const before = await stored(page);
+  await page.getByText("Organizar Painel", { exact: true }).click();
+  await organize(page);
+  const checks = page.locator(".shortcut-select input");
+  await expect(checks).toHaveCount(before.profiles[0].pages[0].buttons.length);
+  await expect(page.locator(".widget-item .shortcut-select")).toHaveCount(0);
+  await checks.first().check();
+  await page.getByRole("button", { name: "Selecionar todos" }).click();
+  await page.getByRole("button", { name: "Limpar", exact: true }).click();
+  await expect(checks.first()).not.toBeChecked();
+  await checks.nth(0).check();
+  await checks.nth(1).check();
+  await page.getByRole("button", { name: "Copiar para…" }).click();
+  await selectValue(
+    page.getByLabel("Página de destino"),
+    before.profiles[1].pages[0].id,
+  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "2 de 2 atalhos" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Copiar 2 atalhos" }).click();
+  await expect(checks.first()).not.toBeChecked();
+  expect((await stored(page)).profiles[1]).toEqual(before.profiles[1]);
+  await page.getByRole("button", { name: "Desfazer edição" }).click();
+  await page.getByRole("button", { name: "Refazer edição" }).click();
+  await finish(page);
+  expect((await stored(page)).profiles[1].pages[0].buttons.length).toBe(
+    before.profiles[1].pages[0].buttons.length + 2,
+  );
+});
+
+test("cópia parcial informa a capacidade e mantém só os atalhos pendentes marcados", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator(".deck-tile")).toHaveCount(6);
+  await page.evaluate(() => {
+    const key = "deck-studio-preview";
+    const config = JSON.parse(localStorage.getItem(key)!);
+    const source = config.profiles[0].pages[0];
+    const destination = config.profiles[1].pages[0];
+    destination.widgets = ["left", "bottom"].map((id) => ({
+      ...source.widgets[0],
+      kind: "spacer",
+      id,
+    }));
+    destination.layout = {
+      left: { x: 0, y: 0, w: 21, h: 13 },
+      bottom: { x: 21, y: 3, w: 3, h: 10 },
+    };
+    localStorage.setItem(key, JSON.stringify(config));
+  });
+  await page.reload();
+  const before = await stored(page);
+  await page.getByText("Organizar Painel", { exact: true }).click();
+  await organize(page);
+  await page.getByRole("button", { name: "Selecionar todos" }).click();
+  const choose = async () => {
+    await page.getByRole("button", { name: "Copiar para…" }).click();
+    await selectValue(
+      page.getByLabel("Página de destino"),
+      before.profiles[1].pages[0].id,
+    );
+  };
+  await choose();
+  await expect(
+    page.getByRole("status").filter({ hasText: "1 de 6" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await expect(page.locator(".shortcut-select input:checked")).toHaveCount(6);
+  await choose();
+  await page
+    .getByRole("button", { name: "Copiar 1 atalho", exact: true })
+    .click();
+  await expect(page.locator(".shortcut-select input:checked")).toHaveCount(5);
+  await choose();
+  await expect(
+    page.getByRole("button", { name: "Copiar 0 atalhos" }),
+  ).toBeDisabled();
+  await page.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await page.getByRole("button", { name: "Cancelar edição" }).click();
+  expect((await stored(page)).profiles[1]).toEqual(before.profiles[1]);
+});

@@ -27,28 +27,39 @@ export default function SurfaceDialog({
       close={() => !busy && close()}
       className="surface-dialog"
     >
-      <div className="surface-demo" aria-label="Prévia da aparência">
-        <div
-          className="surface-sample"
-          style={
-            {
-              ...surfaceStyle(draft),
-              "--glass-color": draft.color || color,
-            } as CSSProperties
-          }
-        >
-          <Layers3 size={30} />
-          <strong>{name}</strong>
-          <span>Prévia do vidro sobre o fundo</span>
+      <div className="widget-material-body">
+        <div className="surface-demo" aria-label="Prévia da aparência">
+          <div
+            className="surface-sample"
+            style={
+              {
+                ...surfaceStyle(draft),
+                "--glass-color": draft.color || color,
+              } as CSSProperties
+            }
+          >
+            <Layers3 size={30} />
+            <strong>{name}</strong>
+            <span>Prévia do vidro sobre o fundo</span>
+          </div>
         </div>
+        <SurfaceControls
+          value={draft}
+          appearance={appearance}
+          color={color}
+          change={setDraft}
+          showReset={false}
+        />
       </div>
-      <SurfaceControls
-        value={draft}
-        appearance={appearance}
-        color={color}
-        change={setDraft}
-      />
       <footer className="dialog-footer">
+        <button
+          type="button"
+          className="secondary theme-reset"
+          disabled={busy}
+          onClick={() => setDraft({})}
+        >
+          Usar aparência do tema
+        </button>
         <button
           type="button"
           className="secondary"

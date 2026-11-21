@@ -94,6 +94,7 @@ type Modal =
   | { type: "widgets" }
   | { type: "fit" }
   | { type: "copy"; itemId: string }
+  | { type: "copyButtons"; ids: string[] }
   | {
       type: "name";
       entity: "profile" | "page";
@@ -126,7 +127,9 @@ export default function App() {
   const config = session?.draft || savedConfig;
   const editMode = !!session;
   const dirty = !!session && !same(session.base, session.draft);
+  const [selectedButtons, setSelectedButtons] = useState<string[]>([]);
   function updateSession(next: EditSession | null) {
+    if (!next || !sessionRef.current) setSelectedButtons([]);
     sessionRef.current = next;
     setSession(next);
   }
@@ -283,6 +286,7 @@ export default function App() {
   }, [savedConfig, editMode, modal, guideOpen, closing]);
   const profile = config?.profiles.find((p) => p.id === config.activeProfileId);
   const page = profile?.pages.find((p) => p.id === profile.activePageId);
+  const selected = page?.buttons.filter(b => selectedButtons.includes(b.id)).map(b => b.id) ?? [];
   const pendingPlacements = session
     ? pendingWidgetPlacements(
         session.base,
@@ -361,9 +365,7 @@ export default function App() {
     api
       .load()
       .then(async (loaded) => {
-        const c = loaded.config
-          ? migrateConfig(loaded.config)
-          : initialConfig();
+        const c = migrateConfig(loaded.config ?? initialConfig());
         if (!loaded.config) await api.save(c);
         if (!cancelled) {
           setConfig(c);
@@ -1390,10 +1392,48 @@ export default function App() {
                 funcionam no aplicativo Windows.
               </div>
             )}
+            {session && page.buttons.length > 0 && (
+              <div className="selection-tools" aria-label="Seleção de atalhos">
+                <span aria-live="polite">{selected.length} selecionados</span>
+                <button
+                  className="secondary"
+                  disabled={busy || selected.length === page.buttons.length}
+                  onClick={() =>
+                    setSelectedButtons(page.buttons.map((b) => b.id))
+                  }
+                >
+                  Selecionar todos
+                </button>
+                <button
+                  className="secondary"
+                  disabled={busy || !selected.length}
+                  onClick={() => setSelectedButtons([])}
+                >
+                  Limpar
+                </button>
+                <button
+                  className="secondary"
+                  disabled={busy || !selected.length}
+                  onClick={() =>
+                    openModal({ type: "copyButtons", ids: selected })
+                  }
+                >
+                  Copiar para…
+                </button>
+              </div>
+            )}
             <main className="dashboard">
               <h1 className="sr-only">{profile.name}</h1>
               <DeckCanvas
                 notify={notify}
+                selectedButtons={selected}
+                toggleSelected={(id) =>
+                  setSelectedButtons((current) =>
+                    current.includes(id)
+                      ? current.filter((key) => key !== id)
+                      : [...current, id],
+                  )
+                }
                 expandedArea={collapsed}
                 key={`${page.id}-${boardRevision}`}
                 page={page}
@@ -1806,14 +1846,27 @@ export default function App() {
               </div>
             </Dialog>
           )}
-          {modal?.type === "copy" && (
+          {(modal?.type === "copy" || modal?.type === "copyButtons") && (
             <CopyItemDialog
               config={config}
               page={page}
-              itemId={modal.itemId}
+              itemId={modal.type === "copy" ? modal.itemId : undefined}
+              buttonIds={modal.type === "copyButtons" ? modal.ids : undefined}
+              onCopied={(ids) =>
+                setSelectedButtons((current) =>
+                  current.filter((id) => !ids.includes(id)),
+                )
+              }
               busy={busy}
               close={closeModal}
-              save={(next) => commit(next, "Elemento copiado")}
+              save={(next) =>
+                commit(
+                  next,
+                  modal.type === "copyButtons"
+                    ? "Cópia adicionada ao rascunho"
+                    : "Elemento copiado",
+                )
+              }
             />
           )}
           {modal?.type === "button" && (

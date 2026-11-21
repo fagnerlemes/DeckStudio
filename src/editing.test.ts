@@ -6,6 +6,7 @@ import {
   redo,
   mergeEdit,
   copyItem,
+  copyButtons,
   toggleLock,
 } from "./editing";
 import { initialConfig, newWidget } from "./model";
@@ -76,6 +77,33 @@ describe("editing transactions", () => {
     latest.profiles[0].pages[0].buttons.shift();
     expect(() => mergeEdit(s, latest)).toThrow(/rascunho/);
     expect(s.draft.profiles[0].pages[0].buttons[0].name).toBe("Meu nome");
+  });
+  it("copies the buttons that fit in visual order, skipping a large shortcut when a compact one still fits", () => {
+    const config = initialConfig();
+    const source = config.profiles[0].pages[0];
+    const target = config.profiles[1].pages[0];
+    const [large, second, first] = source.buttons;
+    source.widgets = [];
+    source.buttons = [large, second, first];
+    source.layout = {
+      [large.id]: { x: 0, y: 0, w: 3, h: 3 },
+      [first.id]: { x: 3, y: 0, w: 1.5, h: 1.5 },
+      [second.id]: { x: 5, y: 0, w: 1.5, h: 1.5 },
+    };
+    const block = newWidget("spacer");
+    target.widgets = [block];
+    target.layout = { [block.id]: { x: 0, y: 0, w: 24, h: 11 } };
+    const result = copyButtons(
+      config,
+      source,
+      [second.id, large.id, block.id, first.id],
+      target.id,
+    );
+    expect(result.copied).toEqual([first.id, second.id]);
+    expect(result.next.profiles[1].pages[0].buttons.map((b) => b.name)).toEqual(
+      [first.name, second.name],
+    );
+    expect(target.buttons).toHaveLength(0);
   });
   it("copies images and tasks with new IDs; refuses repeated widgets and full destinations", () => {
     const config = initialConfig(),

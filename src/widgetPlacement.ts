@@ -8,7 +8,7 @@ export type PendingWidgetPlacement = {
   widgetIds: string[];
 };
 
-function pageArea(page: Page, collapsed: boolean) {
+export function pageArea(page: Page, collapsed: boolean) {
   const layout = resolveLayout(
     page,
     collapsed ? Math.max(30, layoutColumns(page.layout)) : undefined,

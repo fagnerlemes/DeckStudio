@@ -428,7 +428,9 @@
   height: auto;
   z-index: 3;
   gap: 0;
-  border-radius: calc(var(--studio-radius) - 2px);
+  /* Match the widget’s own radius inside its 1px border and 2px inset. */
+  --player-radius: max(0px, calc(var(--surface-radius, 22px) - 3px));
+  border-radius: var(--player-radius);
   overflow: hidden;
 }
 .deck-canvas .browser-immersive > .browser-toolbar {
@@ -444,7 +446,7 @@
   height: 100%;
   aspect-ratio: auto;
   outline: none;
-  border-radius: calc(var(--studio-radius) - 2px);
+  border-radius: var(--player-radius);
 }
 .deck-canvas .task-row {
   border-bottom: 1px solid #b4d0ff12;
@@ -1830,5 +1832,128 @@
   .desktop-root[data-motion] * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* Keep the preview and controls together, with actions always in reach. */
+dialog.surface-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(800px, calc(100vw - 24px));
+  max-height: calc(100dvh - 16px);
+  padding: clamp(12px, 2vh, 24px);
+}
+.surface-dialog .widget-material-body {
+  min-height: 0;
+  overflow: auto;
+}
+.surface-dialog .surface-demo {
+  padding: 8px;
+  margin-bottom: 8px;
+}
+.surface-dialog .surface-sample {
+  min-height: 52px;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.surface-dialog .surface-controls {
+  margin: 0;
+  min-width: 0;
+}
+.surface-dialog .custom-color {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0;
+}
+.surface-dialog .surface-sliders {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 16px;
+  margin: 8px 0;
+}
+.surface-dialog .surface-sliders input {
+  margin: 0;
+}
+.surface-dialog .dialog-footer {
+  flex: none;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.surface-dialog .theme-reset {
+  margin-right: auto;
+}
+@media (max-width: 540px) {
+  .surface-dialog .surface-sliders {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.surface-dialog .dialog-heading {
+  margin-bottom: 8px;
+}
+.surface-dialog .surface-controls .field-hint {
+  margin: 2px 0 6px;
+}
+.surface-dialog .surface-controls .custom-color {
+  justify-content: flex-start;
+}
+.desktop-root .surface-dialog .surface-controls input[type="color"] {
+  flex: 0 0 56px;
+  width: 56px;
+  height: 34px;
+  min-height: 34px;
+  padding: 3px;
+  margin: 0;
+}
+.surface-dialog .surface-sliders label {
+  margin: 0;
+}
+.desktop-root .surface-dialog .dialog-footer {
+  position: static;
+  padding: 4px 0 0;
+}
+
+@media (max-height: 450px) and (min-width: 540px) {
+  .surface-dialog .widget-material-body {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .surface-dialog .surface-sample {
+    height: 100%;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+  }
+  .surface-dialog .surface-controls .surface-sliders {
+    gap: 4px 9px;
+  }
+  .surface-dialog .surface-sample strong {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .surface-dialog .surface-controls legend {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .surface-dialog .surface-controls .field-hint {
+    margin: 0;
+    line-height: 1.2;
+  }
+  .surface-dialog .surface-sliders label {
+    position: relative;
+  }
+  .surface-dialog .surface-sliders label > span {
+    display: block;
+  }
+  .surface-dialog .surface-sliders output {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+  }
+  .surface-dialog .surface-demo {
+    margin: 0;
   }
 }

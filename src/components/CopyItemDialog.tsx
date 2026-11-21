@@ -1,28 +1,43 @@
 import Select from "./Select";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { Config, Page } from "../model";
-import { copyItem } from "../editing";
+import { copyButtons, copyItem } from "../editing";
 import Dialog from "./Dialog";
 
 export default function CopyItemDialog({
   config,
   page,
   itemId,
+  buttonIds,
+  onCopied,
   close,
   save,
   busy,
 }: {
   config: Config;
   page: Page;
-  itemId: string;
+  itemId?: string;
+  buttonIds?: string[];
+  onCopied: (ids: string[]) => void;
   close: () => void;
   save: (next: Config) => Promise<boolean>;
   busy: boolean;
 }) {
   const [destination, setDestination] = useState("");
   const [error, setError] = useState("");
+  const batch = useMemo(
+    () =>
+      destination && buttonIds
+        ? copyButtons(config, page, buttonIds, destination)
+        : null,
+    [config, page, buttonIds, destination],
+  );
+  const count = batch?.copied.length ?? buttonIds?.length ?? 0;
   return (
-    <Dialog title="Copiar para outra página" close={close}>
+    <Dialog
+      title={buttonIds ? "Copiar atalhos" : "Copiar para outra página"}
+      close={close}
+    >
       <p className="widget-intro">
         A cópia leva o conteúdo, as imagens e as preferências. Sua posição será
         escolhida em um espaço livre; a cópia começa desbloqueada.
@@ -50,6 +65,13 @@ export default function CopyItemDialog({
           ))}
         </Select>
       </label>
+      {batch && buttonIds && (
+        <p role="status">
+          {batch.copied.length} de {buttonIds.length} atalhos cabem na página.
+          {batch.copied.length < buttonIds.length &&
+            " Os demais continuarão selecionados."}
+        </p>
+      )}
       {error && (
         <p role="alert" className="form-error">
           {error}
@@ -61,19 +83,24 @@ export default function CopyItemDialog({
         </button>
         <button
           className="primary"
-          disabled={busy || !destination}
+          disabled={busy || !destination || batch?.copied.length === 0}
           onClick={async () => {
             try {
-              if (await save(copyItem(config, page, itemId, destination)))
+              const next =
+                batch?.next ?? copyItem(config, page, itemId!, destination);
+              if (await save(next)) {
+                if (batch) onCopied(batch.copied);
                 close();
-              else
+              } else
                 setError("Não foi possível salvar a cópia. Tente novamente.");
             } catch (error) {
               setError(String(error).replace(/^Error: /, ""));
             }
           }}
         >
-          Copiar elemento
+          {buttonIds
+            ? `Copiar ${count} ${count === 1 ? "atalho" : "atalhos"}`
+            : "Copiar elemento"}
         </button>
       </footer>
     </Dialog>

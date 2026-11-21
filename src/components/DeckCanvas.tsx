@@ -84,6 +84,8 @@ export default function DeckCanvas({
   addButton,
   context,
   applicationStates,
+  selectedButtons,
+  toggleSelected,
   copyItem,
   notify,
 }: {
@@ -103,6 +105,8 @@ export default function DeckCanvas({
   addButton: (slot?: GridRect) => void;
   context: (e: React.MouseEvent, b?: DeckButton) => void;
   applicationStates: Record<string, ApplicationState>;
+  selectedButtons: string[];
+  toggleSelected: (id: string) => void;
   copyItem: (id: string) => void;
   notify: (message: string, error?: boolean) => void;
 }) {
@@ -1072,6 +1076,22 @@ export default function DeckCanvas({
                     </span>
                   )}
                 </button>
+                {editing && (
+                  <label
+                    className="shortcut-select"
+                    onKeyDown={(e) => e.stopPropagation()}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <input
+                      type="checkbox"
+                      aria-label={`Selecionar ${button.name}`}
+                      checked={selectedButtons.includes(button.id)}
+                      disabled={busy}
+                      onChange={() => toggleSelected(button.id)}
+                    />
+                  </label>
+                )}
                 {editing &&
                   !page.locked?.includes(button.id) &&
                   resizeEdges.map((edge) => (
@@ -1100,8 +1120,7 @@ export default function DeckCanvas({
                 />
                 {/* Outside the button: the tile clips its overflow, and the halo
                     must reach past the border. */}
-                {(button.kind === "application" ||
-                  button.kind === "folder") &&
+                {(button.kind === "application" || button.kind === "folder") &&
                   litStates.has(applicationStates[button.id]?.state) && (
                     <span
                       className={`application-indicator app-${applicationStates[button.id].state}`}
@@ -1145,7 +1164,8 @@ export default function DeckCanvas({
                 )}
               </div>
             ))}
-            {!query && !editing &&
+            {!query &&
+              !editing &&
               addRects.map((rect, index) => (
                 <div
                   key={`add-${index}`}
@@ -1164,9 +1184,33 @@ export default function DeckCanvas({
                   </button>
                 </div>
               ))}
-            {drag?.moved && !drag.edge && drag.valid && Object.entries(moveItem(layout, drag.id, drag.target.x, drag.target.y, locksFor(drag.id), columns) || {}).filter(([key, rect]) => key !== drag.id && JSON.stringify(rect) !== JSON.stringify(layout[key])).map(([key, rect]) => (
-              <div key={`exchange-${key}`} className="drop-preview exchange-preview" style={style(rect)}>Mover para cá</div>
-            ))}
+            {drag?.moved &&
+              !drag.edge &&
+              drag.valid &&
+              Object.entries(
+                moveItem(
+                  layout,
+                  drag.id,
+                  drag.target.x,
+                  drag.target.y,
+                  locksFor(drag.id),
+                  columns,
+                ) || {},
+              )
+                .filter(
+                  ([key, rect]) =>
+                    key !== drag.id &&
+                    JSON.stringify(rect) !== JSON.stringify(layout[key]),
+                )
+                .map(([key, rect]) => (
+                  <div
+                    key={`exchange-${key}`}
+                    className="drop-preview exchange-preview"
+                    style={style(rect)}
+                  >
+                    Mover para cá
+                  </div>
+                ))}
             {drag?.moved && !drag.edge && (
               <div
                 className={`drop-preview ${drag.valid ? "" : "invalid"}`}

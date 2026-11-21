@@ -7,12 +7,14 @@ export default function SurfaceControls({
   change,
   color,
   global = false,
+  showReset = true,
 }: {
   value?: Surface;
   appearance: Config["appearance"];
   change: (v: Surface) => void;
   color?: string;
   global?: boolean;
+  showReset?: boolean;
 }) {
   const inherited = global
     ? resolvedSurface({ ...appearance, surface: {} })
@@ -26,7 +28,7 @@ export default function SurfaceControls({
       <p className="field-hint">
         {global
           ? "Ajuste todos os quadros que usam o padrão do tema."
-          : "Os campos sem ajuste próprio acompanham o tema. Restaurar remove apenas os ajustes deste elemento."}
+          : "Os campos sem ajuste próprio acompanham o tema."}
       </p>
       {color && (
         <label className="custom-color">
@@ -67,9 +69,11 @@ export default function SurfaceControls({
           </label>
         ))}
       </div>
-      <button type="button" className="secondary" onClick={() => change({})}>
-        {global ? "Restaurar material do tema" : "Usar aparência do tema"}
-      </button>
+      {showReset && (
+        <button type="button" className="secondary" onClick={() => change({})}>
+          {global ? "Restaurar material do tema" : "Usar aparência do tema"}
+        </button>
+      )}
     </fieldset>
   );
 }

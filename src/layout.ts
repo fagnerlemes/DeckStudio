@@ -328,6 +328,8 @@ export function free(layout: Layout, rect: GridRect, columns = MAX_COLS) {
     !Object.values(layout).some((r) => overlaps(r, rect))
   );
 }
+export class PageCapacityError extends Error {}
+
 export function firstFree(
   layout: Layout,
   dimensions: Pick<GridRect, "w" | "h">,
@@ -353,7 +355,7 @@ export function firstFree(
           }
       if (available) return { x: x / 2, y: y / 2, ...dimensions };
     }
-  throw Error("Não há espaço nesta página. Crie uma nova página.");
+  throw new PageCapacityError("Não há espaço nesta página. Crie uma nova página.");
 }
 export function resolveLayout(
   page: Page,

@@ -1375,3 +1375,43 @@
   outline: 2px solid #c5edff;
   outline-offset: 2px;
 }
+
+.selection-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 4px 14px;
+}
+.selection-tools span {
+  margin-right: 4px;
+}
+.shortcut-item .shortcut-select {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  z-index: 12;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.shortcut-select input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.shortcut-item[data-compact="true"] .shortcut-select {
+  top: 50%;
+  transform: translateY(-50%);
+  left: 12px;
+}
+
+.shortcut-item:has(.shortcut-select) > .resize-edge {
+  z-index: 13;
+}

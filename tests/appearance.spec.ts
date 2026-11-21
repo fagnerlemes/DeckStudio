@@ -199,6 +199,23 @@ test("widget custom appearance inherits, saves and resets without changing geome
   await page
     .getByRole("button", { name: "Personalizar aparência", exact: true })
     .click();
+  for (const [width, height] of [
+    [1440, 900],
+    [1024, 576],
+    [800, 500],
+    [640, 512],
+    [640, 360],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const dialog = page.locator(".surface-dialog");
+    expect(
+      await dialog.evaluate((el) =>
+        [el, el.querySelector(".widget-material-body")!].every(
+          (box) => box.scrollHeight <= box.clientHeight + 1,
+        ),
+      ),
+    ).toBe(true);
+  }
   await range(page, "Desfoque do vidro", "0");
   await page.getByLabel("Cor do widget", { exact: true }).fill("#ff5566");
   await page
