@@ -14,6 +14,21 @@ Ao terminar qualquer entrega: commit local, atualizar "Estado atual" do CONTEXTO
 Ainda não altere nada: só leia e me resuma.
 ```
 
+## 3. Melhorias anotadas em 20/11/2026 (aparência sem rolar, copiar vários ícones, bordas do vídeo)
+
+```
+Vamos continuar o Deck Studio. Pasta: C:\Users\Fagner Lemes\Documents\PROJETOS - CLAUDE\Deck Studio
+Antes: leia CONTEXTO.md, o bloco "LEIA PRIMEIRO" do AGENTS.md e o CLAUDE.md; rode git status e git log -3 (Git em %LOCALAPPDATA%\GitHubDesktop\app-*\resources\app\git\cmd).
+Depois leia em docs\MELHORIAS-PENDENTES.md estas três seções (os prints estão linkados nelas):
+1. "Aparência do widget: botões do rodapé escondidos" — deixar tudo visível sem rolar, em todos os widgets.
+2. "Organizar Painel: selecionar vários ícones e copiar para outro perfil" — só botões, não widgets; reaproveitar copyItem/CopyItemDialog.
+3. "Navegador: vídeo em tela cheia passa da borda arredondada do quadro" — primeiro confirme a causa; não corrija às cegas.
+Ignore a seção "Ideia ... Google Home": é só ideia, não implementar.
+Comece me dizendo o plano de cada item e a ordem; só altere código depois que eu aprovar.
+Regras: português do Brasil; versão atual 1.2.9 (esquema de dados 21). Não publique nada no GitHub, não instale sobre o app real, não gere instalador nem patch sem eu pedir. Testes nativos só com o build de depuração e dados isolados (veja CLAUDE.md). Não rode testes de arraste nem mova o ponteiro físico. Separe teste automatizado de confirmação manual.
+Ao terminar: npm test e npm run build passando, commit local, atualizar "Estado atual" do CONTEXTO.md e marcar os itens como feitos no MELHORIAS-PENDENTES.md, e rodar scripts\backup-drive.ps1.
+```
+
 ## 2. Limpeza da pasta antiga (Documents\ChatGPT\Eng Reverse\DeckStudio)
 
 Faça antes um backup completo (zip) dessa pasta.
