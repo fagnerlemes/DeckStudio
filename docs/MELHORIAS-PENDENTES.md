@@ -356,6 +356,11 @@ Concluída a revisão local restrita aos três ajustes solicitados: Organizar an
 - **Caminho sugerido:** **Sinric Pro** como ponte na nuvem. O usuário cria ali um dispositivo "interruptor" e vincula a conta ao Google Home; o Deck mantém uma conexão de saída com o Sinric e, ao receber ligar/desligar, usa a mesma função de energia do widget Iluminação (REST local 16038). Também funciona por voz e em rotinas, fora de casa, sem hub nem portas abertas.
 - **Pontos a conferir antes:** condições atuais do plano gratuito do Sinric; chave guardada só no PC (fora do backup e da sincronização), com opção para ligar/desligar a integração nas Configurações; com o PC desligado o botão aparece off-line (aceitável: as luzes já estão apagadas).
 
+## Navegador: vídeo em tela cheia passa da borda arredondada do quadro (relato de 20/11/2026)
+- **Relato do usuário:** com um vídeo em tela cheia no navegador do painel, a imagem **sai um pouco para fora** do quadro nas bordas. Captura: [relato-2026-11-20.png](concepts/navegador-bordas/relato-2026-11-20.png). No canto superior esquerdo o vídeo aparece além da borda clara arredondada.
+- **Hipótese (não confirmada):** a área do site é uma janela nativa WebView2 **retangular** sobreposta ao quadro HTML, que tem cantos arredondados e borda; o vídeo cobre os cantos e a borda. Caminhos a avaliar: recortar a janela nativa com região arredondada (`SetWindowRgn`/`CreateRoundRectRgn`, considerando DPI), recuar a janela pela espessura da borda, ou tirar o arredondamento do quadro enquanto estiver em tela cheia.
+- **A confirmar antes de corrigir:** se é a tela cheia do próprio site (botão do player) ou o botão de **tela cheia no painel** do Deck; se acontece nos quatro cantos; e em qual escala de DPI. Validar com captura no app nativo, sem mexer na instalação real.
+
 ## Bluetooth: dispositivos conectados e seleção em lista
 
 - **Registro:** 17/11/2026, a pedido do usuário; somente anotação, sem implementação.
