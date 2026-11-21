@@ -361,6 +361,16 @@ Concluída a revisão local restrita aos três ajustes solicitados: Organizar an
 - **Hipótese (não confirmada):** a área do site é uma janela nativa WebView2 **retangular** sobreposta ao quadro HTML, que tem cantos arredondados e borda; o vídeo cobre os cantos e a borda. Caminhos a avaliar: recortar a janela nativa com região arredondada (`SetWindowRgn`/`CreateRoundRectRgn`, considerando DPI), recuar a janela pela espessura da borda, ou tirar o arredondamento do quadro enquanto estiver em tela cheia.
 - **A confirmar antes de corrigir:** se é a tela cheia do próprio site (botão do player) ou o botão de **tela cheia no painel** do Deck; se acontece nos quatro cantos; e em qual escala de DPI. Validar com captura no app nativo, sem mexer na instalação real.
 
+## Aparência do widget: botões do rodapé escondidos (relato de 20/11/2026)
+- **Relato do usuário:** em "Aparência · <widget>" (ex.: RAM), os dois botões do rodapé (Cancelar/Salvar) ficam abaixo da área visível e é preciso rolar para alcançá-los. Vale para todos os widgets. Captura: [relato-2026-11-20.webp](concepts/aparencia-widget/relato-2026-11-20.webp).
+- **Objetivo:** tudo visível sem rolar, com os botões sempre à vista.
+- **Caminhos a avaliar:** rodapé fixo no diálogo (só o conteúdo rola, se precisar); prévia mais baixa (hoje ocupa muito espaço); "Cor do widget" mais compacta (o seletor de cor ocupa uma linha inteira com a barra vermelha); botão "Usar aparência do tema" na mesma linha dos botões do rodapé. Componentes: `SurfaceControls.tsx` e o diálogo que o usa. Conferir em telas baixas e com zoom/DPI do monitor do painel.
+
+## Organizar Painel: selecionar vários ícones e copiar para outro perfil (pedido de 20/11/2026)
+- **Pedido do usuário:** no modo Organizar Painel, uma **caixa de seleção** em cada ícone (só botões/atalhos, **não widgets**) para marcar quantos quiser e copiá-los de uma vez para outro perfil. Captura do modo atual: [organizar-2026-11-20.webp](concepts/copiar-varios/organizar-2026-11-20.webp).
+- **O que já existe:** "Copiar para outra página" de **um** elemento por vez (`CopyItemDialog.tsx`, `copyItem` em `editing.ts`), com destino agrupado por perfil e posição escolhida em espaço livre.
+- **Ideia de fluxo:** caixas de seleção aparecem só nos botões durante a edição; barra com "N selecionados", "Selecionar todos", "Limpar" e **Copiar para…** (perfil e página de destino). A cópia reaproveita `copyItem` em sequência, preservando a ordem relativa, e avisa se faltar espaço livre na página de destino (quantos couberam e quantos não). Alvos de toque de 48 px; a seleção não pode atrapalhar arrastar/reordenar.
+
 ## Bluetooth: dispositivos conectados e seleção em lista
 
 - **Registro:** 17/11/2026, a pedido do usuário; somente anotação, sem implementação.
