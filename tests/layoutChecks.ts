@@ -7,7 +7,7 @@ export async function settledCanvas(page: Page) {
       page.locator(".canvas-viewport").evaluate((view) => {
         const canvas = view.querySelector<HTMLElement>(".deck-canvas")!;
         const expected = Math.max(
-          0.32,
+          0.01,
           Math.min(
             view.clientWidth / canvas.offsetWidth,
             view.clientHeight / canvas.offsetHeight,

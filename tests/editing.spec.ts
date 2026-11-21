@@ -118,6 +118,7 @@ test("locks survive automatic fit and copy uses new ids, with duplicate widgets 
     .focus();
   await page.keyboard.press("Alt+ArrowRight");
   expect(await network.getAttribute("style")).toBe(initial);
+  await page.getByRole("button", { name: "Ações", exact: true }).click();
   await page
     .getByRole("button", { name: "Ajustar espaços", exact: true })
     .click();
@@ -272,12 +273,17 @@ test("seleção de atalhos copia entre perfis em um único passo do rascunho", a
   await expect(checks).toHaveCount(before.profiles[0].pages[0].buttons.length);
   await expect(page.locator(".widget-item .shortcut-select")).toHaveCount(0);
   await checks.first().check();
+  await page.getByRole("button", { name: "Ações", exact: true }).click();
   await page.getByRole("button", { name: "Selecionar todos" }).click();
-  await page.getByRole("button", { name: "Limpar", exact: true }).click();
+  await page.getByRole("button", { name: "Ações", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Limpar seleção", exact: true })
+    .click();
   await expect(checks.first()).not.toBeChecked();
   await checks.nth(0).check();
   await checks.nth(1).check();
-  await page.getByRole("button", { name: "Copiar para…" }).click();
+  await page.getByRole("button", { name: "Ações", exact: true }).click();
+  await page.getByRole("button", { name: /^Copiar .* para…$/ }).click();
   await selectValue(
     page.getByLabel("Página de destino"),
     before.profiles[1].pages[0].id,
@@ -321,9 +327,11 @@ test("cópia parcial informa a capacidade e mantém só os atalhos pendentes mar
   const before = await stored(page);
   await page.getByText("Organizar Painel", { exact: true }).click();
   await organize(page);
+  await page.getByRole("button", { name: "Ações", exact: true }).click();
   await page.getByRole("button", { name: "Selecionar todos" }).click();
   const choose = async () => {
-    await page.getByRole("button", { name: "Copiar para…" }).click();
+    await page.getByRole("button", { name: "Ações", exact: true }).click();
+    await page.getByRole("button", { name: /^Copiar .* para…$/ }).click();
     await selectValue(
       page.getByLabel("Página de destino"),
       before.profiles[1].pages[0].id,
@@ -372,7 +380,7 @@ test("Organizar mantém a grade de 18 linhas e libera o centro do atalho compact
       el.getBoundingClientRect().width,
       el.getBoundingClientRect().height,
     ]);
-  for (const width of [1920, 1280, 1024]) {
+  for (const width of [1920, 1280, 1024, 640]) {
     await page.setViewportSize({ width, height: width === 1920 ? 1080 : 720 });
     await settledCanvas(page);
     const before = await geometry();
@@ -380,6 +388,18 @@ test("Organizar mantém a grade de 18 linhas e libera o centro do atalho compact
     await organize(page);
     await settledCanvas(page);
     expect(await geometry()).toEqual(before);
+    await page.getByRole("button", { name: "Adicionar", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Widget", exact: true }),
+    ).toBeVisible();
+    const toolbar = page.locator(".editing-toolbar");
+    expect(await toolbar.evaluate(el=>el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    const popup = await page.locator(".edit-menu-popup:popover-open").boundingBox();
+    const trigger = await page.getByRole("button",{name:"Adicionar",exact:true}).boundingBox();
+    expect(popup!.y).toBeGreaterThanOrEqual(trigger!.y + trigger!.height - 1);
+    expect(popup!.x + popup!.width).toBeLessThanOrEqual(width);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".edit-menu-popup:popover-open")).toHaveCount(0);
     const item = page.locator('[data-layout-id="button"]');
     const hits = await item.evaluate((el) => {
       const rect = el.getBoundingClientRect();

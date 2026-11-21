@@ -1,3 +1,4 @@
+import EditMenu from "./components/EditMenu";
 import ShaderBackground from "./components/ShaderBackground";
 import { parseBackgroundCss } from "./backgrounds";
 import { panelSync } from "./panelSync";
@@ -26,6 +27,8 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   ChevronsLeft,
+  SquareDashed,
+  SquareSlash,
   Pin,
   ArrowUp,
   ArrowDown,
@@ -511,7 +514,7 @@ export default function App() {
         search.current?.focus();
       }
       if (e.key === "Escape") {
-        if (modal) return;
+        if (modal || document.querySelector(".edit-menu-popup:popover-open")) return;
         if (menu) {
           setMenu(null);
           returnFocus.current?.focus();
@@ -1045,7 +1048,12 @@ export default function App() {
           <div className="workspace" inert={collapsed && sidebarOpen}>
             <header className="topbar">
               <WindowDragRegion fullscreen={config.fullscreen} />
-              <div className="page-tabs" role="tablist" aria-label="Páginas">
+              <div
+                className="page-tabs"
+                inert={editMode}
+                role="tablist"
+                aria-label="Páginas"
+              >
                 {profile.pages.map((p) => (
                   <button
                     role="tab"
@@ -1195,156 +1203,8 @@ export default function App() {
                     </div>
                   </details>
                 </div>
-                {editMode && (
-                  <div
-                    className="editing-toolbar"
-                    aria-label="Organização do painel"
-                  >
-                    {session && page.buttons.length > 0 && (
-                      <div
-                        className="selection-tools"
-                        aria-label="Seleção de atalhos"
-                      >
-                        <span aria-live="polite">
-                          {selected.length} selecionados
-                        </span>
-                        <button
-                          className="secondary"
-                          disabled={
-                            busy || selected.length === page.buttons.length
-                          }
-                          onClick={() =>
-                            setSelectedButtons(page.buttons.map((b) => b.id))
-                          }
-                        >
-                          Selecionar todos
-                        </button>
-                        <button
-                          className="secondary"
-                          disabled={busy || !selected.length}
-                          onClick={() => setSelectedButtons([])}
-                        >
-                          Limpar
-                        </button>
-                        <button
-                          className="secondary"
-                          disabled={busy || !selected.length}
-                          onClick={() =>
-                            openModal({ type: "copyButtons", ids: selected })
-                          }
-                        >
-                          Copiar para…
-                        </button>
-                      </div>
-                    )}
-                    <div className="organize-tools">
-                      {session && (
-                        <>
-                          <button
-                            className="secondary edit-history"
-                            aria-label="Desfazer edição"
-                            title="Desfazer (Ctrl+Z)"
-                            disabled={busy || !session.past.length}
-                            onClick={() => updateSession(undo(session))}
-                          >
-                            <Undo2 size={18} />
-                          </button>
-                          <button
-                            className="secondary edit-history"
-                            aria-label="Refazer edição"
-                            title="Refazer (Ctrl+Shift+Z)"
-                            disabled={busy || !session.future.length}
-                            onClick={() => updateSession(redo(session))}
-                          >
-                            <Redo2 size={18} />
-                          </button>
-                        </>
-                      )}{" "}
-                      {canUndoFit && (
-                        <button
-                          className="secondary undo-layout"
-                          disabled={busy}
-                          title="Restaurar posições e tamanhos anteriores"
-                          aria-label="Desfazer ajuste"
-                          onClick={async () => {
-                            if (!previousFit) return;
-                            if (
-                              await commit(
-                                pageConfig((p) => ({
-                                  ...p,
-                                  layout: previousFit.before,
-                                })),
-                                "Distribuição anterior restaurada",
-                              )
-                            ) {
-                              setLayoutUndo((h) => ({
-                                ...h,
-                                [page.id]: h[page.id].slice(0, -1),
-                              }));
-                            }
-                          }}
-                        >
-                          <Undo2 size={17} />
-                          <span>Desfazer ajuste</span>
-                        </button>
-                      )}
-                      <button
-                        className="secondary"
-                        aria-label="Ajustar espaços"
-                        title="Encaixar os quadros e aproveitar a área livre"
-                        disabled={busy}
-                        onClick={() => openModal({ type: "fit" })}
-                      >
-                        <LayoutGrid size={17} />
-                        <span>Ajustar espaços</span>
-                      </button>
-                    </div>
-                    <button
-                      className="secondary widget-add-button"
-                      aria-label="Adicionar widget"
-                      title="Adicionar widget"
-                      disabled={busy || page.widgets.length >= 24}
-                      onClick={() => openModal({ type: "widgets" })}
-                    >
-                      <Plus size={17} />
-                      <span>Widget</span>
-                    </button>
-
-                    <button
-                      className="primary shortcut-add-button"
-                      disabled={busy || page.buttons.length >= 120}
-                      aria-label="Adicionar botão"
-                      title={
-                        page.buttons.length >= 120
-                          ? "Limite de 120 botões nesta página."
-                          : "Adicionar botão"
-                      }
-                      onClick={() => openModal({ type: "button" })}
-                    >
-                      <Plus size={18} />
-                      <span>Botão</span>
-                    </button>
-                    <div className="edit-session-actions">
-                      <button
-                        className="secondary"
-                        disabled={busy}
-                        onClick={() => void cancelEdit()}
-                      >
-                        Cancelar edição
-                      </button>
-                      <button
-                        className="primary"
-                        disabled={busy}
-                        onClick={() => void conclude()}
-                      >
-                        <Check size={17} />
-                        Concluir
-                      </button>
-                    </div>
-                  </div>
-                )}
               </div>
-              <div className="topbar-actions">
+              <div className="topbar-actions" inert={editMode}>
                 <GameModeButton />
                 <UpdateNotice
                   disabled={busy}
@@ -1429,6 +1289,152 @@ export default function App() {
                 </button>
                 <TitleBar fullscreen={config.fullscreen} />
               </div>
+              {editMode && (
+                <div
+                  className="editing-toolbar"
+                  aria-label="Organização do painel"
+                >
+                  <span className="editing-page" title={page.name}>
+                    {page.name}
+                  </span>
+                  <div className="editing-commands">
+                    <div className="editing-history">
+                      {" "}
+                      {session && (
+                        <>
+                          <button
+                            className="secondary edit-history"
+                            aria-label="Desfazer edição"
+                            title="Desfazer (Ctrl+Z)"
+                            disabled={busy || !session.past.length}
+                            onClick={() => updateSession(undo(session))}
+                          >
+                            <Undo2 size={18} />
+                          </button>
+                          <button
+                            className="secondary edit-history"
+                            aria-label="Refazer edição"
+                            title="Refazer (Ctrl+Shift+Z)"
+                            disabled={busy || !session.future.length}
+                            onClick={() => updateSession(redo(session))}
+                          >
+                            <Redo2 size={18} />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                    <EditMenu label="Adicionar" icon={<Plus size={17} />}>
+                      <button
+                        disabled={busy || page.widgets.length >= 24}
+                        onClick={() => openModal({ type: "widgets" })}
+                      >
+                        <LayoutGrid size={17} />
+                        Widget
+                      </button>
+                      <button
+                        disabled={busy || page.buttons.length >= 120}
+                        onClick={() => openModal({ type: "button" })}
+                      >
+                        <Plus size={17} />
+                        Botão
+                      </button>
+                    </EditMenu>
+                    <EditMenu label="Ações" icon={<MoreHorizontal size={17} />}>
+                      <button
+                        disabled={
+                          busy || selected.length === page.buttons.length
+                        }
+                        onClick={() =>
+                          setSelectedButtons(page.buttons.map((b) => b.id))
+                        }
+                      >
+                        <SquareDashed size={17} />
+                        Selecionar todos
+                      </button>
+                      <button
+                        disabled={busy || !selected.length}
+                        onClick={() => setSelectedButtons([])}
+                      >
+                        <SquareSlash size={17} />
+                        Limpar seleção
+                      </button>
+                      <button
+                        disabled={busy || !selected.length}
+                        onClick={() =>
+                          openModal({ type: "copyButtons", ids: selected })
+                        }
+                      >
+                        <Copy size={17} />
+                        {selected.length
+                          ? `Copiar ${selected.length} ${selected.length === 1 ? "atalho" : "atalhos"} para…`
+                          : "Copiar para…"}
+                      </button>
+                      <hr />
+                      {canUndoFit && (
+                        <button
+                          className="secondary undo-layout"
+                          disabled={busy}
+                          title="Restaurar posições e tamanhos anteriores"
+                          aria-label="Desfazer ajuste"
+                          onClick={async () => {
+                            if (!previousFit) return;
+                            if (
+                              await commit(
+                                pageConfig((p) => ({
+                                  ...p,
+                                  layout: previousFit.before,
+                                })),
+                                "Distribuição anterior restaurada",
+                              )
+                            ) {
+                              setLayoutUndo((h) => ({
+                                ...h,
+                                [page.id]: h[page.id].slice(0, -1),
+                              }));
+                            }
+                          }}
+                        >
+                          <Undo2 size={17} />
+                          <span>Desfazer ajuste</span>
+                        </button>
+                      )}
+                      <button
+                        className="secondary"
+                        aria-label="Ajustar espaços"
+                        title="Encaixar os quadros e aproveitar a área livre"
+                        disabled={busy}
+                        onClick={() => openModal({ type: "fit" })}
+                      >
+                        <LayoutGrid size={17} />
+                        <span>Ajustar espaços</span>
+                      </button>
+                    </EditMenu>
+                  </div>
+                  <div className="edit-session-actions">
+                    <button
+                      className="secondary"
+                      disabled={busy}
+                      aria-label="Cancelar edição"
+                      title="Cancelar edição"
+                      onClick={() => void cancelEdit()}
+                    >
+                      <X size={17} /> <span>Cancelar edição</span>
+                    </button>
+                    <button
+                      className="primary"
+                      disabled={busy}
+                      aria-label="Concluir"
+                      title="Concluir"
+                      onClick={() => void conclude()}
+                    >
+                      <Check size={17} />
+                      <span>Concluir</span>
+                    </button>
+                  </div>
+
+                  <TitleBar fullscreen={config.fullscreen} />
+                </div>
+              )}
             </header>
             {!desktop && (
               <div className="preview-banner">

@@ -256,19 +256,39 @@
 .header-tools-slot { flex: 1 1 280px; min-width: 0; }
 .normal-panel-tools { display: flex; align-items: center; gap: 8px; }
 .normal-panel-tools[inert] { visibility: hidden; }
-.desktop-root .canvas-layout .editing-toolbar {
-  position: absolute;
-  inset: -4px 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: thin;
-}
-.editing-toolbar > * { flex: none; }
-.editing-toolbar .organize-tools, .editing-toolbar .selection-tools { flex-wrap: nowrap; }
-.editing-toolbar .selection-tools { margin-left: auto; padding: 0; white-space: nowrap; }
 
-.editing-toolbar > button, .editing-toolbar .organize-tools > button { min-height:44px; white-space:nowrap; }
-.editing-toolbar .organize-tools { display:flex; align-items:center; gap:8px; }
-.editing-toolbar button span { display:inline; }
+.desktop-root .canvas-layout .topbar { position: relative; }
+.editing-session .topbar > :is(.page-tabs, .header-tools-slot, .topbar-actions) { visibility: hidden; }
+.desktop-root .canvas-layout .topbar > .editing-toolbar {
+  position: absolute; inset: 0; z-index: 7; padding: 4px 18px;
+  display: flex; align-items: center; gap: 12px;
+  container-type: inline-size;
+}
+.editing-page { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 22%; padding: 8px 14px; border: 1px solid #82b7ef55; border-radius: 12px; }
+.editing-commands, .editing-history { display: flex; align-items: center; gap: 8px; }
+.editing-commands { margin-inline: auto; }
+.editing-toolbar button { min-height: 40px; white-space: nowrap; }
+.edit-menu > button { display: flex; align-items: center; gap: 8px; }
+.edit-menu-popup:popover-open {
+  position: fixed; inset: auto; margin: 5px 0; position-area: bottom span-right;
+  position-try-fallbacks: flip-inline, flip-block;
+  width: max-content; min-width: 200px; max-width: calc(100vw - 16px);
+  padding: 6px; color: #edf4ff; background: #111e33; border: 1px solid #82b7ef70;
+  border-radius: 14px; box-shadow: 0 10px 34px #0007;
+}
+.edit-menu-popup button {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 8px 12px;
+  background: transparent; color: inherit; text-align: left; border: 0; border-radius: 8px;
+}
+.edit-menu-popup button:is(:hover,:focus-visible):enabled { background: #294566; }
+.edit-menu-popup hr { border: 0; border-top: 1px solid #ffffff24; margin: 4px 8px; }
+@container (max-width: 720px) {
+  .editing-page { display: none; }
+  .editing-commands { margin-left: 0; }
+  .edit-session-actions .secondary span { display: none; }
+}
+@container (max-width: 535px) {
+  .edit-menu > button span, .edit-menu > button svg:last-child, .edit-session-actions .primary span { display: none; }
+  .editing-commands, .editing-history, .edit-session-actions { gap: 3px; }
+  .editing-toolbar button { padding-inline: 6px; }
+}
