@@ -214,8 +214,6 @@
 }
 .widget-storage .storage-pager { pointer-events: auto; position: relative; z-index: 3; flex-shrink: 0; }
 .deck-canvas .widget-storage .storage-multi .storage-grid { min-height: 0; }
-/* During organization, use the search space for Finish/Cancel, keeping one row. */
-.desktop-root .canvas-layout.editing-session .topbar .panel-search { display: none; }
 /* Comfortable density; each displayed drive is its own Explorer target. */
 .deck-canvas .widget-storage .storage-list .storage-grid { grid-auto-rows: minmax(58px, 1fr); gap: 6px 12px; }
 .storage-unit { position: relative; }
@@ -253,8 +251,24 @@
 .deck-canvas .widget-storage .storage-multi .storage-summary > div:last-child { min-width:0; }
 .folder-icons .folder-entry-shell > .folder-entry { padding:12px 6px 48px; }
 .folder-icons .folder-entry-actions { top:auto; bottom:6px; right:50%; transform:translateX(50%); }
-.desktop-root .canvas-layout .editing-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-left:auto; }
+
+/* Both modes reserve the same header footprint, including when the window resizes. */
+.header-tools-slot { flex: 1 1 280px; min-width: 0; }
+.normal-panel-tools { display: flex; align-items: center; gap: 8px; }
+.normal-panel-tools[inert] { visibility: hidden; }
+.desktop-root .canvas-layout .editing-toolbar {
+  position: absolute;
+  inset: -4px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.editing-toolbar > * { flex: none; }
+.editing-toolbar .organize-tools, .editing-toolbar .selection-tools { flex-wrap: nowrap; }
+.editing-toolbar .selection-tools { margin-left: auto; padding: 0; white-space: nowrap; }
+
 .editing-toolbar > button, .editing-toolbar .organize-tools > button { min-height:44px; white-space:nowrap; }
 .editing-toolbar .organize-tools { display:flex; align-items:center; gap:8px; }
 .editing-toolbar button span { display:inline; }
-@media (max-width: 1250px) { .desktop-root .canvas-layout .editing-toolbar { flex-basis:100%; justify-content:flex-end; } }

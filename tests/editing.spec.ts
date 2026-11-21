@@ -348,3 +348,70 @@ test("cópia parcial informa a capacidade e mantém só os atalhos pendentes mar
   await page.getByRole("button", { name: "Cancelar edição" }).click();
   expect((await stored(page)).profiles[1]).toEqual(before.profiles[1]);
 });
+
+test("Organizar mantém a grade de 18 linhas e libera o centro do atalho compacto", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await seed(page);
+  await page.evaluate(() => {
+    const key = "deck-studio-preview";
+    const config = JSON.parse(localStorage.getItem(key)!);
+    config.sidebarCollapsed = true;
+    const pg = config.profiles[0].pages[0];
+    pg.gridRows = 18;
+    pg.layout.button = { x: 0, y: 0, w: 1.5, h: 1.5 };
+    localStorage.setItem(key, JSON.stringify(config));
+  });
+  await page.reload();
+  const canvas = page.locator(".deck-canvas");
+  const geometry = () =>
+    canvas.evaluate((el) => [
+      el.getAttribute("data-grid-columns"),
+      el.getAttribute("data-grid-rows"),
+      el.getBoundingClientRect().width,
+      el.getBoundingClientRect().height,
+    ]);
+  for (const width of [1920, 1280, 1024]) {
+    await page.setViewportSize({ width, height: width === 1920 ? 1080 : 720 });
+    await settledCanvas(page);
+    const before = await geometry();
+    await page.getByText("Organizar Painel", { exact: true }).click();
+    await organize(page);
+    await settledCanvas(page);
+    expect(await geometry()).toEqual(before);
+    const item = page.locator('[data-layout-id="button"]');
+    const hits = await item.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      const selector = el.querySelector("input")!.getBoundingClientRect();
+      const lock = el
+        .querySelector(".layout-lock-toggle")!
+        .getBoundingClientRect();
+      const at = (x: number, y: number) => document.elementFromPoint(x, y);
+      return {
+        center: !!at(
+          rect.x + rect.width / 2,
+          rect.y + rect.height / 2,
+        )?.closest(".deck-tile"),
+        selector: !!at(
+          selector.x + selector.width / 2,
+          selector.y + selector.height / 2,
+        )?.closest(".shortcut-select"),
+        lock: !!at(lock.x + lock.width / 2, lock.y + lock.height / 2)?.closest(
+          ".layout-lock-toggle",
+        ),
+        aligned:
+          Math.abs(
+            selector.y + selector.height / 2 - lock.y - lock.height / 2,
+          ) < 2,
+      };
+    });
+    expect(hits).toEqual({
+      center: true,
+      selector: true,
+      lock: true,
+      aligned: true,
+    });
+    await page.getByRole("button", { name: "Cancelar edição" }).click();
+  }
+});

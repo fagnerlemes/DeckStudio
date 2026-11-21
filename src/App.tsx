@@ -1077,229 +1077,273 @@ export default function App() {
                   <Plus size={16} />
                 </button>
               </div>
-              <div
-                className={`panel-search ${searchExpanded ? "expanded" : ""}`}
-                onBlur={(e) => {
-                  if (
-                    !e.currentTarget.contains(e.relatedTarget as Node | null)
-                  ) {
-                    setSearchExpanded(false);
-                    setQuery("");
-                  }
-                }}
-              >
-                <label className="search">
-                  <Search size={19} />
-                  <input
-                    ref={search}
-                    aria-label="Buscar botões"
-                    placeholder={"Buscar no painel…"}
-                    value={query}
-                    onFocus={() => setSearchExpanded(true)}
-                    onChange={(e) => setQuery(e.target.value)}
-                  />
-                  {query ? (
-                    <button
-                      className="icon-button"
-                      aria-label="Limpar busca"
-                      onClick={() => setQuery("")}
-                    >
-                      <X size={15} />
-                    </button>
-                  ) : (
-                    <kbd>Ctrl K</kbd>
-                  )}
-                </label>
-                {searchExpanded &&
-                  query &&
-                  !page.buttons.some((b) =>
-                    b.name.toLowerCase().includes(query.toLowerCase()),
-                  ) && (
-                    <div className="search-results" role="status">
-                      Nenhum resultado encontrado
-                    </div>
-                  )}
-              </div>
-              {!editMode ? (
-                <details
-                  className="panel-tools"
-                  onBlur={(e) => {
-                    if (
-                      !e.currentTarget.contains(e.relatedTarget as Node | null)
-                    )
-                      e.currentTarget.open = false;
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") {
-                      e.currentTarget.open = false;
-                      e.currentTarget.querySelector("summary")?.focus();
-                      e.stopPropagation();
-                    }
-                  }}
-                >
-                  <summary>Organizar Painel</summary>
+              <div className="header-tools-slot">
+                <div className="normal-panel-tools" inert={editMode}>
                   <div
-                    className="panel-tools-popover"
-                    onClick={(e) => {
-                      if ((e.target as Element).closest("button"))
-                        e.currentTarget
-                          .closest("details")
-                          ?.removeAttribute("open");
+                    className={`panel-search ${searchExpanded ? "expanded" : ""}`}
+                    onBlur={(e) => {
+                      if (
+                        !e.currentTarget.contains(
+                          e.relatedTarget as Node | null,
+                        )
+                      ) {
+                        setSearchExpanded(false);
+                        setQuery("");
+                      }
                     }}
                   >
-                    <div className="heading-actions">
+                    <label className="search">
+                      <Search size={19} />
+                      <input
+                        ref={search}
+                        aria-label="Buscar botões"
+                        placeholder={"Buscar no painel…"}
+                        value={query}
+                        onFocus={() => setSearchExpanded(true)}
+                        onChange={(e) => setQuery(e.target.value)}
+                      />
+                      {query ? (
+                        <button
+                          className="icon-button"
+                          aria-label="Limpar busca"
+                          onClick={() => setQuery("")}
+                        >
+                          <X size={15} />
+                        </button>
+                      ) : (
+                        <kbd>Ctrl K</kbd>
+                      )}
+                    </label>
+                    {searchExpanded &&
+                      query &&
+                      !page.buttons.some((b) =>
+                        b.name.toLowerCase().includes(query.toLowerCase()),
+                      ) && (
+                        <div className="search-results" role="status">
+                          Nenhum resultado encontrado
+                        </div>
+                      )}
+                  </div>
+                  <details
+                    className="panel-tools"
+                    onBlur={(e) => {
+                      if (
+                        !e.currentTarget.contains(
+                          e.relatedTarget as Node | null,
+                        )
+                      )
+                        e.currentTarget.open = false;
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") {
+                        e.currentTarget.open = false;
+                        e.currentTarget.querySelector("summary")?.focus();
+                        e.stopPropagation();
+                      }
+                    }}
+                  >
+                    <summary>Organizar Painel</summary>
+                    <div
+                      className="panel-tools-popover"
+                      onClick={(e) => {
+                        if ((e.target as Element).closest("button"))
+                          e.currentTarget
+                            .closest("details")
+                            ?.removeAttribute("open");
+                      }}
+                    >
+                      <div className="heading-actions">
+                        <button
+                          className={`secondary ${editMode ? "editing" : ""}`}
+                          aria-pressed={editMode}
+                          aria-label={editMode ? "Concluir" : "Organizar"}
+                          disabled={busy}
+                          onClick={() =>
+                            editMode
+                              ? void conclude()
+                              : (setQuery(""), updateSession(beginEdit(config)))
+                          }
+                        >
+                          {editMode ? <Check size={17} /> : <Grip size={17} />}
+                          <span>{editMode ? "Concluir" : "Organizar"}</span>
+                        </button>
+                        <button
+                          className="secondary widget-add-button"
+                          aria-label="Adicionar widget"
+                          title="Adicionar widget"
+                          disabled={busy || page.widgets.length >= 24}
+                          onClick={() => openModal({ type: "widgets" })}
+                        >
+                          <Plus size={17} />
+                          <span>Widget</span>
+                        </button>
+                        <button
+                          className="primary shortcut-add-button"
+                          disabled={busy || page.buttons.length >= 120}
+                          aria-label="Adicionar botão"
+                          title={
+                            page.buttons.length >= 120
+                              ? "Limite de 120 botões nesta página."
+                              : "Adicionar botão"
+                          }
+                          onClick={() => openModal({ type: "button" })}
+                        >
+                          <Plus size={18} />
+                          <span>Botão</span>
+                        </button>
+                      </div>
+                    </div>
+                  </details>
+                </div>
+                {editMode && (
+                  <div
+                    className="editing-toolbar"
+                    aria-label="Organização do painel"
+                  >
+                    {session && page.buttons.length > 0 && (
+                      <div
+                        className="selection-tools"
+                        aria-label="Seleção de atalhos"
+                      >
+                        <span aria-live="polite">
+                          {selected.length} selecionados
+                        </span>
+                        <button
+                          className="secondary"
+                          disabled={
+                            busy || selected.length === page.buttons.length
+                          }
+                          onClick={() =>
+                            setSelectedButtons(page.buttons.map((b) => b.id))
+                          }
+                        >
+                          Selecionar todos
+                        </button>
+                        <button
+                          className="secondary"
+                          disabled={busy || !selected.length}
+                          onClick={() => setSelectedButtons([])}
+                        >
+                          Limpar
+                        </button>
+                        <button
+                          className="secondary"
+                          disabled={busy || !selected.length}
+                          onClick={() =>
+                            openModal({ type: "copyButtons", ids: selected })
+                          }
+                        >
+                          Copiar para…
+                        </button>
+                      </div>
+                    )}
+                    <div className="organize-tools">
+                      {session && (
+                        <>
+                          <button
+                            className="secondary edit-history"
+                            aria-label="Desfazer edição"
+                            title="Desfazer (Ctrl+Z)"
+                            disabled={busy || !session.past.length}
+                            onClick={() => updateSession(undo(session))}
+                          >
+                            <Undo2 size={18} />
+                          </button>
+                          <button
+                            className="secondary edit-history"
+                            aria-label="Refazer edição"
+                            title="Refazer (Ctrl+Shift+Z)"
+                            disabled={busy || !session.future.length}
+                            onClick={() => updateSession(redo(session))}
+                          >
+                            <Redo2 size={18} />
+                          </button>
+                        </>
+                      )}{" "}
+                      {canUndoFit && (
+                        <button
+                          className="secondary undo-layout"
+                          disabled={busy}
+                          title="Restaurar posições e tamanhos anteriores"
+                          aria-label="Desfazer ajuste"
+                          onClick={async () => {
+                            if (!previousFit) return;
+                            if (
+                              await commit(
+                                pageConfig((p) => ({
+                                  ...p,
+                                  layout: previousFit.before,
+                                })),
+                                "Distribuição anterior restaurada",
+                              )
+                            ) {
+                              setLayoutUndo((h) => ({
+                                ...h,
+                                [page.id]: h[page.id].slice(0, -1),
+                              }));
+                            }
+                          }}
+                        >
+                          <Undo2 size={17} />
+                          <span>Desfazer ajuste</span>
+                        </button>
+                      )}
                       <button
-                        className={`secondary ${editMode ? "editing" : ""}`}
-                        aria-pressed={editMode}
-                        aria-label={editMode ? "Concluir" : "Organizar"}
+                        className="secondary"
+                        aria-label="Ajustar espaços"
+                        title="Encaixar os quadros e aproveitar a área livre"
                         disabled={busy}
-                        onClick={() =>
-                          editMode
-                            ? void conclude()
-                            : (setQuery(""), updateSession(beginEdit(config)))
-                        }
+                        onClick={() => openModal({ type: "fit" })}
                       >
-                        {editMode ? <Check size={17} /> : <Grip size={17} />}
-                        <span>{editMode ? "Concluir" : "Organizar"}</span>
+                        <LayoutGrid size={17} />
+                        <span>Ajustar espaços</span>
+                      </button>
+                    </div>
+                    <button
+                      className="secondary widget-add-button"
+                      aria-label="Adicionar widget"
+                      title="Adicionar widget"
+                      disabled={busy || page.widgets.length >= 24}
+                      onClick={() => openModal({ type: "widgets" })}
+                    >
+                      <Plus size={17} />
+                      <span>Widget</span>
+                    </button>
+
+                    <button
+                      className="primary shortcut-add-button"
+                      disabled={busy || page.buttons.length >= 120}
+                      aria-label="Adicionar botão"
+                      title={
+                        page.buttons.length >= 120
+                          ? "Limite de 120 botões nesta página."
+                          : "Adicionar botão"
+                      }
+                      onClick={() => openModal({ type: "button" })}
+                    >
+                      <Plus size={18} />
+                      <span>Botão</span>
+                    </button>
+                    <div className="edit-session-actions">
+                      <button
+                        className="secondary"
+                        disabled={busy}
+                        onClick={() => void cancelEdit()}
+                      >
+                        Cancelar edição
                       </button>
                       <button
-                        className="secondary widget-add-button"
-                        aria-label="Adicionar widget"
-                        title="Adicionar widget"
-                        disabled={busy || page.widgets.length >= 24}
-                        onClick={() => openModal({ type: "widgets" })}
+                        className="primary"
+                        disabled={busy}
+                        onClick={() => void conclude()}
                       >
-                        <Plus size={17} />
-                        <span>Widget</span>
-                      </button>
-                      <button
-                        className="primary shortcut-add-button"
-                        disabled={busy || page.buttons.length >= 120}
-                        aria-label="Adicionar botão"
-                        title={
-                          page.buttons.length >= 120
-                            ? "Limite de 120 botões nesta página."
-                            : "Adicionar botão"
-                        }
-                        onClick={() => openModal({ type: "button" })}
-                      >
-                        <Plus size={18} />
-                        <span>Botão</span>
+                        <Check size={17} />
+                        Concluir
                       </button>
                     </div>
                   </div>
-                </details>
-              ) : (
-                <div
-                  className="editing-toolbar"
-                  aria-label="Organização do painel"
-                >
-                  <div className="organize-tools">
-                    {session && (
-                      <>
-                        <button
-                          className="secondary edit-history"
-                          aria-label="Desfazer edição"
-                          title="Desfazer (Ctrl+Z)"
-                          disabled={busy || !session.past.length}
-                          onClick={() => updateSession(undo(session))}
-                        >
-                          <Undo2 size={18} />
-                        </button>
-                        <button
-                          className="secondary edit-history"
-                          aria-label="Refazer edição"
-                          title="Refazer (Ctrl+Shift+Z)"
-                          disabled={busy || !session.future.length}
-                          onClick={() => updateSession(redo(session))}
-                        >
-                          <Redo2 size={18} />
-                        </button>
-                      </>
-                    )}{" "}
-                    {canUndoFit && (
-                      <button
-                        className="secondary undo-layout"
-                        disabled={busy}
-                        title="Restaurar posições e tamanhos anteriores"
-                        aria-label="Desfazer ajuste"
-                        onClick={async () => {
-                          if (!previousFit) return;
-                          if (
-                            await commit(
-                              pageConfig((p) => ({
-                                ...p,
-                                layout: previousFit.before,
-                              })),
-                              "Distribuição anterior restaurada",
-                            )
-                          ) {
-                            setLayoutUndo((h) => ({
-                              ...h,
-                              [page.id]: h[page.id].slice(0, -1),
-                            }));
-                          }
-                        }}
-                      >
-                        <Undo2 size={17} />
-                        <span>Desfazer ajuste</span>
-                      </button>
-                    )}
-                    <button
-                      className="secondary"
-                      aria-label="Ajustar espaços"
-                      title="Encaixar os quadros e aproveitar a área livre"
-                      disabled={busy}
-                      onClick={() => openModal({ type: "fit" })}
-                    >
-                      <LayoutGrid size={17} />
-                      <span>Ajustar espaços</span>
-                    </button>
-                  </div>
-                  <button
-                    className="secondary widget-add-button"
-                    aria-label="Adicionar widget"
-                    title="Adicionar widget"
-                    disabled={busy || page.widgets.length >= 24}
-                    onClick={() => openModal({ type: "widgets" })}
-                  >
-                    <Plus size={17} />
-                    <span>Widget</span>
-                  </button>
-
-                  <button
-                    className="primary shortcut-add-button"
-                    disabled={busy || page.buttons.length >= 120}
-                    aria-label="Adicionar botão"
-                    title={
-                      page.buttons.length >= 120
-                        ? "Limite de 120 botões nesta página."
-                        : "Adicionar botão"
-                    }
-                    onClick={() => openModal({ type: "button" })}
-                  >
-                    <Plus size={18} />
-                    <span>Botão</span>
-                  </button>
-                  <div className="edit-session-actions">
-                    <button
-                      className="secondary"
-                      disabled={busy}
-                      onClick={() => void cancelEdit()}
-                    >
-                      Cancelar edição
-                    </button>
-                    <button
-                      className="primary"
-                      disabled={busy}
-                      onClick={() => void conclude()}
-                    >
-                      <Check size={17} />
-                      Concluir
-                    </button>
-                  </div>
-                </div>
-              )}
+                )}
+              </div>
               <div className="topbar-actions">
                 <GameModeButton />
                 <UpdateNotice
@@ -1390,36 +1434,6 @@ export default function App() {
               <div className="preview-banner">
                 Prévia da interface · A execução de ações e os monitores
                 funcionam no aplicativo Windows.
-              </div>
-            )}
-            {session && page.buttons.length > 0 && (
-              <div className="selection-tools" aria-label="Seleção de atalhos">
-                <span aria-live="polite">{selected.length} selecionados</span>
-                <button
-                  className="secondary"
-                  disabled={busy || selected.length === page.buttons.length}
-                  onClick={() =>
-                    setSelectedButtons(page.buttons.map((b) => b.id))
-                  }
-                >
-                  Selecionar todos
-                </button>
-                <button
-                  className="secondary"
-                  disabled={busy || !selected.length}
-                  onClick={() => setSelectedButtons([])}
-                >
-                  Limpar
-                </button>
-                <button
-                  className="secondary"
-                  disabled={busy || !selected.length}
-                  onClick={() =>
-                    openModal({ type: "copyButtons", ids: selected })
-                  }
-                >
-                  Copiar para…
-                </button>
               </div>
             )}
             <main className="dashboard">
