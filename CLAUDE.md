@@ -40,7 +40,7 @@ Copiadas de `G:\Meu Drive\GPT - CODEX\SKILLS` (a origem continua lá; atualize a
 - Identidade do produto, instruções do usuário e acessibilidade prevalecem sobre qualquer skill. Informe brevemente qual skill usou.
 
 ## Instalador completo (sem patch)
-- `npm run package` gera o NSIS em `src-tauri/target/release/bundle/nsis/`. Exige `TAURI_SIGNING_PRIVATE_KEY` apontando para `Documents\ChatGPT\Eng Reverse\DeckStudio\maintenance\private\signing\deck-studio.key` (nunca copiar a chave) e `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` vazio.
+- `npm run package` gera o NSIS em `src-tauri/target/release/bundle/nsis/`. Exige `TAURI_SIGNING_PRIVATE_KEY` apontando para `Documents\ChatGPT\Eng Reverse\DeckStudio\maintenance\private\signing\deck-studio.key` (nunca copiar a chave) e `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` vazio. Backup da chave (pedido do usuário em 25/11/2026, sem senha): `G:\Meu Drive\PROGRAMAS\Deck Studio\Chave de assinatura (PRIVADO)`. Não faça outras cópias nem leia o conteúdo.
 - Depois rode `node scripts/prepare-full-release.mjs [--notes "..."]`: confere a assinatura contra a chave pública do app e monta `output/<versão>-full/` (instalador renomeado, `.sig`, `latest.json`, `SHA256SUMS.txt`). Não publica nem instala nada.
 - Para o atualizador do app oferecer a versão, o GitHub precisa ter a release `v<versão>` com esses arquivos; só o patch não basta.
 

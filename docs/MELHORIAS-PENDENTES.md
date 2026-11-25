@@ -376,6 +376,18 @@ Concluída a revisão local restrita aos três ajustes solicitados: Organizar an
 - **O que já existe:** "Copiar para outra página" de **um** elemento por vez (`CopyItemDialog.tsx`, `copyItem` em `editing.ts`), com destino agrupado por perfil e posição escolhida em espaço livre.
 - **Ideia de fluxo:** caixas de seleção aparecem só nos botões durante a edição; barra com "N selecionados", "Selecionar todos", "Limpar" e **Copiar para…** (perfil e página de destino). A cópia reaproveita `copyItem` em sequência, preservando a ordem relativa, e avisa se faltar espaço livre na página de destino (quantos couberam e quantos não). Alvos de toque de 48 px; a seleção não pode atrapalhar arrastar/reordenar.
 
+## Armazenamento: corrigir e limitar o tamanho do widget (pedido de 25/11/2026)
+- **Relato do usuário:** o widget ainda está ruim. Em 6 × 3 o nome da unidade (`C:\ SSD M2`) fica **cortado** pelo anel e pelos números: [6x3-cortado-2026-11-25.png](concepts/armazenamento-tamanho/6x3-cortado-2026-11-25.png). Ampliado, fica um **vazio** enorme com duas unidades no meio: [ampliado-vazio-2026-11-25.webp](concepts/armazenamento-tamanho/ampliado-vazio-2026-11-25.webp).
+- **Pedido:** limitar a um tamanho bem menor. **Padrão 6 × 3**, pode ser reduzido a **4 × 4**, **máximo 6 × 4**.
+- **Hoje no código (`src/layout.ts`):** `widgetMinimum` do storage = 4 × 3; `widgetMaximum` não tem regra própria (cai em `COLS × 80`); o Organizar usa 6 × 4 para o storage.
+- **Regra confirmada pelo usuário (25/11/2026):** largura **4 a 6** e altura **3 a 4** (aceita 4 × 3, 4 × 4, 6 × 3 e 6 × 4); padrão 6 × 3; máximo 6 × 4.
+- **Junto com o limite:** corrigir o corte do nome em 6 × 3 (o título da unidade não pode ficar sob o anel/valores) e conferir 4 × 3, 4 × 4, 6 × 3 e 6 × 4, inclusive o carrossel ("1 de 4", Pausar, próxima). Painéis salvos maiores que 6 × 4 precisam ser reduzidos na migração/normalização sem sobrepor vizinhos.
+
+## Navegador: baixar arquivos (pedido de 25/11/2026)
+- **Pedido do usuário:** permitir download de arquivos pelo navegador do painel, indo **direto para a pasta Downloads** do Windows.
+- **Alternativa se for complexo:** ao iniciar um download, o Deck abre o link no **navegador padrão** do Windows para baixar por lá.
+- **Pontos a avaliar:** o WebView2 tem evento de download (`DownloadStarting`) que permite definir o caminho e aceitar sem diálogo; mostrar aviso discreto de "baixando/concluído" com "Abrir pasta"; tratar nomes repetidos (sufixo (1), (2)); downloads de abas escondidas/suspensas; não executar nada automaticamente. Hoje conferir o que acontece ao clicar num link de download (se é bloqueado, ignorado ou abre o diálogo padrão do WebView2).
+
 ## Bluetooth: dispositivos conectados e seleção em lista
 
 - **Registro:** 17/11/2026, a pedido do usuário; somente anotação, sem implementação.
