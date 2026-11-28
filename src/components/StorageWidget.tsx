@@ -255,9 +255,8 @@ export function StorageDriveChoice({
         ))}
       </div>
       <p className="field-hint">
-        Selecione uma ou mais unidades. No modo compacto, as unidades alternam a
-        cada 10 segundos; acima de 9 × 4 células, duas unidades podem aparecer
-        juntas. Unidades desconectadas continuam salvas.
+        Selecione uma ou mais unidades. Com mais de uma, elas alternam a cada
+        10 segundos. Unidades desconectadas continuam salvas.
       </p>
     </fieldset>
   );

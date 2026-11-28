@@ -1,4 +1,5 @@
 import { starterPage } from "./starter";
+import { widgetMaximum } from "./layout";
 import type { Surface, ThemeId } from "./appearance";
 import type { BackgroundModel } from "./backgrounds";
 export type ActionKind = "application" | "file" | "folder" | "url";
@@ -234,7 +235,7 @@ export function migrateConfig(config: Config): Config {
             rect.h === 4 &&
             pg.widgets?.some((w) => w.id === key && w.kind === "media")
               ? { ...rect, w: 6, h: 3 }
-              : rect,
+              : clampStorage(pg.widgets, key, rect),
           ]),
         ),
         widgets: (pg.widgets || []).map((w) => ({
@@ -259,6 +260,20 @@ export function migrateConfig(config: Config): Config {
     pages: profile.pages.map(mergeTemperatureWidgets),
   }));
   return next;
+}
+/** Storage is limited to 6 × 4 (25/11/2026). A larger saved rectangle keeps its
+ * top-left corner and only shrinks, so it can never overlap a neighbour. Smaller
+ * sizes were already valid in older versions: no schema bump, sync stays compatible. */
+function clampStorage(
+  widgets: Widget[] | undefined,
+  key: string,
+  rect: GridRect,
+): GridRect {
+  if (!widgets?.some((w) => w.id === key && w.kind === "storage")) return rect;
+  const max = widgetMaximum("storage");
+  return rect.w > max.w || rect.h > max.h
+    ? { ...rect, w: Math.min(rect.w, max.w), h: Math.min(rect.h, max.h) }
+    : rect;
 }
 /** Keep a combined widget's position; convert an orphan sensor in place. */
 export function mergeTemperatureWidgets(page: Page): Page {

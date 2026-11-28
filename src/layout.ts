@@ -49,6 +49,9 @@ export function widgetMaximum(kind: WidgetKind | "button") {
   if (kind === "games") return { w: 4, h: 5 };
   if (kind === "lighting") return { w: 6, h: 7 };
   if (kind === "controls") return { w: 9, h: 4 };
+  // Storage: width 4–6, height 3–4 (request of 25/11/2026). Larger saved sizes are
+  // clamped by `resolveLayout` and `migrateConfig`, keeping the top-left corner.
+  if (kind === "storage") return { w: 6, h: 4 };
   return { w: COLS, h: 80 };
 }
 export function resizeWidget(
@@ -312,8 +315,9 @@ export function size(kind: WidgetKind | "button"): Pick<GridRect, "w" | "h"> {
   if (kind === "network") return { w: 6, h: 2 };
   if (kind === "media") return { w: 6, h: 3 };
   if (kind === "browser") return { w: 9, h: 6 };
+  if (kind === "storage") return { w: 6, h: 3 };
   return {
-    w: ["cpu", "gpu", "ram", "cputemp", "gputemp", "storage"].includes(kind)
+    w: ["cpu", "gpu", "ram", "cputemp", "gputemp"].includes(kind)
       ? 4
       : 8,
     h: 4,
@@ -541,7 +545,6 @@ function legacyFitLayout(page: Page): Layout {
   const remaining = page.widgets.filter((w) => !top.includes(w));
   const dimensions = (kind: WidgetKind) => {
     if (kind === "browser") return { w: 9, h: 6 };
-    if (kind === "storage") return { w: 6, h: 4 };
     if (kind === "cputemp" || kind === "gputemp") return { w: 3, h: 4 };
     return { w: 6, h: 3 };
   };

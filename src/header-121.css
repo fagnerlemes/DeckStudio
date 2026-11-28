@@ -245,10 +245,20 @@
 .exchange-preview { border-style:dashed; background:#173f54bb; pointer-events:none; font-size:14px; z-index:8; }
 .deck-canvas .widget-storage .storage-multi .storage-unit { container-type:inline-size; }
 .deck-canvas .widget-storage .storage-multi .storage-gauge { width:clamp(54px, 25cqw, 115px); }
-.deck-canvas .widget-storage .storage-multi .storage-gauge strong { font-size:clamp(16px, 7cqw, 28px); }
+.deck-canvas .widget-storage .storage-multi .storage-gauge strong { font-size:clamp(16px, 6cqw, 24px); }
 .deck-canvas .widget-storage .storage-multi .storage-value { font-size:clamp(18px, 8cqw, 36px); overflow-wrap:anywhere; }
 .deck-canvas .widget-storage .storage-multi .storage-summary { gap:clamp(8px, 3cqw, 18px); }
 .deck-canvas .widget-storage .storage-multi .storage-summary > div:last-child { min-width:0; }
+/* Storage at 3 rows (4 × 3, 6 × 3): the drive name moves beside the gauge, so the
+   ring and the numbers never cover it. The unit becomes a two-column grid. */
+.deck-canvas .widget-storage.storage-compact .storage-multi .storage-unit { display:grid; grid-template-columns:auto minmax(0, 1fr); grid-template-rows:auto auto auto; column-gap:clamp(8px, 4cqw, 14px); row-gap:1px; align-content:center; }
+.deck-canvas .widget-storage.storage-compact .storage-multi .storage-summary { display:contents; }
+.deck-canvas .widget-storage.storage-compact .storage-multi .storage-gauge { grid-column:1; grid-row:1 / 4; align-self:center; width:clamp(48px, 20cqw, 64px); height:auto; flex-basis:auto; }
+.deck-canvas .widget-storage.storage-compact .storage-multi .storage-gauge strong { font-size:clamp(13px, 5.5cqw, 17px); }
+.deck-canvas .widget-storage.storage-compact .storage-multi .storage-unit-name { grid-column:2; grid-row:1; font-size:13px; line-height:16px; min-height:16px; }
+.deck-canvas .widget-storage.storage-compact .storage-multi .storage-summary > div:last-child { grid-column:2; grid-row:2 / 4; min-width:0; }
+.deck-canvas .widget-storage.storage-compact .storage-multi .storage-value { font-size:clamp(16px, 7cqw, 22px); line-height:1.15; margin:0 0 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; overflow-wrap:normal; }
+.deck-canvas .widget-storage.storage-compact .storage-multi .storage-details { flex-direction:row; flex-wrap:wrap; justify-content:flex-start; column-gap:4px; row-gap:0; font-size:11px; line-height:14px; }
 .folder-icons .folder-entry-shell > .folder-entry { padding:12px 6px 48px; }
 .folder-icons .folder-entry-actions { top:auto; bottom:6px; right:50%; transform:translateX(50%); }
 

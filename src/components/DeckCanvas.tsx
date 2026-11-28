@@ -33,6 +33,7 @@ import {
   resizeFromEdge,
   resizeWidget,
   widgetMaximum,
+  widgetMinimum,
   fitWidgetDrop,
   fitShortcutDrop,
   resizeShortcut,
@@ -1286,12 +1287,17 @@ export default function DeckCanvas({
             teclado, use Alt + Shift + setas para ajustar o tamanho do widget em
             foco.
           </p>
-          {["lighting", "controls"].includes(widgetMenu.kind) && (
-            <p className="widget-intro">
-              Tamanho permitido: de 3 × 3 até {widgetMaximum(widgetMenu.kind).w}{" "}
-              × {widgetMaximum(widgetMenu.kind).h} células.
-            </p>
-          )}
+          {["lighting", "controls", "storage"].includes(widgetMenu.kind) &&
+            (() => {
+              const max = widgetMaximum(widgetMenu.kind),
+                min = widgetMinimum(widgetMenu.kind, max.w);
+              return (
+                <p className="widget-intro">
+                  Tamanho permitido: de {min.w} × {min.h} até {max.w} ×{" "}
+                  {max.h} células.
+                </p>
+              );
+            })()}
           {widgetMenu.kind === "storage" && (
             <StorageDriveChoice
               widget={widgetMenu}

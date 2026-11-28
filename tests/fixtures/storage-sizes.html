@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Armazenamento: tamanhos permitidos</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+    <link rel="stylesheet" href="/src/glass.css" />
+    <link rel="stylesheet" href="/src/canvas.css" />
+    <link rel="stylesheet" href="/src/material.css" />
+    <link rel="stylesheet" href="/src/resize.css" />
+    <link rel="stylesheet" href="/src/refinements-102.css" />
+    <link rel="stylesheet" href="/src/fixes-120.css" />
+    <link rel="stylesheet" href="/src/fixes-120-3.css" />
+    <link rel="stylesheet" href="/src/fixes-120-4.css" />
+    <link rel="stylesheet" href="/src/header-121.css" />
+    <style>
+      /* Same 60 px cell of the unscaled canvas (item = cells × 60 − 12). */
+      body { background: #050b14; }
+      #fixture { position: relative; padding: 12px; transform-origin: 0 0; }
+      .size-label { color: #b8cce2; font: 12px system-ui; margin: 0 0 4px 12px; }
+      .slot { display: inline-block; vertical-align: top; margin: 0 12px 18px 0; }
+    </style>
+  </head>
+  <body>
+    <div class="desktop-root"><div class="deck-canvas" id="fixture"></div></div>
+    <script type="module">
+      import React from "react";
+      import { createRoot } from "react-dom/client";
+      import { WidgetCard } from "/src/components/Widgets.tsx";
+      import { newWidget } from "/src/model.ts";
+      const params = new URLSearchParams(location.search);
+      const drives = Number(params.get("drives") || 4);
+      const names = ["SSD M2", "Dados", "Backup", "USB"];
+      const state = {
+        hardware: {
+          sampledAt: Date.now() + 3600e3,
+          drives: ["C:\\", "D:\\", "E:\\", "F:\\"].slice(0, drives).map((id, i) => ({
+            id,
+            name: names[i],
+            freeBytes: [713e9, 1.1e12, 220e9, 30e9][i],
+            totalBytes: [2.09e12, 2e12, 1e12, 64e9][i],
+          })),
+        },
+        errors: {},
+        refresh: () => {},
+      };
+      const widget = {
+        ...newWidget("storage"),
+        drives: state.hardware.drives.map((d) => d.id),
+      };
+      const sizes = (params.get("sizes") || "4x3,4x4,6x3,6x4")
+        .split(",")
+        .map((s) => s.split("x").map(Number));
+      createRoot(document.getElementById("fixture")).render(
+        React.createElement(
+          React.Fragment,
+          null,
+          ...sizes.map(([w, h]) =>
+            React.createElement(
+              "div",
+              { key: `${w}x${h}`, className: "slot", "data-size": `${w}x${h}` },
+              React.createElement("p", { className: "size-label" }, `${w} × ${h}`),
+              React.createElement(
+                "div",
+                {
+                  className: "canvas-item widget-item",
+                  "data-grid-width": w,
+                  "data-grid-height": h,
+                  style: { position: "relative", width: w * 60 - 12, height: h * 60 - 12 },
+                },
+                React.createElement(WidgetCard, {
+                  widget,
+                  gridWidth: w,
+                  gridHeight: h,
+                  state,
+                  organizing: false,
+                  busy: false,
+                  resize: () => {},
+                  change: async () => true,
+                }),
+              ),
+            ),
+          ),
+        ),
+      );
+    </script>
+  </body>
+</html>
