@@ -382,14 +382,14 @@ Concluída a revisão local restrita aos três ajustes solicitados: Organizar an
 - **Hoje no código (`src/layout.ts`):** `widgetMinimum` do storage = 4 × 3; `widgetMaximum` não tem regra própria (cai em `COLS × 80`); o Organizar usa 6 × 4 para o storage.
 - **Regra confirmada pelo usuário (25/11/2026):** largura **4 a 6** e altura **3 a 4** (aceita 4 × 3, 4 × 4, 6 × 3 e 6 × 4); padrão 6 × 3; máximo 6 × 4.
 - **Junto com o limite:** corrigir o corte do nome em 6 × 3 (o título da unidade não pode ficar sob o anel/valores) e conferir 4 × 3, 4 × 4, 6 × 3 e 6 × 4, inclusive o carrossel ("1 de 4", Pausar, próxima). Painéis salvos maiores que 6 × 4 precisam ser reduzidos na migração/normalização sem sobrepor vizinhos.
-- **IMPLEMENTADO em 28/11/2026 na branch local `melhorias/armazenamento-download` (commit `e0e6095`), aguardando teste do usuário.** Detalhes em [RELEASE-1.2.10-candidata.md](RELEASE-1.2.10-candidata.md). Depois: [tamanhos-depois.png](concepts/armazenamento-tamanho/tamanhos-depois.png) e [uma-unidade-depois.png](concepts/armazenamento-tamanho/uma-unidade-depois.png).
+- **IMPLEMENTADO em 28/11/2026 na branch local `melhorias/armazenamento-download` (commit `e0e6095`), aguardando teste do usuário.** Detalhes em [RELEASE-1.2.10.md](RELEASE-1.2.10.md). Depois: [tamanhos-depois.png](concepts/armazenamento-tamanho/tamanhos-depois.png) e [uma-unidade-depois.png](concepts/armazenamento-tamanho/uma-unidade-depois.png).
 
 ## Navegador: baixar arquivos (pedido de 25/11/2026)
 - **Pedido do usuário:** permitir download de arquivos pelo navegador do painel, indo **direto para a pasta Downloads** do Windows.
 - **Alternativa se for complexo:** ao iniciar um download, o Deck abre o link no **navegador padrão** do Windows para baixar por lá.
 - **Pontos a avaliar:** o WebView2 tem evento de download (`DownloadStarting`) que permite definir o caminho e aceitar sem diálogo; mostrar aviso discreto de "baixando/concluído" com "Abrir pasta"; tratar nomes repetidos (sufixo (1), (2)); downloads de abas escondidas/suspensas; não executar nada automaticamente. Hoje conferir o que acontece ao clicar num link de download (se é bloqueado, ignorado ou abre o diálogo padrão do WebView2).
 - **Antes:** o download era recusado com a mensagem "Para baixar arquivos, use Abrir no navegador."
-- **IMPLEMENTADO em 28/11/2026 na branch local `melhorias/armazenamento-download` (commit `c51144f`), aguardando teste do usuário.** Primeira opção (direto para Downloads); a alternativa do navegador padrão ficou só como reserva, se a pasta Downloads não existir. Detalhes e limites em [RELEASE-1.2.10-candidata.md](RELEASE-1.2.10-candidata.md).
+- **IMPLEMENTADO em 28/11/2026 na branch local `melhorias/armazenamento-download` (commit `c51144f`), aguardando teste do usuário.** Primeira opção (direto para Downloads); a alternativa do navegador padrão ficou só como reserva, se a pasta Downloads não existir. Detalhes e limites em [RELEASE-1.2.10.md](RELEASE-1.2.10.md).
 
 ## Bluetooth: dispositivos conectados e seleção em lista
 
