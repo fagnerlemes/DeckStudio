@@ -31,6 +31,51 @@ struct Pending {
     path: PathBuf,
     name: String,
     widget: String,
+    /// Times WebView2 restarted the transfer after a network interruption.
+    retries: u32,
+    size: u64,
+    progress_at: std::time::Instant,
+}
+
+/// A transfer that was interrupted and resumed, then stops growing for this long, is
+/// reported as failed: WebView2 gives up on its automatic retries without raising a
+/// final event. Healthy downloads (no retries) are never flagged, however slow.
+const STALLED_AFTER_RETRY: std::time::Duration = std::time::Duration::from_secs(20);
+
+fn watch(app: tauri::AppHandle, id: u64) {
+    std::thread::spawn(move || loop {
+        std::thread::sleep(std::time::Duration::from_secs(2));
+        let failed = {
+            let Ok(mut registry) = DOWNLOADS.lock() else { return };
+            let Some(index) = registry.pending.iter().position(|p| p.id == id) else {
+                return;
+            };
+            let item = &mut registry.pending[index];
+            let size = std::fs::metadata(&item.path).map(|m| m.len()).unwrap_or(0);
+            if size != item.size {
+                item.size = size;
+                item.progress_at = std::time::Instant::now();
+            }
+            if item.retries > 0 && item.progress_at.elapsed() >= STALLED_AFTER_RETRY {
+                Some(registry.pending.remove(index))
+            } else {
+                None
+            }
+        };
+        if let Some(done) = failed {
+            emit(
+                &app,
+                Notice {
+                    widget_id: done.widget,
+                    id: done.id,
+                    state: "failed",
+                    name: done.name,
+                    path: String::new(),
+                },
+            );
+            return;
+        }
+    });
 }
 
 struct Registry {
@@ -149,11 +194,7 @@ fn emit(app: &tauri::AppHandle, notice: Notice) {
 
 /// Handler for every browser tab (`WebviewBuilder::on_download`).
 pub fn handle(app: &tauri::AppHandle, widget: &str, tab: u32, event: DownloadEvent<'_>) -> bool {
-    match &event {
-        DownloadEvent::Requested { url, destination } => eprintln!("DEBUG-DOWNLOAD requested {url} {destination:?}"),
-        DownloadEvent::Finished { url, path, success } => eprintln!("DEBUG-DOWNLOAD finished {url} {path:?} {success}"),
-        _ => {}
-    }
+
     match event {
         DownloadEvent::Requested { url, destination } => {
             let suggested = destination
@@ -178,9 +219,11 @@ pub fn handle(app: &tauri::AppHandle, widget: &str, tab: u32, event: DownloadEve
             // for the same URL: keep the same file and notice instead of "nome (1)".
             if let Some(retry) = registry
                 .pending
-                .iter()
+                .iter_mut()
                 .find(|p| p.tab == tab && p.url == url.as_str())
             {
+                retry.retries += 1;
+                retry.progress_at = std::time::Instant::now();
                 *destination = retry.path.clone();
                 return true;
             }
@@ -200,8 +243,12 @@ pub fn handle(app: &tauri::AppHandle, widget: &str, tab: u32, event: DownloadEve
                 path: path.clone(),
                 name: name.clone(),
                 widget: widget.to_owned(),
+                retries: 0,
+                size: 0,
+                progress_at: std::time::Instant::now(),
             });
             drop(registry);
+            watch(app.clone(), id);
             *destination = path.clone();
             emit(
                 app,
@@ -241,6 +288,21 @@ pub fn handle(app: &tauri::AppHandle, widget: &str, tab: u32, event: DownloadEve
                             .unwrap_or(done.path)
                             .to_string_lossy()
                             .into_owned(),
+                    },
+                );
+            } else if let (true, Some(done)) = (success, path) {
+                // Finished after the watchdog had reported a failure: say it worked.
+                emit(
+                    app,
+                    Notice {
+                        widget_id: widget.to_owned(),
+                        id: 0,
+                        state: "completed",
+                        name: done
+                            .file_name()
+                            .map(|n| n.to_string_lossy().into_owned())
+                            .unwrap_or_default(),
+                        path: done.to_string_lossy().into_owned(),
                     },
                 );
             }

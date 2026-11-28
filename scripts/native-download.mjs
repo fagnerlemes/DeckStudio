@@ -134,6 +134,13 @@ async function connect() {
   }
   throw Error("WebView2 do Deck não abriu");
 }
+async function cdp(method, params = {}) {
+  const id = nextId++;
+  return new Promise((resolve) => {
+    waiting.set(id, resolve);
+    socket.send(JSON.stringify({ id, method, params }));
+  });
+}
 async function evaluate(expression) {
   const id = nextId++;
   const reply = await new Promise((resolve) => {
@@ -169,6 +176,8 @@ try {
   await expect.poll(toastText, { timeout: 10000 }).toContain("Concluído: relatorio.txt");
   expect(await evaluate(`[...document.querySelectorAll(".toast.browser-download button")].map(b => b.textContent.trim() || b.getAttribute("aria-label"))`)).toEqual(["Abrir pasta", "Fechar aviso de download"]);
   report.checks.push("Download vai direto para Downloads, sem diálogo, com aviso Concluído e Abrir pasta");
+  const shot = await cdp("Page.captureScreenshot", { format: "png" });
+  if (shot.result?.data) await fs.writeFile(path.join(testRoot, "concluido.png"), Buffer.from(shot.result.data, "base64"));
 
   await navigate("/relatorio.txt");
   await expect.poll(files, { timeout: 15000 }).toEqual(["relatorio (1).txt", "relatorio.txt"]);
