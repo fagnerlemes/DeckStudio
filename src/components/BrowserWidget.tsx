@@ -18,6 +18,10 @@ import {
   Plus,
   ShieldCheck,
   X,
+  Download,
+  Check,
+  AlertCircle,
+  FolderOpen,
 } from "lucide-react";
 import { desktop } from "../api";
 import { openSettings } from "../settingsEvents";
@@ -37,6 +41,24 @@ type Status = {
   activeTab: number;
 };
 type Tab = { id: number; url: string; title: string; loading: boolean };
+/** `browser-download` event (browser_download.rs). Files go to Downloads; nothing runs. */
+export type DownloadNotice = {
+  widgetId: string;
+  id: number;
+  state: "started" | "completed" | "failed" | "external";
+  name: string;
+  path: string;
+  /** Local message (e.g. the file was moved before "Abrir pasta"). */
+  message?: string;
+};
+export function downloadText(n: DownloadNotice) {
+  if (n.message) return n.message;
+  if (n.state === "started") return `Baixando ${n.name}…`;
+  if (n.state === "completed") return `Concluído: ${n.name} (pasta Downloads)`;
+  if (n.state === "external")
+    return `Abrindo o download no navegador padrão: ${n.name}`;
+  return `Não foi possível baixar ${n.name}.`;
+}
 // Serialize native surface replacement across page switches, retries and StrictMode.
 let lifecycle: Promise<unknown> = Promise.resolve();
 function sequence<T>(operation: () => Promise<T>): Promise<T> {
@@ -103,6 +125,33 @@ export default function BrowserWidget({
   const [suspended, setSuspended] = useState(false);
   const organizingRef = useRef(organizing);
   organizingRef.current = organizing;
+  const [download, setDownload] = useState<DownloadNotice | null>(null);
+  useEffect(() => {
+    if (!desktop) return;
+    let disposed = false;
+    const unlisten = listen<DownloadNotice>("browser-download", ({ payload }) => {
+      if (disposed || payload.widgetId !== widget.id) return;
+      // A later "started" must not hide the result of another file.
+      setDownload((current) =>
+        payload.state === "started" &&
+        current &&
+        current.id !== payload.id &&
+        current.state === "failed"
+          ? current
+          : payload,
+      );
+    });
+    return () => {
+      disposed = true;
+      void unlisten.then((stop) => stop());
+    };
+  }, [widget.id]);
+  useEffect(() => {
+    if (!download || download.state === "started" || download.state === "failed")
+      return;
+    const timer = setTimeout(() => setDownload(null), 12000);
+    return () => clearTimeout(timer);
+  }, [download]);
   useEffect(() => {
     if (!desktop) return;
     let disposed = false;
@@ -671,6 +720,48 @@ export default function BrowserWidget({
             </small>
           )}
         </div>
+        {download && (
+          <div
+            className={`toast browser-download ${download.state === "failed" ? "error" : ""}`}
+            role={download.state === "failed" ? "alert" : "status"}
+          >
+            {download.state === "started" ? (
+              <Download size={17} />
+            ) : download.state === "failed" ? (
+              <AlertCircle size={17} />
+            ) : (
+              <Check size={17} />
+            )}
+            <span>{downloadText(download)}</span>
+            {download.state === "completed" && (
+              <button
+                type="button"
+                className="secondary"
+                onClick={() =>
+                  void invoke("browser_download_reveal", {
+                    path: download.path,
+                  }).catch((e) =>
+                    setDownload({
+                      ...download,
+                      state: "failed",
+                      message: String(e).replace(/^Error: /, ""),
+                    }),
+                  )
+                }
+              >
+                <FolderOpen size={15} /> Abrir pasta
+              </button>
+            )}
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Fechar aviso de download"
+              onClick={() => setDownload(null)}
+            >
+              <X size={15} />
+            </button>
+          </div>
+        )}
       </div>
       {(error || status.error) && (
         <div className="browser-error" role="alert">

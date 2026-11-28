@@ -8,6 +8,7 @@ mod audio_mixer;
 mod audio_outputs;
 mod bluetooth;
 mod browser;
+mod browser_download;
 mod display;
 mod display_power;
 mod docking;
@@ -129,7 +130,7 @@ fn save_config(
             if shortcut_changed {
                 let _ = shortcuts::configure(&app, &old_shortcut);
             }
-            format!("Não foi possível atualizar a inicialização com o Windows: {e}")
+            format!("NÃ£o foi possÃ­vel atualizar a inicializaÃ§Ã£o com o Windows: {e}")
         })?;
     }
     let has_games = config
@@ -165,7 +166,7 @@ fn save_config(
             };
             if let Err(e) = rollback {
                 return Err(format!(
-                    "{error}. Também não foi possível restaurar a inicialização: {e}"
+                    "{error}. TambÃ©m nÃ£o foi possÃ­vel restaurar a inicializaÃ§Ã£o: {e}"
                 ));
             }
         }
@@ -174,7 +175,7 @@ fn save_config(
     if taskbar_changed {
         if let Some(window) = app.get_window("main") {
             window.set_skip_taskbar(hide_taskbar).map_err(|e| {
-                format!("Preferência salva; não foi possível atualizar a barra de tarefas: {e}")
+                format!("PreferÃªncia salva; nÃ£o foi possÃ­vel atualizar a barra de tarefas: {e}")
             })?;
         }
     }
@@ -204,7 +205,7 @@ async fn execute_action(
                     .find(|b| b.id == button_id)
             })
             .cloned()
-            .ok_or("Botão não encontrado. Salve antes de executar.")?
+            .ok_or("BotÃ£o nÃ£o encontrado. Salve antes de executar.")?
     };
     tauri::async_runtime::spawn_blocking(move || applications::execute(&button, window_token))
         .await
@@ -218,7 +219,7 @@ fn open_data_folder(state: State<AppState>) -> Result<(), String> {
         guard.as_ref().map_err(Clone::clone)?.dir.clone()
     };
     if !dir.is_dir() {
-        return Err("A pasta de dados não foi encontrada.".into());
+        return Err("A pasta de dados nÃ£o foi encontrada.".into());
     }
     actions::shell_open(&dir.to_string_lossy())
 }
@@ -241,7 +242,7 @@ async fn close_application(
                     .find(|b| b.id == button_id)
             })
             .cloned()
-            .ok_or("Botão não encontrado. Salve antes de fechar.")?
+            .ok_or("BotÃ£o nÃ£o encontrado. Salve antes de fechar.")?
     };
     tauri::async_runtime::spawn_blocking(move || applications::close(&button))
         .await
@@ -250,9 +251,9 @@ async fn close_application(
 #[tauri::command]
 async fn pick_target(app: tauri::AppHandle, kind: String) -> Result<Option<String>, String> {
     if !["application", "file", "folder"].contains(&kind.as_str()) {
-        return Err("Tipo inválido.".into());
+        return Err("Tipo invÃ¡lido.".into());
     }
-    let dialog = app.dialog().file().set_title("Escolha o destino do botão");
+    let dialog = app.dialog().file().set_title("Escolha o destino do botÃ£o");
     let picked = if kind == "folder" {
         dialog.blocking_pick_folder()
     } else if kind == "application" {
@@ -351,7 +352,7 @@ pub fn run() {
                 .unwrap_or(data_dir);
             if let Ok(dir) = &data_dir {
                 if let Err(error) = rollback::capture(dir) {
-                    eprintln!("Recuperação de atualização: {error}");
+                    eprintln!("RecuperaÃ§Ã£o de atualizaÃ§Ã£o: {error}");
                 }
             }
             let store = data_dir.and_then(storage::Store::open);
@@ -426,7 +427,7 @@ pub fn run() {
             if invoke.message.webview_ref().label() != "main" {
                 invoke
                     .resolver
-                    .reject("Páginas web não têm acesso aos comandos do Deck Studio.");
+                    .reject("PÃ¡ginas web nÃ£o tÃªm acesso aos comandos do Deck Studio.");
                 return true;
             }
             #[cfg(debug_assertions)]
@@ -530,6 +531,7 @@ pub fn run() {
                 browser::browser_bounds,
                 browser::browser_snapshot,
                 browser::browser_action,
+                browser_download::browser_download_reveal,
                 browser::browser_tab,
                 browser::browser_frequent,
                 browser::browser_frequent_remove,

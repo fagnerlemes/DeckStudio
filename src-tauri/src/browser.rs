@@ -837,6 +837,7 @@ fn build_tab(
     let load_app = app.clone();
     let title_app = app.clone();
     let download_app = app.clone();
+    let download_widget = widget_id.to_owned();
     let popup_widget = widget_id.to_owned();
     let builder = WebviewBuilder::new(
         tab_label(tab),
@@ -874,11 +875,9 @@ fn build_tab(
         PermissionKind::Microphone | PermissionKind::Camera => PermissionResponse::Default,
         _ => PermissionResponse::Deny,
     })
-    .on_download(move |_, _| {
-        update(&download_app, |s| {
-            s.error = "Para baixar arquivos, use Abrir no navegador.".into()
-        });
-        false
+    // Files go straight to the Windows Downloads folder (see browser_download.rs).
+    .on_download(move |_, event| {
+        crate::browser_download::handle(&download_app, &download_widget, tab, event)
     })
     .on_document_title_changed(move |_, title| {
         update_tab(&title_app, tab, |t| t.title = title.chars().take(200).collect());
@@ -1568,7 +1567,13 @@ fn park_current(app: &tauri::AppHandle) {
     #[cfg(windows)]
     for tab in &tabs {
         if let Some(view) = app.get_webview(&tab_label(tab.id)) {
-            suspend_view(&view);
+            if crate::browser_download::active_in_tab(tab.id) {
+                // Downloading: hidden and muted, but not suspended.
+                let _ = view.eval(PAUSE_JS);
+                let _ = view.hide();
+            } else {
+                suspend_view(&view);
+            }
         }
     }
     let evicted: Vec<Parked> = {
