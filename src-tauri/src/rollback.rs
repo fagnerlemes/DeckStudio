@@ -1,4 +1,4 @@
-﻿//! One verified patch checkpoint. Program replacement is last, after compatible data.
+//! One verified patch checkpoint. Program replacement is last, after compatible data.
 use crate::storage::atomic_write;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -15,6 +15,8 @@ use tauri::Manager;
 const UNINSTALLERS: &[&str] = &[
     "4C2D8278A4F6DC3D1256E9D262F145EE64B3EB082D1E263D05D6F49FEC93192C",
     "7671C9E0DA236C3C662E3F7FDC132830A87E2C19493A92BE6EF260A3805F69E4",
+    // Complete 1.2.10 installer (28/11/2026), the base of the 1.2.11 patch.
+    "6E492B21B259C7780E23A306714C0D656462443216DE3B1CDA5EDF2CC2CF9816",
 ];
 // deck-studio.exe of the complete 1.2.2 installer (12/11/2026). Its recovery copy,
 // created by the 1.2.3 patch, is named deck-studio.1.2.2-before-1.2.3.exe.
@@ -46,7 +48,11 @@ const BASE_129: &str = "9466FA45DD22AB77C4E07364B0F8DE5C951F281F49E858E645150C51
 // 1.2.9 Revision 2 build (18/11/2026, applied by the user). The Revision 3 correction patch keeps it
 // as deck-studio.1.2.9-before-1.2.9-rev3.exe.
 const BASE_129_REV2: &str = "6B8EEF83B0F9358653F04A35AD39BADE16CD7E9DB011C2909F4DABD32F2EBDE4";
+// 1.2.10 build (28/11/2026, complete installer). The 1.2.11 patch keeps it as
+// deck-studio.1.2.10-before-1.2.11.exe.
+const BASE_1210: &str = "90AA2358FB39AF0528876289FDC9E949D91AB887E8F262D6669AE5ADD3899BC3";
 const BASES: &[(&str, &str)] = &[
+    ("1.2.10", BASE_1210),
     ("1.2.9", BASE_129_REV2),
     ("1.2.9", BASE_129),
     ("1.2.8", BASE_128),
@@ -188,6 +194,7 @@ fn root(data: &Path, current: &str) -> PathBuf {
 }
 // Name suffix of the recovery copy a patch leaves next to the installed executable.
 fn backup_suffix<'a>(version: &str, previous: &str) -> &'a str {
+    if previous == BASE_1210 { return "1.2.11"; }
     if previous == BASE_129_REV2 { return "1.2.9-rev3"; }
     if previous == BASE_129 { return "1.2.9-rev2"; }
     if previous == BASE_128 { return "1.2.9"; }
@@ -825,6 +832,9 @@ mod tests {
         // The Revision 3 correction patch accepts the Revision 2 build.
         assert!(BASES.iter().any(|(v, h)| *v == "1.2.9" && *h == BASE_129_REV2));
         assert_eq!(backup_suffix("1.2.9", BASE_129_REV2), "1.2.9-rev3");
+        // The 1.2.11 patch accepts the 1.2.10 build.
+        assert!(BASES.iter().any(|(v, h)| *v == "1.2.10" && *h == BASE_1210));
+        assert_eq!(backup_suffix("1.2.10", BASE_1210), "1.2.11");
         // The older 1.2.2 base and every other base keep their previous names.
         assert_eq!(
             backup_suffix(
@@ -842,7 +852,7 @@ mod tests {
         let file = temp.path().join("uninstall.exe");
         fs::write(&file, b"not a known uninstaller").unwrap();
         assert!(verified_uninstaller(&file).is_err());
-        assert_eq!(UNINSTALLERS.len(), 2);
+        assert_eq!(UNINSTALLERS.len(), 3);
     }
     #[test]
     fn tampered_or_unknown_recovery_is_not_accepted() {

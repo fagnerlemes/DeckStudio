@@ -1,0 +1,13 @@
+﻿{
+    "version":  "1.2.11",
+    "revision":  0,
+    "baseVersions":  [
+                         "1.2.10"
+                     ],
+    "baseSha256":  "90AA2358FB39AF0528876289FDC9E949D91AB887E8F262D6669AE5ADD3899BC3",
+    "candidateSha256":  "8BD515BE7078A95D1C36FE5F0A0E76FEBAB088B0692C1D97B90E54DEF068EE18",
+    "uninstallerSha256":  "6E492B21B259C7780E23A306714C0D656462443216DE3B1CDA5EDF2CC2CF9816",
+    "patchSha256":  "E3E8B3189CF3654E85249771A187FF1F8FCEFDA6C70EE89B72C1B8F546DE6C5A",
+    "patchBytes":  1211884,
+    "build":  "C:\\Users\\Fagner Lemes\\Documents\\PROJETOS - CLAUDE\\Deck Studio\\test-results\\patch1211-build-1796868737001"
+}

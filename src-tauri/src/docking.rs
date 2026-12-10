@@ -63,9 +63,43 @@ pub fn is_docked(app: &tauri::AppHandle) -> bool {
 fn covered(main: &tauri::Window) -> bool {
     covering_window(main).is_some()
 }
+// The frame the user sees. GetWindowRect also counts the invisible resize border, which a
+// maximized window pushes into the neighbouring monitor.
+unsafe fn visible_rect(
+    hwnd: windows::Win32::Foundation::HWND,
+) -> Option<windows::Win32::Foundation::RECT> {
+    use windows::Win32::{
+        Foundation::RECT,
+        Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_EXTENDED_FRAME_BOUNDS},
+        UI::WindowsAndMessaging::GetWindowRect,
+    };
+    let mut rect = RECT::default();
+    if DwmGetWindowAttribute(
+        hwnd,
+        DWMWA_EXTENDED_FRAME_BOUNDS,
+        &mut rect as *mut _ as _,
+        std::mem::size_of::<RECT>() as u32,
+    )
+    .is_ok()
+    {
+        return Some(rect);
+    }
+    GetWindowRect(hwnd, &mut rect).is_ok().then_some(rect)
+}
+fn overlaps(a: &windows::Win32::Foundation::RECT, b: &windows::Win32::Foundation::RECT) -> bool {
+    a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+}
+// Tool windows and click-through overlays (other apps' transparent layers) never hide the Deck.
+fn can_cover(ex_style: isize) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{
+        WS_EX_LAYERED, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
+    };
+    let click_through = (WS_EX_LAYERED.0 | WS_EX_TRANSPARENT.0) as isize;
+    ex_style & WS_EX_TOOLWINDOW.0 as isize == 0 && ex_style & click_through != click_through
+}
 fn covering_window(main: &tauri::Window) -> Option<String> {
     use windows::Win32::{
-        Foundation::{HWND, RECT},
+        Foundation::HWND,
         Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED},
         UI::WindowsAndMessaging::*,
     };
@@ -74,13 +108,9 @@ fn covering_window(main: &tauri::Window) -> Option<String> {
     };
     unsafe {
         let hwnd = HWND(hwnd.0);
-        let mut deck = RECT::default();
-        if GetWindowRect(hwnd, &mut deck).is_err() {
-            return None;
-        }
+        let deck = visible_rect(hwnd)?;
         let mut next = GetWindow(hwnd, GW_HWNDPREV).unwrap_or_default();
         while !next.is_invalid() {
-            let mut rect = RECT::default();
             let mut cloaked = 0u32;
             let _ = DwmGetWindowAttribute(next, DWMWA_CLOAKED, &mut cloaked as *mut _ as _, 4);
             // Owned dialogs are part of the Deck. Other-monitor activity alone is not occlusion.
@@ -88,20 +118,17 @@ fn covering_window(main: &tauri::Window) -> Option<String> {
                 && !IsIconic(next).as_bool()
                 && cloaked == 0
                 && GetAncestor(next, GA_ROOTOWNER) != hwnd
-                && GetWindowLongPtrW(next, GWL_EXSTYLE) & WS_EX_TOOLWINDOW.0 as isize == 0
-                && GetWindowRect(next, &mut rect).is_ok()
-                && rect.left < deck.right
-                && rect.right > deck.left
-                && rect.top < deck.bottom
-                && rect.bottom > deck.top
+                && can_cover(GetWindowLongPtrW(next, GWL_EXSTYLE))
             {
-                let mut title = [0u16; 512];
-                let count = GetWindowTextW(next, &mut title).max(0) as usize;
-                return Some(format!(
-                    "{} {:?}",
-                    String::from_utf16_lossy(&title[..count]),
-                    rect
-                ));
+                if let Some(rect) = visible_rect(next).filter(|r| overlaps(r, &deck)) {
+                    let mut title = [0u16; 512];
+                    let count = GetWindowTextW(next, &mut title).max(0) as usize;
+                    return Some(format!(
+                        "{} {:?}",
+                        String::from_utf16_lossy(&title[..count]),
+                        rect
+                    ));
+                }
             }
             next = GetWindow(next, GW_HWNDPREV).unwrap_or_default();
         }
@@ -375,5 +402,34 @@ fn motion_enabled() -> bool {
             SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
         );
         enabled.as_bool()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use windows::Win32::Foundation::RECT;
+    fn rect(left: i32, top: i32, right: i32, bottom: i32) -> RECT {
+        RECT { left, top, right, bottom }
+    }
+    // Measured on 09/12/2026: the Nova overlay kept Ctrl+Alt+D from collapsing the Deck.
+    #[test]
+    fn overlay_on_the_neighbouring_monitor_does_not_cover_the_deck() {
+        let overlay = rect(0, 0, 1920, 1079);
+        assert!(overlaps(&overlay, &rect(-922, 1064, 2950, 3256)));
+        assert!(!overlaps(&overlay, &rect(-906, 1080, 2934, 3240)));
+    }
+    #[test]
+    fn click_through_overlays_and_tool_windows_never_cover() {
+        assert!(!can_cover(0x280028));
+        assert!(!can_cover(0x88));
+    }
+    #[test]
+    fn ordinary_and_topmost_windows_still_cover() {
+        // Claude (layered but clickable), a plain topmost window, and transparent alone.
+        for style in [0x280100, 0x8, 0x20, 0] {
+            assert!(can_cover(style), "{style:x}");
+        }
+        assert!(overlaps(&rect(0, 2000, 100, 2100), &rect(-906, 1080, 2934, 3240)));
     }
 }
